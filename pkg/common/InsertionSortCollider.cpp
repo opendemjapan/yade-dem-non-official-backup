@@ -175,9 +175,8 @@ vector<Body::id_t> InsertionSortCollider::probeBoundingVolume(const Bound& bv){
 	bool InsertionSortCollider::isActivated(){
 		// activated if number of bodies changes (hence need to refresh collision information)
 		// or the time of scheduled run already came, or we were never scheduled yet
-		if(!strideActive) return true;
-		if(!newton) return true;
-		if(fastestBodyMaxDist<0){fastestBodyMaxDist=0; return true;}
+		if(!strideActive) { scene->doSort=false; return true; }
+		if(!newton) { scene->doSort=false; return true; }
 		fastestBodyMaxDist=newton->maxVelocitySq;
 		if(fastestBodyMaxDist>=1 || fastestBodyMaxDist==0) return true;
 		if(BB[0].size() != 2*scene->bodies->size()) return true;
@@ -278,7 +277,7 @@ void InsertionSortCollider::action(){
 		}
 		// STRIDE
 			// get us ready for strides, if they were deactivated
-			if(!strideActive && verletDist>0 && newton->maxVelocitySq>=0) strideActive=true;
+			if(verletDist>0) strideActive=true;
 			if(strideActive){
 				assert(verletDist>0);
 				assert(strideActive); assert(newton->maxVelocitySq>=0);
