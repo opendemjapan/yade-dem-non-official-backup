@@ -16,6 +16,8 @@ The script decomposes a preset 3D domain into n number of subdomains i.e. it is 
 The master process (rank=0) has no spheres assigned; it is in charge of getting the total force on the plate
 
 '''
+readParamsFromTable(noTableOk=True,zLength=100)
+from yade.params.table import *
 
 NSTEPS=2000#turn it >0 to see time iterations, else only initilization
 #identifier = os.environ["IDENTIFIER"]
@@ -29,45 +31,43 @@ rank = os.getenv('OMPI_COMM_WORLD_RANK')
 if rank is not None: #mpiexec was used
 	rank=int(rank)
 	numThreads=int(os.getenv('OMPI_COMM_WORLD_SIZE'))
-else: #non-mpi execution, numThreads will still be used as multiplier for the problem size (2 => multiplier is 1)
-	numThreads=2 if len(sys.argv)<1 else (int(sys.argv[1]))
-	print "numThreads",numThreads
+# else: #non-mpi execution, numThreads will still be used as multiplier for the problem size (2 => multiplier is 1)
+# 	numThreads=2 if len(sys.argv)<1 else (int(sys.argv[1]))
+# 	print "numThreads",numThreads
 
 ############  Build a scene (we use Yade's pre-filled scene)  ############
 
 from yade import pack
 #mn,mx=Vector3(-10,-10,-10),Vector3(10,10,10) # uniform example
 #mn,mx=Vector3(-10,-15,-20),Vector3(10,15,20) # heterogeneous geometry example
-mn,mx=Vector3(-1,-15,-100),Vector3(1,15,100) # 2D example
+mn,mx=Vector3(-1,-15,-zLength*1.5/2),Vector3(1,15,zLength*1.5/2) # 2D example
 walls=aabbWalls([Vector3(mn[0]*2,mn[1],mn[2]),Vector3(mx[0]*2,mx[1],mx[2])],thickness=0)
 wallIds=O.bodies.append(walls)
 WALL_ID=wallIds[2]
 
 import numpy as np
 
-mn,mx=Vector3(-1,-15,-60),Vector3(1,10,60)  # for 2D 
+mn,mx=Vector3(-1,-15,-zLength/2),Vector3(1,10,zLength/2)  # for 2D 
 pred = pack.inAlignedBox(mn,mx)
-O.bodies.append(pack.regularHexa(pred,radius=0.8,gap=0))
-
-from yade import domaindecomposition as dd
-
-#globalDomain = dd.GlobaldomainCloud(mx,mn,numThreads-1) # automatically decompose domain into point cloud based subdomains (random subdomain shapes). Best choice for using random numbers of MPI threads
-#globalDomain = dd.Globaldomain(mx,mn,numThreads-1) # automatically decompose the domain in organized grid for all directions for desired number of threads. Can use random numbers of MPI threads, but finicky
-globalDomain = dd.Globaldomain(mn,mx,xDecomp=1,yDecomp=1,zDecomp=numThreads-1) # manually decompose the domain in z direction for given number of threads. Ok choice for using random numbers of MPI threads
-
-# sequential grain colors
-import colorsys
-colorScale = (Vector3(colorsys.hsv_to_rgb(value*1.0/numThreads, 1, 1)) for value in range(0, numThreads))
-colors = []
-for i in range(numThreads):
-	colors.append(next(colorScale))
-
-for b in O.bodies:
-	if isinstance(b.shape,Sphere):
-		point = dd.Point(b.state.pos[0],b.state.pos[1],b.state.pos[2])
-		sd = globalDomain.findSubdomain(point)  # use globalDomain to identify body subdomain
-		if rank is not None: b.subdomain = sd
-		b.shape.color=colors[sd]
+if rank==0:
+	O.bodies.append(pack.regularHexa(pred,radius=0.8,gap=0))
+	from yade import domaindecomposition as dd
+	#globalDomain = dd.GlobaldomainCloud(mx,mn,numThreads-1) # automatically decompose domain into point cloud based subdomains (random subdomain shapes). Best choice for using random numbers of MPI threads
+	#globalDomain = dd.Globaldomain(mx,mn,numThreads-1) # automatically decompose the domain in organized grid for all directions for desired number of threads. Can use random numbers of MPI threads, but finicky
+	globalDomain = dd.Globaldomain(mn,mx,xDecomp=1,yDecomp=1,zDecomp=numThreads-1) # manually decompose the domain in z direction for given number of threads. Ok choice for using random numbers of MPI threads
+	# sequential grain colors
+	import colorsys
+	colorScale = (Vector3(colorsys.hsv_to_rgb(value*1.0/numThreads, 1, 1)) for value in range(0, numThreads))
+	colors = []
+	for i in range(numThreads):
+		colors.append(next(colorScale))
+	
+	for b in O.bodies:
+		if isinstance(b.shape,Sphere):
+			point = dd.Point(b.state.pos[0],b.state.pos[1],b.state.pos[2])
+			sd = globalDomain.findSubdomain(point)  # use globalDomain to identify body subdomain
+			if rank is not None: b.subdomain = sd
+			b.shape.color=colors[sd]
 
 collider.verletDist = 0.7
 collider.targetInterv=200
@@ -82,10 +82,10 @@ O.dt=0.1*PWaveTimeStep() #very important, we don't want subdomains to use many d
 def collectTimingMPI():
 	created = os.path.isfile("collect_2D_strongScalability-"+timeStr+".dat")
 	f=open("collect_2D_strongScalability-"+timeStr+".dat",'a')
-	if not created: f.write("numThreads mpi omp Nspheres force TotalRuntime isendRecvForces sendRecvStates waitForces collisionChecker\n")
+	if not created: f.write("numThreads mpi omp Nspheres force TotalRuntime isendRecvForces sendRecvStates waitForces collisionChecker collider\n")
 	from yade import timing
 	#f.write(str(globalDomain.numThreads)+" "+str(os.getenv('OMPI_COMM_WORLD_SIZE'))+" "+os.getenv('OMP_NUM_THREADS')+" "+str(len(O.bodies))++" "+str(O.forces.f(WALL_ID)[1])+" "+str(timing.runtime())+" ""\n")
-	f.write("%s %s %s %g %g %g %g %g %g %g\n" % (numThreads, str(os.getenv('OMPI_COMM_WORLD_SIZE')), os.getenv('OMP_NUM_THREADS'), len(O.bodies), O.forces.f(WALL_ID)[1], timing.runtime()/1e6, isendRecvForcesRunner.execTime/1e6, sendRecvStatesRunner.execTime/1e6,waitForcesRunner.execTime/1e6, collisionChecker.execTime/1e6))
+	f.write("%s %s %s %g %g %g %g %g %g %g\n" % (numThreads, str(os.getenv('OMPI_COMM_WORLD_SIZE')), os.getenv('OMP_NUM_THREADS'), len(O.bodies), O.forces.f(WALL_ID)[1], timing.runtime()/1e6, isendRecvForcesRunner.execTime/1e6, sendRecvStatesRunner.execTime/1e6,waitForcesRunner.execTime/1e6, collisionChecker.execTime/1e6, collider.execTime/1e6))
 	f.close()
 
 def collectTiming():
