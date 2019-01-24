@@ -235,6 +235,7 @@ void OpenGLRenderer::renderAllInteractionsWire(){
 		}
 		glColor3v(i->isReal()? Vector3r(0,1,0) : Vector3r(.5,0,1));
 		// FIXME: But if body was deleted between line 227 following line 238, then we have a segfault. And this can happen, because OpenGLRenderer runs in separate thread.
+		// FIXME: even calling requestErase(…) i line 232 will not fix that. Because at line 227 the body still existed. 
 		Vector3r p1=Body::byId(i->getId1(),scene)->state->pos;
 		const Vector3r& size=scene->cell->getSize();
 		Vector3r shift2(i->cellDist[0]*size[0],i->cellDist[1]*size[1],i->cellDist[2]*size[2]);
