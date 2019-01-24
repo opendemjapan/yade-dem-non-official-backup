@@ -224,24 +224,28 @@ void OpenGLRenderer::render(const shared_ptr<Scene>& _scene,Body::id_t selection
 void OpenGLRenderer::renderAllInteractionsWire(){
 	FOREACH(const shared_ptr<Interaction>& i, *scene->interactions){
 		// geometry must exist              , sometimes a body can get deleted
-		if((not i->functorCache.geomExists) or (not Body::byId(i->getId1(),scene)) or (not Body::byId(i->getId2(),scene)))
-		{
-			if((not Body::byId(i->getId1(),scene)) or (not Body::byId(i->getId2(),scene))) {
-				// This code is duplicated in Dispatching.cpp:123, InteractionLoop.cpp:73 and OpenGLRenderer.cpp:230
-				// FIXME - I'm not sure right now what happens if we requestErase from separate thread.
-				// scene->interactions->requestErase(I);
-			}
+		if((not i->functorCache.geomExists)) {
+			continue;
+		}
+		const boost::shared_ptr<const Body> b1 = Body::byId(i->getId1(),scene);
+		const boost::shared_ptr<const Body> b2 = Body::byId(i->getId2(),scene);
+		// FIXED? If the Body gets deleted after the two lines above, then we hold the last instance of it. And it will be deleted when this part of the loop ends
+		//        using `const` makes this threadsafe, because shared_ptr holds a threadsafe atomic count of instances, while const means that we are not writing there.
+		if((not b1) or (not b2)) {
+			// This code is duplicated in Dispatching.cpp:123, InteractionLoop.cpp:73 and OpenGLRenderer.cpp:230
+			// FIXME - I'm not sure right now what happens if we requestErase from separate thread.
+			// scene->interactions->requestErase(I);
 			continue;
 		}
 		glColor3v(i->isReal()? Vector3r(0,1,0) : Vector3r(.5,0,1));
-		// FIXME: But if body was deleted between line 227 following line 238, then we have a segfault. And this can happen, because OpenGLRenderer runs in separate thread.
-		// FIXME: even calling requestErase(…) i line 232 will not fix that. Because at line 227 the body still existed. 
-		Vector3r p1=Body::byId(i->getId1(),scene)->state->pos;
+		// FIXED? If body was deleted between line 227 and line 243, then we have a segfault. And this can happen, because OpenGLRenderer runs in separate thread.
+		//        even calling requestErase(…) i line 232 will not fix that. Because at line 227 the body still existed. 
+		Vector3r p1=b1->state->pos;
 		const Vector3r& size=scene->cell->getSize();
 		Vector3r shift2(i->cellDist[0]*size[0],i->cellDist[1]*size[1],i->cellDist[2]*size[2]);
 		// in sheared cell, apply shear on the mutual position as well
 		shift2=scene->cell->shearPt(shift2);
-		Vector3r rel=Body::byId(i->getId2(),scene)->state->pos+shift2-p1;
+		Vector3r rel=b2->state->pos+shift2-p1;
 		if(scene->isPeriodic) p1=scene->cell->wrapShearedPt(p1);
 		glBegin(GL_LINES); glVertex3v(p1);glVertex3v(Vector3r(p1+rel));glEnd();
 	}
