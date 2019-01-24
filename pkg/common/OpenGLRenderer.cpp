@@ -225,8 +225,16 @@ void OpenGLRenderer::renderAllInteractionsWire(){
 	FOREACH(const shared_ptr<Interaction>& i, *scene->interactions){
 		// geometry must exist              , sometimes a body can get deleted
 		if((not i->functorCache.geomExists) or (not Body::byId(i->getId1(),scene)) or (not Body::byId(i->getId2(),scene)))
+		{
+			if((not Body::byId(i->getId1(),scene)) or (not Body::byId(i->getId2(),scene))) {
+				// This code is duplicated in Dispatching.cpp:123, InteractionLoop.cpp:73 and OpenGLRenderer.cpp:230
+				// FIXME - I'm not sure right now what happens if we requestErase from separate thread.
+				// scene->interactions->requestErase(I);
+			}
 			continue;
+		}
 		glColor3v(i->isReal()? Vector3r(0,1,0) : Vector3r(.5,0,1));
+		// FIXME: But if body was deleted between line 227 following line 238, then we have a segfault. And this can happen, because OpenGLRenderer runs in separate thread.
 		Vector3r p1=Body::byId(i->getId1(),scene)->state->pos;
 		const Vector3r& size=scene->cell->getSize();
 		Vector3r shift2(i->cellDist[0]*size[0],i->cellDist[1]*size[1],i->cellDist[2]*size[2]);
