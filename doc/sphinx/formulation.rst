@@ -584,13 +584,17 @@ In Yade, damping :eq:`eq-damping-yade` is implemented in the :yref:`NewtonIntegr
 Stability considerations
 ------------------------------------------------------
 ..
-	\def\Dtcr{\Dt_{\rm cr}}
+	%\def\Dtcr{\Dt_{\rm cr}}
 	% http://en.wikipedia.org/wiki/Harmonic_oscillator
 	% eigenfrequency is (1/2π)√(k/m) for simple harmonic oscillator
 	% Bruno gives √(m/k) 
 	% http://imechanica.org/node/7670#comment-13672: Δt_crit=2/ω_max
 	The leapfrog integration scheme is conditionally stable, i.e. not magnifying errors, provided $\Dt<\Dtcr$ where $\Dtcr$ is the *critical timestep*, above which the integration is unstable. Usually, $\Dt$ is taken as a fraction of $\Dtcr$; this fraction is called the *timestep safety factor*, with meaningful values $\in\langle 0,1)$.
 
+..
+	\newcommand{\Dtcr}{\Dt_{\rm cr}}
+
+.. \Dtcr replace:: \Dt_{\rm cr}}
 Critical timestep
 ^^^^^^^^^^^^^^^^^
 In order to ensure stability for the explicit integration sceheme, an upper limit is imposed on $\Dt$:
