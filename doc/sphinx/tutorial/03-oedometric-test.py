@@ -11,7 +11,7 @@
 
 # load parameters from file if run in batch
 # default values are used if not run from batch
-readParamsFromTable(rMean=.05,rRelFuzz=.3,maxLoad=1e6,minLoad=1e4)
+readParamsFromTable(rMean=.05,rRelFuzz=.1,maxLoad=1e6,minLoad=1e4)
 # make rMean, rRelFuzz, maxLoad accessible directly as variables later
 from yade.params.table import *
 
