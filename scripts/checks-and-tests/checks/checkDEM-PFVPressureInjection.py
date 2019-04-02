@@ -274,7 +274,7 @@ def fluxtest():
    QinOk=-Qin-deltabubble
    error=QinOk-total
    if error>toleranceWarning:
-      print"Warning: difference between total water volume flowing through bottom wall and water loss due to air bubble generations",QinOk," vs. total water volume flowing inside dry or partially saturated cells",total
+      print "Warning: difference between total water volume flowing through bottom wall and water loss due to air bubble generations",QinOk," vs. total water volume flowing inside dry or partially saturated cells",total
    if error>toleranceCritical:
       raise YadeCheckError("The difference is more, than the critical tolerance!")
    file.write(str(O.time)+" "+str(QinOk)+" "+str(error)+" \n")
