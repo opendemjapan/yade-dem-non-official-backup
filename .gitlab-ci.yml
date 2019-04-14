@@ -25,7 +25,7 @@ make:
     - merge_request
   script:
     - cd build
-    - make -j 12
+    - make -j 22
     - make install
     - make clean
   artifacts:
