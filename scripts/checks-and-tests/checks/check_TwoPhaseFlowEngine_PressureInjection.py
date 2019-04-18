@@ -11,10 +11,6 @@ compFricDegree = 3 # initial contact friction during the confining phase
 finalFricDegree = 30 # contact friction during the deviatoric loading
 mn,mx=Vector3(0,0,0),Vector3(1,1,0.4) # corners of the initial packing
 graindensity=2600
-<<<<<<< HEAD
-=======
-errors=0
->>>>>>> regression test
 toleranceWarning =1.e-11
 toleranceCritical=1.e-6
 
@@ -181,6 +177,7 @@ def pressureImbibition():
    delta=[0.0] * (nvoids)   
    for ii in range(nvoids):
         if flow.getCellLabel(ii)==0:
+<<<<<<< HEAD
             totalflux[ii]+=-1.*flow.getCellFluxFromId(ii)*O.dt  
             if (totalflux[ii])>=initialvol[ii]:
                col1[ii]=1
@@ -195,6 +192,23 @@ def pressureImbibition():
         if celleok[ll]==0:
            celleok[ll]=1
            col0[ll]=c0.getInterfaces()[ii][0]
+=======
+	    totalflux[ii]+=flow.getCellInVolumeFromId(ii,O.dt)   
+	    if (totalflux[ii])>=initialvol[ii]:
+	       col1[ii]=1
+	    if (totalflux[ii])>initialvol[ii]:
+	      delta[ii]=totalflux[ii]-initialvol[ii]
+	      totalflux[ii]+=-1*delta[ii]
+	      #dd+=delta[ii]
+   	    	      
+   for ii in range(len(c0.getInterfaces())):
+      ll=c0.getInterfaces()[ii][1]
+      if col1[ll]==1:
+	if celleok[ll]==0:
+	   celleok[ll]=1
+	   col0[ll]=c0.getInterfaces()[ii][0]
+	   col[ll]=ii
+>>>>>>> more efficient script
            
    for jj in range(nvoids):
       if col1[jj]==1:
@@ -204,7 +218,7 @@ def pressureImbibition():
    for ii in range(len(c0.getInterfaces())):
       ll=c0.getInterfaces()[ii][0]
       if delta[ll]!=0:
-         neighK[ll]+=c0.getConductivity(ii)      
+	 neighK[ll]+=c0.getConductivity(ii)	 
    for ii in range(len(c0.getInterfaces())):
       ll=c0.getInterfaces()[ii][0]
       if delta[ll]!=0:
@@ -230,9 +244,10 @@ def pressureImbibition():
      for ii in range(len(c0.getInterfaces())):
         ll=c0.getInterfaces()[ii][1]
         if col1[ll]==1:
-          if celleok[ll]==0:
-             celleok[ll]=1
-             col0[ll]=c0.getInterfaces()[ii][0]      
+	  if celleok[ll]==0:
+	     celleok[ll]=1
+	     col0[ll]=c0.getInterfaces()[ii][0]
+	     col[ll]=ii             
      for jj in range(nvoids):
         if col1[jj]==1:
             flow.clusterOutvadePore(col0[jj],jj)
@@ -240,7 +255,7 @@ def pressureImbibition():
      for ii in range(len(c0.getInterfaces())):
         ll=c0.getInterfaces()[ii][0]
         if delta[ll]!=0:
-           neighK[ll]+=c0.getConductivity(ii)    
+	   neighK[ll]+=c0.getConductivity(ii)	 
      for ii in range(len(c0.getInterfaces())):
         ll=c0.getInterfaces()[ii][0]
         if delta[ll]!=0:
@@ -248,7 +263,7 @@ def pressureImbibition():
            totalflux[c0.getInterfaces()[ii][1]]+=delta[ll]/neighK[ll]*c0.getConductivity(ii)   
      for ii in range(nvoids):
         if delta[ii]!=0:
-            if neighK[ii]==0:
+	    if neighK[ii]==0:
                deltabubble+=delta[ii]
                bubble+=1
      col1=[0] * (nvoids)
@@ -266,10 +281,10 @@ def pressureImbibition():
        for ii in range(len(c0.getInterfaces())):
          ll=c0.getInterfaces()[ii][1]
          if col1[ll]==1:
-           if celleok[ll]==0:
-              celleok[ll]=1       
-              col0[ll]=c0.getInterfaces()[ii][0]
-              col[ll]=ii           
+	   if celleok[ll]==0:
+	      celleok[ll]=1
+	      col0[ll]=c0.getInterfaces()[ii][0]
+	      col[ll]=ii           
        for jj in range(nvoids):
           if col1[jj]==1:
               flow.clusterOutvadePore(col0[jj],jj)
