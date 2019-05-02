@@ -423,6 +423,7 @@ void InsertionSortCollider::insertionSortPeri(VecBounds& v, InteractionContainer
 		// if we get below the loIdx however, the v[i].coord will have been adjusted already, no need to do that here
 		const Real iCmpCoord=v[i].coord+(i==loIdx ? v.cellDim : 0); 
 		// no inversion
+TRVAR6(v[i_1].coord,iCmpCoord,v.cellDim,v[v.norm(i)].coord,loIdx,i);
 		if(v[i_1].coord<=iCmpCoord) continue;
 		// vi is the copy that will travel down the list, while other elts go up
 		// if will be placed in the list only at the end, to avoid extra copying
