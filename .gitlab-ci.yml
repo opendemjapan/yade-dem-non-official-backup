@@ -15,6 +15,10 @@ cmake_master:
   only:
     - master
   script:
+# in master we use the regular linker: ld.bfd. Very rarely we might encounter linker errors. It's worth the faster build in merge_request.
+    - update-alternatives --install "/usr/bin/ld" "ld" "/usr/bin/ld.gold" 10
+    - update-alternatives --install "/usr/bin/ld" "ld" "/usr/bin/ld.bfd" 20
+    - ld --version
     - mkdir build && cd build
     - cmake -DSUFFIX=-ci -DCMAKE_VERBOSE_MAKEFILE=ON -DCHUNKSIZE=1 -DCMAKE_INSTALL_PREFIX=../install -DPYTHON_VERSION=3 -DDISABLE_SAVE_TEMPS=1 ..
   artifacts:
@@ -28,6 +32,10 @@ cmake_MR:
   only:
     - merge_request
   script:
+# in merge_request use the 2 minutes faster linker: ld.gold
+    - update-alternatives --install "/usr/bin/ld" "ld" "/usr/bin/ld.gold" 20
+    - update-alternatives --install "/usr/bin/ld" "ld" "/usr/bin/ld.bfd" 10
+    - ld --version
     - mkdir build && cd build
     - cmake -DSUFFIX=-ci -DCMAKE_VERBOSE_MAKEFILE=ON -DCHUNKSIZE=4 -DCMAKE_INSTALL_PREFIX=../install -DPYTHON_VERSION=3 -DDISABLE_SAVE_TEMPS=1 ..
   artifacts:
