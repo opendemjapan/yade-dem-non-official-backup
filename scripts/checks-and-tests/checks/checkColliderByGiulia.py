@@ -18,74 +18,73 @@ cellSizes=[DbigSphere*1. , DbigSphere*3. , DbigSphere*3. ]
 failCount = 0
 runCount  = 0
 
-def printOK(sign,ordering,axis):
-	print("\033[92m OK, sign=",sign," ordering=",ordering," axis=",axis,"\033[0m")
+def printOK(sign,ordering,axis,initialSortAxis):
+	print("\033[92m OK, sign=",sign," ordering=",ordering," axis=",axis," initialSortAxis=",initialSortAxis,"\033[0m")
 
-def noteFail(sign,ordering,axis):
+def noteFail(sign,ordering,axis,initialSortAxis):
 	global failCount
 	failCount += 1
-	print("\033[91m failure, sign=",sign," ordering=",ordering," axis=",axis,"\033[0m")
+	print("\033[91m failure, sign=",sign," ordering=",ordering," axis=",axis," initialSortAxis=",initialSortAxis,"\033[0m")
 
 
-for axis in [0,1,2]:
-	for sign in [-1.0,1.0]:
-		for ordering in [True,False]:
-			print("sign=",sign)
-			O.periodic  = True
-			O.cell.setBox(Vector3(cellSizes[(0+axis)%3],cellSizes[(1+axis)%3],cellSizes[(2+axis)%3]))
-			# Big blue sphere
-			centerPos        =        [cellSizes[0]/2.,cellSizes[1]/2.,cellSizes[2]*(0.7 if sign>0 else 0.3)]
-			center_bigSphere = Vector3(centerPos[(0+axis)%3],centerPos[(1+axis)%3],centerPos[(2+axis)%3]) # Vector3(cellSizes[0]/2.,cellSizes[1]/2.,cellSizes[2]*(0.7 if sign>0 else 0.3))
-			bigSphere        = utils.sphere(center=center_bigSphere, radius=radius_bigSphere, color=(0,0,1))
-			# Red small sphere
-			centerSmall      =        [centerPos[0],	centerPos[1]+1./5.*DbigSphere,	centerPos[2]+sign*(-DbigSphere/2.-radius_sph)]
-			center_sph	 = Vector3(centerSmall[(0+axis)%3],centerSmall[(1+axis)%3],centerSmall[(2+axis)%3]) # Vector3(center_bigSphere[0],center_bigSphere[1]+1./5.*DbigSphere,center_bigSphere[2]+sign*(-DbigSphere/2.-radius_sph))
-			sphere		 = utils.sphere(center=center_sph, radius=radius_sph, color=(1,0,0))
-			forceAxis        = [0,0,-sign*100]
+for initialSortAxis in [0,1,2]:
+	for axis in [0,1,2]:
+		for sign in [-1.0,1.0]:
+			for ordering in [True,False]:
+				print("sign=",sign)
+				O.periodic  = True
+				O.cell.setBox(Vector3(cellSizes[(0+axis)%3],cellSizes[(1+axis)%3],cellSizes[(2+axis)%3]))
+				# Big blue sphere
+				centerPos        =        [cellSizes[0]/2.,cellSizes[1]/2.,cellSizes[2]*(0.7 if sign>0 else 0.3)]
+				center_bigSphere = Vector3(centerPos[(0+axis)%3],centerPos[(1+axis)%3],centerPos[(2+axis)%3]) # Vector3(cellSizes[0]/2.,cellSizes[1]/2.,cellSizes[2]*(0.7 if sign>0 else 0.3))
+				bigSphere        = utils.sphere(center=center_bigSphere, radius=radius_bigSphere, color=(0,0,1))
+				# Red small sphere
+				centerSmall      =        [centerPos[0],	centerPos[1]+1./5.*DbigSphere,	centerPos[2]+sign*(-DbigSphere/2.-radius_sph)]
+				center_sph	 = Vector3(centerSmall[(0+axis)%3],centerSmall[(1+axis)%3],centerSmall[(2+axis)%3]) # Vector3(center_bigSphere[0],center_bigSphere[1]+1./5.*DbigSphere,center_bigSphere[2]+sign*(-DbigSphere/2.-radius_sph))
+				sphere		 = utils.sphere(center=center_sph, radius=radius_sph, color=(1,0,0))
+				forceAxis        = [0,0,-sign*100]
 
-			if(ordering==True):
-				O.bodies.append((sphere,bigSphere))        # ok
-			else:
-				O.bodies.append((bigSphere,sphere))        # does NOT work
-
-			O.engines=[
-				ForceResetter(),
-				InsertionSortCollider ([Bo1_Sphere_Aabb()], allowBiggerThanPeriod=True),
-				InteractionLoop ([Ig2_Sphere_Sphere_ScGeom()],[Ip2_FrictMat_FrictMat_MindlinPhys(),],[Law2_ScGeom_MindlinPhys_Mindlin()]),
-				ForceEngine (force=(forceAxis[(0+axis)%3],forceAxis[(1+axis)%3],forceAxis[(2+axis)%3]),ids=[bigSphere.id]),
-				NewtonIntegrator (damping=0.5),
-			]
-			O.dt=0.2*utils.PWaveTimeStep()
+				if(ordering==True):
+					O.bodies.append((sphere,bigSphere))        # ok
+				else:
+					O.bodies.append((bigSphere,sphere))        # does NOT work
+	
+				O.engines=[
+					ForceResetter(),
+					InsertionSortCollider ([Bo1_Sphere_Aabb()], allowBiggerThanPeriod=True),
+					InteractionLoop ([Ig2_Sphere_Sphere_ScGeom()],[Ip2_FrictMat_FrictMat_MindlinPhys(),],[Law2_ScGeom_MindlinPhys_Mindlin()]),
+					ForceEngine (force=(forceAxis[(0+axis)%3],forceAxis[(1+axis)%3],forceAxis[(2+axis)%3]),ids=[bigSphere.id]),
+					NewtonIntegrator (damping=0.5),
+				]
+				O.dt=0.2*utils.PWaveTimeStep()
+				testedCollider=typedEngine("InsertionSortCollider")
+				testedCollider.sortAxis=initialSortAxis
 
 #
 # uncomment line below if you run this script manually: yade ./scripts/checks-and-tests/checks/checkColliderByGiulia.py
 #
-			#input("Press Enter to continue...")
-			# at O.iter==2 is appears first time and i.isReal == False, at O.iter==4240, i.isReal==True and Overlap 1.1326899061803175e-05
-			O.run(2,True)
-			testedCollider=typedEngine("InsertionSortCollider")
-			dump=testedCollider.dumpBounds()
-			print("dumpBounds():")
-			for d in dump:
-				print(d)
-			try:
-				i=O.interactions[bigSphere.id,sphere.id]
-				if((i.isReal == False) and (O.iter==2)):
-					O.run(4240-3,True)
-					wasReal = i.isReal
-					O.run(1,True)
-					if((wasReal==False) and (i.isReal == True) and (O.iter==4240) and (abs(O.interactions[bigSphere.id,sphere.id].geom.penetrationDepth - 1.1326899061803175e-05) < 1e-15 )):
-						printOK(sign,ordering,axis)
-						print('iter first interaction\tStep',O.iter,'\tOverlap',O.interactions[bigSphere.id,sphere.id].geom.penetrationDepth)
+				#input("Press Enter to continue...")
+				# at O.iter==2 is appears first time and i.isReal == False, at O.iter==4240, i.isReal==True and Overlap 1.1326899061803175e-05
+				O.run(2,True)
+				print("dumpBounds():",testedCollider.dumpBounds()[(2-axis)%3])
+				try:
+					i=O.interactions[bigSphere.id,sphere.id]
+					if((i.isReal == False) and (O.iter==2)):
+						O.run(4240-3,True)
+						wasReal = i.isReal
+						O.run(1,True)
+						if((wasReal==False) and (i.isReal == True) and (O.iter==4240) and (abs(O.interactions[bigSphere.id,sphere.id].geom.penetrationDepth - 1.1326899061803175e-05) < 1e-15 )):
+							printOK(sign,ordering,axis,initialSortAxis)
+							#print('iter first interaction\tStep',O.iter,'\tOverlap',O.interactions[bigSphere.id,sphere.id].geom.penetrationDepth)
+						else:
+							noteFail(sign,ordering,axis,initialSortAxis)
 					else:
-						noteFail(sign,ordering,axis)
-				else:
-					noteFail(sign,ordering,axis)
-			except Exception as e:
-				noteFail(sign,ordering,axis)
+						noteFail(sign,ordering,axis,initialSortAxis)
+				except Exception as e:
+					noteFail(sign,ordering,axis,initialSortAxis)
 
-			O.reset()
-			runCount += 1
+				O.reset()
+				runCount += 1
 
 if failCount != 0:
 	# https://misc.flogisoft.com/bash/tip_colors_and_formatting

@@ -324,7 +324,9 @@ void InsertionSortCollider::action(){
 			#else
 				insertionSort(BB[i],interactions,scene);} 
 			#endif
-			else for(int i=0; i<3; i++) insertionSortPeri(BB[i],interactions,scene);
+			else for(int i=0; i<3; i++) {
+				insertionSortPeri(BB[i],interactions,scene);
+			}
 		}
 		// create initial interactions (much slower)
 		else {
@@ -332,11 +334,16 @@ void InsertionSortCollider::action(){
 				// the initial sort is in independent in 3 dimensions, may be run in parallel; it seems that there is no time gain running in parallel, though
 				// important to reset loInx for periodic simulation (!!)
 // 				#pragma omp parallel for schedule(dynamic,1) num_threads(min(ompThreads,3))
-				for(int i=0; i<3; i++) { BB[i].loIdx=0; BB[i].sort(); }
+				for(int i=0; i<3; i++) {
+					BB[i].loIdx=0;
+					BB[i].sort();
+				}
 				numReinit++;
 			} else { // sortThenCollide
 				if(!periodic) for(int i=0; i<3; i++) insertionSort(BB[i],interactions,scene,false);
-				else for(int i=0; i<3; i++) insertionSortPeri(BB[i],interactions,scene,false);
+				else for(int i=0; i<3; i++) {
+					insertionSortPeri(BB[i],interactions,scene,false);
+				}
 			}
 			// traverse the container along requested axis
 			assert(sortAxis==0 || sortAxis==1 || sortAxis==2);
