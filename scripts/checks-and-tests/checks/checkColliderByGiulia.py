@@ -19,7 +19,8 @@ failCount = 0
 runCount  = 0
 
 def printOK(sign,ordering,axis,initialSortAxis):
-	print("\033[92m OK, sign=",sign," ordering=",ordering," axis=",axis," initialSortAxis=",initialSortAxis,"\033[0m")
+	pass
+#	print("\033[92m OK, sign=",sign," ordering=",ordering," axis=",axis," initialSortAxis=",initialSortAxis,"\033[0m")
 
 def noteFail(sign,ordering,axis,initialSortAxis):
 	global failCount
@@ -31,7 +32,6 @@ for initialSortAxis in [0,1,2]:
 	for axis in [0,1,2]:
 		for sign in [-1.0,1.0]:
 			for ordering in [True,False]:
-				print("sign=",sign)
 				O.periodic  = True
 				O.cell.setBox(Vector3(cellSizes[(0+axis)%3],cellSizes[(1+axis)%3],cellSizes[(2+axis)%3]))
 				# Big blue sphere
@@ -66,7 +66,7 @@ for initialSortAxis in [0,1,2]:
 				#input("Press Enter to continue...")
 				# at O.iter==2 is appears first time and i.isReal == False, at O.iter==4240, i.isReal==True and Overlap 1.1326899061803175e-05
 				O.run(2,True)
-				print("dumpBounds():",testedCollider.dumpBounds()[(2-axis)%3])
+#				print("dumpBounds():",testedCollider.dumpBounds()[(2-axis)%3])
 				try:
 					i=O.interactions[bigSphere.id,sphere.id]
 					if((i.isReal == False) and (O.iter==2)):
