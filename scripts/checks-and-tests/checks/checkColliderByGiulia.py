@@ -13,64 +13,70 @@ cellSizes=[DbigSphere*1. , DbigSphere*3. , DbigSphere*3. ]
 #cellSizes[0]= DbigSphere*1.000000000000001 # ok - Anything bigger  than that works fine
 #cellSizes[0]= DbigSphere*0.605             # ok - Anything smaller than that works fine
 
-failCollider=False
+failCount = 0
+runCount  = 0
 
 def printOK():
 	print('\033[92m'+"OK, so far"+'\033[0m')
 
-def noteFail(sign):
-	global failCollider
-	failCollider=True
-	print("\033[91m failure, sign=",sign,"\033[0m")
+def noteFail(sign,ordering,axis):
+	global failCount
+	failCount += 1
+	print("\033[91m failure, sign=",sign," ordering=",ordering," axis=",axis,"\033[0m")
 
 
 for sign in [-1.0,1.0]:
-	print("sign=",sign)
-	O.periodic  = True
-	O.cell.setBox(Vector3(cellSizes[0],cellSizes[1],cellSizes[2]))
-	# Big blue sphere
-	center_bigSphere = Vector3(cellSizes[0]/2.,cellSizes[1]/2.,cellSizes[2]*(0.7 if sign>0 else 0.3))
-	bigSphere        = utils.sphere(center=center_bigSphere, radius=radius_bigSphere, color=(0,0,1))
-	# Red small sphere
-	center_sph	= Vector3(center_bigSphere[0],	center_bigSphere[1]+1./5.*DbigSphere,	center_bigSphere[2]+sign*(-DbigSphere/2.-radius_sph))
-	sphere		= utils.sphere(center=center_sph, radius=radius_sph, color=(1,0,0))
+	for ordering in [True,False]:
+		for axis in [0]:
+			print("sign=",sign)
+			O.periodic  = True
+			O.cell.setBox(Vector3(cellSizes[0],cellSizes[1],cellSizes[2]))
+			# Big blue sphere
+			center_bigSphere = Vector3(cellSizes[0]/2.,cellSizes[1]/2.,cellSizes[2]*(0.7 if sign>0 else 0.3))
+			bigSphere        = utils.sphere(center=center_bigSphere, radius=radius_bigSphere, color=(0,0,1))
+			# Red small sphere
+			center_sph	= Vector3(center_bigSphere[0],	center_bigSphere[1]+1./5.*DbigSphere,	center_bigSphere[2]+sign*(-DbigSphere/2.-radius_sph))
+			sphere		= utils.sphere(center=center_sph, radius=radius_sph, color=(1,0,0))
 
-	if(sign>0): # XXX remove this. Try both.
-		O.bodies.append((sphere,bigSphere))        # ok
-	else:
-		O.bodies.append((bigSphere,sphere))        # does NOT work
-
-	O.engines=[
-		ForceResetter(),
-		InsertionSortCollider ([Bo1_Sphere_Aabb()], allowBiggerThanPeriod=True),
-		InteractionLoop ([Ig2_Sphere_Sphere_ScGeom()],[Ip2_FrictMat_FrictMat_MindlinPhys(),],[Law2_ScGeom_MindlinPhys_Mindlin()]),
-		ForceEngine (force=(0,0,-sign*100),ids=[bigSphere.id]),
-		NewtonIntegrator (damping=0.5),
-	]
-	O.dt=0.2*utils.PWaveTimeStep()
-	# at O.iter==2 is appears first time and i.isReal == False, at O.iter==4240, i.isReal==True and Overlap 1.1326899061803175e-05
-	O.run(2,True)
-	try:
-		i=O.interactions[bigSphere.id,sphere.id]
-		if((i.isReal == False) and (O.iter==2)):
-			printOK()
-			O.run(4240-3,True)
-			wasReal = i.isReal
-			O.run(1,True)
-			if((wasReal==False) and (i.isReal == True) and (O.iter==4240) and (abs(O.interactions[bigSphere.id,sphere.id].geom.penetrationDepth - 1.1326899061803175e-05) < 1e-15 )):
-				printOK()
-				print('iter first interaction\tStep',O.iter,'\tOverlap',O.interactions[bigSphere.id,sphere.id].geom.penetrationDepth)
+			if(ordering==True):
+				O.bodies.append((sphere,bigSphere))        # ok
 			else:
-				noteFail()
-		else:
-			noteFail()
-	except Exception as e:
-		noteFail()
+				O.bodies.append((bigSphere,sphere))        # does NOT work
 
-	#input("Press Enter to continue...")
-	O.reset()
+			O.engines=[
+				ForceResetter(),
+				InsertionSortCollider ([Bo1_Sphere_Aabb()], allowBiggerThanPeriod=True),
+				InteractionLoop ([Ig2_Sphere_Sphere_ScGeom()],[Ip2_FrictMat_FrictMat_MindlinPhys(),],[Law2_ScGeom_MindlinPhys_Mindlin()]),
+				ForceEngine (force=(0,0,-sign*100),ids=[bigSphere.id]),
+				NewtonIntegrator (damping=0.5),
+			]
+			O.dt=0.2*utils.PWaveTimeStep()
+			# uncomment this line if you run this script manually: yade ./scripts/checks-and-tests/checks/checkColliderByGiulia.py
+			#input("Press Enter to continue...")
+			# at O.iter==2 is appears first time and i.isReal == False, at O.iter==4240, i.isReal==True and Overlap 1.1326899061803175e-05
+			O.run(2,True)
+			try:
+				i=O.interactions[bigSphere.id,sphere.id]
+				if((i.isReal == False) and (O.iter==2)):
+					printOK()
+					O.run(4240-3,True)
+					wasReal = i.isReal
+					O.run(1,True)
+					if((wasReal==False) and (i.isReal == True) and (O.iter==4240) and (abs(O.interactions[bigSphere.id,sphere.id].geom.penetrationDepth - 1.1326899061803175e-05) < 1e-15 )):
+						printOK()
+						print('iter first interaction\tStep',O.iter,'\tOverlap',O.interactions[bigSphere.id,sphere.id].geom.penetrationDepth)
+					else:
+						noteFail(sign,ordering,axis)
+				else:
+					noteFail(sign,ordering,axis)
+			except Exception as e:
+				noteFail(sign,ordering,axis)
 
-if failCollider: #put a condition on the result here, is it the expected result? else:
-	print("checkColliderByGiulia failed.")
+			O.reset()
+			runCount += 1
+
+if failCount != 0:
+	# https://misc.flogisoft.com/bash/tip_colors_and_formatting
+	print("\033[93m checkColliderByGiulia, runCount=",runCount," failCount=",failCount,".\033[0m")
 	resultStatus+=1
 
