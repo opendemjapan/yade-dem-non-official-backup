@@ -1,7 +1,8 @@
 # encoding: utf-8
 from __future__ import print_function
 
-from yade import pack,utils,export,plot
+from yade import pack,export,plot
+from yade.utils import *
 import math,os,sys
 print('checkColliderCorrectness for InsertionSortCollider')
 
@@ -9,7 +10,7 @@ failCollider=False
 
 #### This is useful for printing the linenumber in the script
 # import inspect
-# print inspect.currentframe().f_lineno
+# print(inspect.currentframe().f_lineno)
 
 if((opts.threads != None and opts.threads != 1) or (opts.cores != None and opts.cores != '1')):
 	print("This test will only work on single core, because it must be fully reproducible, but -j "+str(opts.threads)+" or --cores "+str(opts.cores)+" is used.")

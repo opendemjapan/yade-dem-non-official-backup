@@ -6,6 +6,7 @@ from __future__ import print_function
 from builtins import range
 import itertools
 from numpy import *
+from yade.utils import *
 
 
 kinEnergyMax = 100000
