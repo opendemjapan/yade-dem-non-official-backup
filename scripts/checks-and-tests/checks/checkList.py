@@ -12,7 +12,7 @@ resultStatus = 0
 nFailed=0
 failedScripts=list()
 
-skipScripts = ['checkList.py']
+skipScripts = ['checkList.py','checkColliderByGiulia.py']
 onlyOneScript = []
 
 def mustCheck(sc):
