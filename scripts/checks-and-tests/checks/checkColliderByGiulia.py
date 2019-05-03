@@ -63,6 +63,11 @@ for axis in [0,1,2]:
 			#input("Press Enter to continue...")
 			# at O.iter==2 is appears first time and i.isReal == False, at O.iter==4240, i.isReal==True and Overlap 1.1326899061803175e-05
 			O.run(2,True)
+			testedCollider=typedEngine("InsertionSortCollider")
+			dump=testedCollider.dumpBounds()
+			print("dumpBounds():")
+			for d in dump:
+				print(d)
 			try:
 				i=O.interactions[bigSphere.id,sphere.id]
 				if((i.isReal == False) and (O.iter==2)):
