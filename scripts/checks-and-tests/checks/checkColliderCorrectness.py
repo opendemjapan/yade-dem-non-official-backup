@@ -1,8 +1,8 @@
 # encoding: utf-8
 from __future__ import print_function
 
-from yade import pack,export,plot
-from yade.utils import *
+from yade import pack,utils,export,plot
+from yade.utils import sphere
 import math,os,sys
 print('checkColliderCorrectness for InsertionSortCollider')
 

@@ -13,6 +13,7 @@
 #
 
 from yade import plot,ymport
+from yade.utils import sphere
 import math
 
 
