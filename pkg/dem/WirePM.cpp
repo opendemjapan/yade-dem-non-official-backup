@@ -82,7 +82,7 @@ CREATE_LOGGER(Law2_ScGeom_WirePhys_WirePM);
 
 bool Law2_ScGeom_WirePhys_WirePM::go(shared_ptr<IGeom>& ig, shared_ptr<IPhys>& ip, Interaction* contact){
 
-	LOG_TRACE( "Law2_ScGeom_WirePhys_WirePM::go - contact law" );
+//	LOG_TRACE( "Law2_ScGeom_WirePhys_WirePM::go - contact law" );
 
 	ScGeom* geom = static_cast<ScGeom*>(ig.get()); 
 	WirePhys* phys = static_cast<WirePhys*>(ip.get());
@@ -117,11 +117,11 @@ bool Law2_ScGeom_WirePhys_WirePM::go(shared_ptr<IGeom>& ig, shared_ptr<IPhys>& i
 	/* compute normal force Fn */
 	Real Fn = 0.;
 	if ( D > DFValues[0](0) ) { // unloading
-		LOG_TRACE("WirePM: Unloading");
+//		LOG_TRACE("WirePM: Unloading");
 		Fn = kn * (D-phys->plastD);
 	}
 	else { // loading
-		LOG_TRACE("WirePM: Loading");
+//		LOG_TRACE("WirePM: Loading");
 		for (unsigned int i=1; i<DFValues.size(); i++) { 
 			if ( D > DFValues[i](0) ) {
 				Fn = DFValues[i-1](1) + (D-DFValues[i-1](0))*kValues[i-1];
@@ -137,7 +137,7 @@ bool Law2_ScGeom_WirePhys_WirePM::go(shared_ptr<IGeom>& ig, shared_ptr<IPhys>& i
 	/* compression forces cannot be applied to wires */
 	if (Fn > 0.) Fn = 0.;
 	
-	TRVAR3( displN, D, Fn );
+//	TRVAR3( displN, D, Fn );
 	
 	phys->normalForce = Fn*geom->normal; // NOTE: normal is position2-position1 - It is directed from particle1 to particle2
 
