@@ -220,7 +220,7 @@ void HydroForceEngine::averageProfilePP(){
 	//Initialization
 	// I had a warning ‘volPart’ may be used uninitialized in this function [-Wmaybe-uninitialized], but I don't know what should be the initialization value
 	// so instead I use optional which remembers when it is not initialized. // Janek
-	// BTW, you should better use double instead of Real.
+	// BTW, you should better use Real instead of double.
 	boost::optional<double> volPart = boost::make_optional<double>(false,-10);
 	Vector3r uRel = Vector3r::Zero();
 	Vector3r fDrag  = Vector3r::Zero();
