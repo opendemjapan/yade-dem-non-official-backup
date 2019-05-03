@@ -370,6 +370,7 @@ O.timingEnabled=True
 
 #O.run(1,1)
 
+import tempfile, shutil
 dirpath = tempfile.mkdtemp()
 for fileName in ['./vtk', './Test.txt' ]:
   if (os.path.exists(fileName)): shutil.move(fileName,dirpath)
