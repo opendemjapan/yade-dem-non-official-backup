@@ -174,7 +174,7 @@ void Ip2_WireMat_WireMat_WirePhys::go(const shared_ptr<Material>& b1, const shar
 	if(interaction->phys) return; 
 	//TODO: make boolean to make sure physics are never updated, optimisation of contact detection mesh (no contact detection after link is created) 
 	
-	LOG_TRACE( "Ip2_WireMat_WireMat_WirePhys::go - create interaction physics" );
+//	LOG_TRACE( "Ip2_WireMat_WireMat_WirePhys::go - create interaction physics" );
 	
 	ScGeom* geom=dynamic_cast<ScGeom*>(interaction->geom.get());
 	assert(geom);
@@ -297,7 +297,7 @@ void Ip2_WireMat_WireMat_WirePhys::go(const shared_ptr<Material>& b1, const shar
 	/* store elastic/unloading stiffness as kn in physics */
 	contactPhysics->kn = k;
 	contactPhysics->ks = 0.;
-	TRVAR1( k );
+//	TRVAR1( k );
 
 	/* consider an additional point for the initial shift if type==2 */
 	if ( mat1->type==2 ) {
