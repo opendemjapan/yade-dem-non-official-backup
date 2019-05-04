@@ -20,11 +20,13 @@ runCount  = 0
 
 def printOK(sign,ordering,axis,initialSortAxis):
 	pass
-#	print("\033[92m OK, sign=",sign," ordering=",ordering," axis=",axis," initialSortAxis=",initialSortAxis,"\033[0m")
+	#axis = (2-axis)%3 # bacause the movement is along Z axis, while axis numbering referes to X. Better to print the axis which causes problems, than axis used in the loop numbering.
+	#print("\033[92m OK, sign=",sign," ordering=",ordering," axis=",axis," initialSortAxis=",initialSortAxis,"\033[0m")
 
 def noteFail(sign,ordering,axis,initialSortAxis):
 	global failCount
 	failCount += 1
+	axis = (2-axis)%3 # bacause the movement is along Z axis, while axis numbering referes to X. Better to print the axis which causes problems, than axis used in the loop numbering.
 	print("\033[91m failure, sign=",sign," ordering=",ordering," axis=",axis," initialSortAxis=",initialSortAxis,"\033[0m")
 
 
@@ -48,7 +50,7 @@ for initialSortAxis in [0,1,2]:
 					O.bodies.append((sphere,bigSphere))        # ok
 				else:
 					O.bodies.append((bigSphere,sphere))        # does NOT work
-	
+
 				O.engines=[
 					ForceResetter(),
 					InsertionSortCollider ([Bo1_Sphere_Aabb()], allowBiggerThanPeriod=True),
