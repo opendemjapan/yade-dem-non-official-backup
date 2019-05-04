@@ -65,7 +65,7 @@ for initialSortAxis in [0,1,2]:
 #
 # uncomment line below if you run this script manually: yade ./scripts/checks-and-tests/checks/checkColliderByGiulia.py
 #
-				#input("Press Enter to continue...")
+				#input("To see the bug, uncomment line 388 in pkg/common/InsertionSortCollider.cpp.\nYou an press ▶ (the start button), but to see something use x10 smaller timestep.\nWhen you finish examination press enter to continue this script. BTW: it will fail if you changed the timestep.\n")
 				# at O.iter==2 is appears first time and i.isReal == False, at O.iter==4240, i.isReal==True and Overlap 1.1326899061803175e-05
 				O.run(2,True)
 #				print("dumpBounds():",testedCollider.dumpBounds()[(2-axis)%3])
