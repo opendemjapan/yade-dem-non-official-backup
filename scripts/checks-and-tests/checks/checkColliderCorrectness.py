@@ -3,6 +3,7 @@ from __future__ import print_function
 
 from yade import pack,utils,export,plot
 import math,os,sys
+from yade.utils import sphere
 print('checkColliderCorrectness for InsertionSortCollider')
 
 failCollider=False
