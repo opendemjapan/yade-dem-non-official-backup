@@ -13,7 +13,7 @@ nFailed=0
 failedScripts=list()
 
 skipScripts = ['checkList.py']
-onlyOneScript = [] # ['checkColliderByGiulia.py']
+onlyOneScript = []
 
 def mustCheck(sc):
 	if(len(onlyOneScript)==1): return sc in onlyOneScript
