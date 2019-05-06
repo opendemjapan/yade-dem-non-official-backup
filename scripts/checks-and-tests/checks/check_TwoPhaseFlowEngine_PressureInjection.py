@@ -170,14 +170,14 @@ def pressureImbibition():
    
    c0.updateCapVolList(O.dt)
        
-   Qin+=flow.getBoundaryVolume(flow.wallIds[flow.ymin],O.dt)
+   Qin+=-1*(flow.getBoundaryFlux(flow.wallIds[flow.ymin]))*O.dt
    #Qout+=(flow.getBoundaryFlux(flow.wallIds[flow.ymax]))*O.dt   
        
    col1=[0] * (nvoids)
    delta=[0.0] * (nvoids)   
    for ii in range(nvoids):
         if flow.getCellLabel(ii)==0:
-            totalflux[ii]+=flow.getCellInVolumeFromId(ii,O.dt)   
+            totalflux[ii]+=-1*flow.getCellFluxFromId(ii)*O.dt   
             if (totalflux[ii])>=initialvol[ii]:
                col1[ii]=1
             if (totalflux[ii])>initialvol[ii]:
