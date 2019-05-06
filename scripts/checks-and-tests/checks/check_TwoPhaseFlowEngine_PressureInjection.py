@@ -170,14 +170,22 @@ def pressureImbibition():
    
    c0.updateCapVolList(O.dt)
        
+<<<<<<< HEAD
    Qin+=-1.*(flow.getBoundaryFlux(flow.wallIds[flow.ymin]))*O.dt
+=======
+   Qin+=-1*(flow.getBoundaryFlux(flow.wallIds[flow.ymin]))*O.dt
+>>>>>>> deletion of outvade warning and of useless functions to get water volumes
    #Qout+=(flow.getBoundaryFlux(flow.wallIds[flow.ymax]))*O.dt   
        
    col1=[0] * (nvoids)
    delta=[0.0] * (nvoids)   
    for ii in range(nvoids):
         if flow.getCellLabel(ii)==0:
+<<<<<<< HEAD
             totalflux[ii]+=-1.*flow.getCellFluxFromId(ii)*O.dt  
+=======
+            totalflux[ii]+=-1*flow.getCellFluxFromId(ii)*O.dt   
+>>>>>>> deletion of outvade warning and of useless functions to get water volumes
             if (totalflux[ii])>=initialvol[ii]:
                col1[ii]=1
             if (totalflux[ii])>initialvol[ii]:
