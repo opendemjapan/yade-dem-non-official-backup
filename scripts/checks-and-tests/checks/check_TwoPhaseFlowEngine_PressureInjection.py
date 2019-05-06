@@ -164,6 +164,7 @@ dd=0.0
 celleok=[0] * (nvoids)  
 deltabubble=0
 col0=[0] * (nvoids)
+col=[0] * (nvoids)
 neighK=[0.0] * (nvoids)
 def pressureImbibition():
    global Qin,total2,dd,deltabubble,bubble
@@ -171,10 +172,14 @@ def pressureImbibition():
    c0.updateCapVolList(O.dt)
        
 <<<<<<< HEAD
+<<<<<<< HEAD
    Qin+=-1.*(flow.getBoundaryFlux(flow.wallIds[flow.ymin]))*O.dt
 =======
    Qin+=-1*(flow.getBoundaryFlux(flow.wallIds[flow.ymin]))*O.dt
 >>>>>>> deletion of outvade warning and of useless functions to get water volumes
+=======
+   Qin+=flow.getBoundaryVolume(flow.wallIds[flow.ymin],O.dt)
+>>>>>>> merging
    #Qout+=(flow.getBoundaryFlux(flow.wallIds[flow.ymax]))*O.dt   
        
    col1=[0] * (nvoids)
@@ -182,10 +187,14 @@ def pressureImbibition():
    for ii in range(nvoids):
         if flow.getCellLabel(ii)==0:
 <<<<<<< HEAD
+<<<<<<< HEAD
             totalflux[ii]+=-1.*flow.getCellFluxFromId(ii)*O.dt  
 =======
             totalflux[ii]+=-1*flow.getCellFluxFromId(ii)*O.dt   
 >>>>>>> deletion of outvade warning and of useless functions to get water volumes
+=======
+            totalflux[ii]+=flow.getCellInVolumeFromId(ii,O.dt)   
+>>>>>>> merging
             if (totalflux[ii])>=initialvol[ii]:
                col1[ii]=1
             if (totalflux[ii])>initialvol[ii]:
@@ -199,6 +208,7 @@ def pressureImbibition():
         if celleok[ll]==0:
            celleok[ll]=1
            col0[ll]=c0.getInterfaces()[ii][0]
+           col[ll]=ii
            
    for jj in range(nvoids):
       if col1[jj]==1:
@@ -236,7 +246,8 @@ def pressureImbibition():
         if col1[ll]==1:
           if celleok[ll]==0:
              celleok[ll]=1
-             col0[ll]=c0.getInterfaces()[ii][0]      
+             col0[ll]=c0.getInterfaces()[ii][0]
+             col[ll]=ii             
      for jj in range(nvoids):
         if col1[jj]==1:
             flow.clusterOutvadePore(col0[jj],jj)
@@ -272,7 +283,8 @@ def pressureImbibition():
          if col1[ll]==1:
            if celleok[ll]==0:
               celleok[ll]=1
-              col0[ll]=c0.getInterfaces()[ii][0]         
+              col0[ll]=c0.getInterfaces()[ii][0]
+              col[ll]=ii           
        for jj in range(nvoids):
           if col1[jj]==1:
               flow.clusterOutvadePore(col0[jj],jj)
