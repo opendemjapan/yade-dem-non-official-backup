@@ -5,7 +5,11 @@ from past.builtins import execfile
 import yade,math,os,sys
 
 class YadeCheckError(Exception):
-	"""Use ``raise YadeCheckError("message") when check fails. Or throw any other python exception that seems suitable."""
+	"""Use ``raise YadeCheckError("message")`` when check fails. Or throw any other python exception that seems suitable."""
+	pass
+
+class YadeCheckSuccess(Exception):
+	"""Use ``raise YadeCheckSuccess()`` when check succeeds."""
 	pass
 
 scriptsToRun=os.listdir(checksPath)
@@ -24,6 +28,9 @@ for script in scriptsToRun:
 			print("###################################")
 			print("running: ",script)
 			execfile(checksPath+"/"+script)
+			print("\033[91mStatus: failure!\033[0m")
+			raise YadeCheckError("The script forgot to report success with ``raise YadeCheckSuccess()``")
+		except YadeCheckSuccess:
 			print("Status: success")
 			print("___________________________________")
 		except Exception as e:

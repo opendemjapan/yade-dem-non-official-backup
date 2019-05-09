@@ -12,3 +12,5 @@ print('checkTest mechanism')
 
 if 0: #put a condition on the result here, is it the expected result? else:
 	raise YadeCheckError("Dummy failed (we know it will not happen here, you get the idea).")
+
+raise YadeCheckSuccess()

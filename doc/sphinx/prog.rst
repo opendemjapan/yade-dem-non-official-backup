@@ -186,6 +186,7 @@ To add a new check, the following steps must be performed:
 1. Place a new file such as :ysrc:`scripts/checks-and-tests/checks/checkTestDummy.py`,
 2. Inside the new script use ``checksPath`` when it is necessary to load some data file, like :ysrc:`scripts/checks-and-tests/checks/data/100spheres`
 3. When error occurs raise exception with command ``raise YadeCheckError(messageString)``
+4. When script finishes successfully it must be reported with ``raise YadeCheckSuccess()``. A lack of any response from script will be treated as failure.
 
 Conventions
 ============
