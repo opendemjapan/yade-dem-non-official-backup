@@ -47,7 +47,7 @@ class ThermalState: public State {
 		// State is declared boost::noncopyable, so copy constructor seems nearly impossible. The solution is to update inherited attributes using python as show in preamble
 // 		ThermalState& operator= (const State& source) : State(source) {};//FIXME Thermal.cpp:9:33: error: use of deleted function ‘State& State::operator=(const State&)’
 
-// FIXME: I think I have a seriously good idea how to do this. It invlves having independent stae for a different model.
+// FIXME: I think I have a seriously good idea how to do this. It involves having independent state for a different model.
 // You will be surprised ;) But I can't do everything simultaneously, so I must at least finish looking through this
 // merge first. / Janek
 		
