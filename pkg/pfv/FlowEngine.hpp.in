@@ -304,6 +304,8 @@ class TemplateFlowEngine_@TEMPLATE_FLOW_NAME@ : public PartialEngine
 		((double, fluidRho, 1000.,,"Density of fluid (for thermalEngine)."))
 		((double, fluidCp, 4181.3,,"Heat capacity of fluid (for thermalEngine)."))
 		((Real, dt, 0,,"timestep [s]"))
+#warning "Robert I am not sure about fluidK. It was only in mpi branch. And 'git merge master' removed it, but 'git pull --rebase upstream master' added it. So should it be here?"
+		((double, fluidK, 0.650,,"Thermal conductivity of the fluid (for thermalEngine)."))
 		((bool,permeabilityMap,false,,"Enable/disable stocking of average permeability scalar in cell infos."))
 		((bool, slipBoundary, true,, "Controls friction condition on lateral walls"))
 		((bool,waveAction, false,, "Allow sinusoidal pressure condition to simulate ocean waves"))

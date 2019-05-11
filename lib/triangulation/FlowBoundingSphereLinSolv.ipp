@@ -630,6 +630,7 @@ int FlowBoundingSphereLinSolv<_Tesselation,FlowType>::cholmodSolve(Real dt)
 		if (!reuseOrdering) {
 			L = cholmod_l_analyze(Achol, &com);
 		} else { 
+#warning "Robert, is this correct??"
 			N = cholmod_l_copy_factor(L, &com);
 		}
 		if (getCHOLMODPerfTimings){		
@@ -659,6 +660,12 @@ int FlowBoundingSphereLinSolv<_Tesselation,FlowType>::cholmodSolve(Real dt)
 			T_x[k] = e_x[k];
 		}
 		copyLinToCells();
+		
+		//if (thermalEngine) {
+			//initializeInternalEnergy();
+			//augmentConductivityMatrix(dt);
+			//setNewCellTemps();
+		//}
 		cholmod_l_free_dense(&ex, &com);
 	}
 	cholmod_l_free_dense(&B, &com);
@@ -704,6 +711,7 @@ void FlowBoundingSphereLinSolv<_Tesselation,FlowType>::augmentConductivityMatrix
 template<class _Tesselation, class FlowType>
 void FlowBoundingSphereLinSolv<_Tesselation,FlowType>::setNewCellTemps()
 {
+#warning "Robert, is this correct??"
     RTriangulation& Tri = T[currentTes].Triangulation();
     FiniteCellsIterator cellEnd = Tri.finite_cells_end();
     for (FiniteCellsIterator cell = Tri.finite_cells_begin(); cell != cellEnd; cell++){
@@ -712,7 +720,7 @@ void FlowBoundingSphereLinSolv<_Tesselation,FlowType>::setNewCellTemps()
             cell->info().temp()=cell->info().internalEnergy/((1./cell->info().invVoidVolume())*fluidCp*fluidRho); //FIXME: invVoidVolume depends on volumeSolidPore() which uses CGAL points only updated each remesh. We need our own volumeSolidPore(). 
             cell->info().dtemp() = cell->info().temp() - oldTemp;
         }
-	}
+    }
 }
 
 template<class _Tesselation, class FlowType>

@@ -130,6 +130,9 @@ void ThermalEngine::setConductionBoundary() {
 						const shared_ptr<Body>& b =(*bodies)[id];
 						if (b->shape->getClassIndex()!=Sphere::getClassIndexStatic() || !b) continue;
 						auto* thState = b->state.get();
+// FIXME: I think I have a seriously good idea how to do this. You will be surprised ;) But I can't do everything simultaneously, so I must at least
+//        finish looking through this merge first. / Janek
+//						ThermalState* thState = YADE_CAST<ThermalState*>(b->state.get());
 						thState->Tcondition=true;
 						thState->temp=bi.value;
 						thState->boundaryId=bound;
