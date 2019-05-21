@@ -263,10 +263,13 @@ pages:
   stage: pages
   only:
     - master
+    - merge_request
   script:
     - mv install/share/doc/yade-ci/html public
     - mv install/share/doc/yade-ci/Yade.pdf public
     - mv install/share/doc/yade-ci/Yade.epub public
+    - apt install lftp
+    - lftp -e "open sftp.yade-dem.org; user $FTP_USERNAME $FTP_PASSWORD; mirror --reverse --verbose --delete public/ /var/www/doctmp; bye"
   dependencies:
     - doc_18_04
   artifacts:
