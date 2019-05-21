@@ -270,7 +270,7 @@ pages:
     - mv install/share/doc/yade-ci/Yade.epub public
     - apt update
     - apt install lftp
-    - lftp -e "open sftp.yade-dem.org; user $FTP_USERNAME $FTP_PASSWORD; mirror --reverse --verbose --delete public/ /var/www/doctmp; bye"
+    - lftp -e "open sftp.yade-dem.org; user $FTP_USERNAME $FTP_PASSWORD; mirror --reverse --verbose --delete public/ /var/www/doctmp/; bye"
   dependencies:
     - doc_18_04
   artifacts:
