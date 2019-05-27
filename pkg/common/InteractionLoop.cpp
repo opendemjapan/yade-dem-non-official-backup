@@ -56,7 +56,7 @@ void InteractionLoop::action(){
 	const bool removeUnseenIntrs=(scene->interactions->iterColliderLastRun>=0 && scene->interactions->iterColliderLastRun==scene->iter);
 	
 	vector<shared_ptr<Interaction>> * interactions; //a pointer to an interaction vector.
-	if(scene->loopOnSortedInteractions){
+	if(scene->doReproducibleComputations){
 		scene->interactions->updateSortedIntrs();			//sort sortedIntrs, this is VERY SLOW !
 		interactions = &(scene->interactions->sortedIntrs);	//set the pointer to the address of the sorted version of the vector
 	}
