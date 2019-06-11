@@ -49,10 +49,6 @@ stages:
 cmake_16_04:
   <<: *cmake_definition
   image: registry.gitlab.com/yade-dev/docker-yade:ubuntu16.04-py3
-  only:
-    - master
-    - merge_request
-
 
 cmake_18_04:
   <<: *cmake_definition
@@ -122,10 +118,6 @@ cmake_suse15:
 make_16_04:
   <<: *make_definition
   image: registry.gitlab.com/yade-dev/docker-yade:ubuntu16.04-py3
-  only:
-    - master
-    - merge_request
-
   dependencies:
     - cmake_16_04
 
