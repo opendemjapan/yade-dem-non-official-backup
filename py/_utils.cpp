@@ -8,8 +8,8 @@
 #pragma GCC diagnostic pop
 
 py::tuple negPosExtremeIds(int axis, Real distFactor){
-	py::tuple extrema=Shop::aabbExtrema();
-	Real minCoord=py::extract<double>(extrema[0][axis])(),maxCoord=py::extract<double>(extrema[1][axis])();
+	vector<Vector3r> extrema=Shop::aabbExtrema();
+	Real minCoord=extrema[0][axis],maxCoord=extrema[1][axis];
 	py::list minIds,maxIds;
 	FOREACH(const shared_ptr<Body>& b, *Omega::instance().getScene()->bodies){
 		shared_ptr<Sphere> s=YADE_PTR_DYN_CAST<Sphere>(b->shape); if(!s) continue;
@@ -479,7 +479,6 @@ BOOST_PYTHON_MODULE(_utils){
 
 	py::def("serializeMPIBodyContainer",serializeMPIBodyContainer, (py::arg("container")), "test serializing . ");
 	py::def("deSerializeMPIBodyContainer",deSerializeMPIBodyContainer,(py::arg("containerString")),  "test deserializing");
-	py::def("initMPI", initMPI, "Initialize MPI communicator, for Foam Coupling"); 
 	py::def("PWaveTimeStep",PWaveTimeStep,"Get timestep accoring to the velocity of P-Wave propagation; computed from sphere radii, rigidities and masses.");
 	py::def("RayleighWaveTimeStep",RayleighWaveTimeStep,"Determination of time step according to Rayleigh wave speed of force propagation.");
 	py::def("getSpheresVolume",Shop__getSpheresVolume,(py::arg("mask")=-1),"Compute the total volume of spheres in the simulation, mask parameter is considered");

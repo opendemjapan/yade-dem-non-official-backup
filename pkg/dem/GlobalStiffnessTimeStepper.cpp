@@ -55,13 +55,6 @@ void GlobalStiffnessTimeStepper::findTimeStepFromBody(const shared_ptr<Body>& bo
 			}
 			if (sdec->densityScaling<=0)  sdec->densityScaling = timestepSafetyCoefficient*pow(dt/targetDt,2.0);
 			else sdec->densityScaling = min(1.01*sdec->densityScaling, timestepSafetyCoefficient*pow(dt/targetDt,2.0));}
-//Bruno Chareyre    2018-10-15
-/*
-		if (not viscEl) return; // not possible to compute!
-*/
-//Bruno Chareyre    2018-11-07
-#warning "Bruno, is this OK?"
-// solving mpi↔master conflict. I assume the newer one is better. / Janek
 		return; // not possible to compute!
 	} else {
 		//Normal case: determine the elastic minimum eigenperiod (and if required determine also the viscous one separately and take the minimum of the two)

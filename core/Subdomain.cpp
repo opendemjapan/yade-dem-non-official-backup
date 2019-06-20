@@ -16,6 +16,7 @@
 #include <boost/iostreams/stream.hpp>
 #include <boost/iostreams/device/array.hpp>
 #include <boost/iostreams/stream_buffer.hpp>
+
 // #include <lib/pyutil/numpy_boost.hpp>
 
 YADE_PLUGIN((Subdomain));
@@ -121,71 +122,75 @@ string Subdomain::fillContainerGetString(shared_ptr<MPIBodyContainer>& container
 	return containerString;
 }
 
+string Subdomain::idsToSerializedMPIBodyContainer(const std::vector<Body::id_t>& ids){
+	shared_ptr<MPIBodyContainer> container(shared_ptr<MPIBodyContainer> (new MPIBodyContainer()));
+	container->insertBodyList(ids);
+	return serializeMPIBodyContainer(container);
+}
+
 void Subdomain::clearSubdomainIds(){
 	ids.clear();
 }
 
-void Subdomain::setIDstoSubdomain(boost::python::list& idList ){
+void Subdomain::setIDstoSubdomain(boost::python::list& idList ){//Remark: probably no need for a function to assign a python list to vector<int>, boost::python does this very well.
 	unsigned int listSize = boost::python::len(idList);
 	for (unsigned int i=0; i != listSize; ++i) {
 	   int  b_id = boost::python::extract<int> (idList[i]);
-	   ids.push_back(b_id);
+	   ids.push_back(b_id);// So it's not reset before filling?
 	}
 }
 
 void Subdomain::getRankSize() {
-	  MPI_Comm_rank(MPI_COMM_WORLD, &subdomainRank);
-	  MPI_Comm_size(MPI_COMM_WORLD, &commSize);
+	  if (!ranksSet){
+	    MPI_Comm_rank(selfComm(), &subdomainRank);
+	    MPI_Comm_size(selfComm(), &commSize); 
+	    ranksSet = true; 
+	  } else {return; }
 }
 
-// driver function for merge operation // workers send bodies, master recieves, sets the bodies into bodycaontainer, sets interactions in interactionContainer.
+// driver function for merge operation // workers send bodies, master recieves, sets the bodies into bodycontainer, sets interactions in interactionContainer.
 
 void Subdomain::mergeOp() {
-    
-        //if (subdomainRank == master) {std::cout << "In merge operation " << std::endl; } 
+
+        //if (subdomainRank == master) {std::cout << "In merge operation " << std::endl; }
+	getRankSize(); 
 	sendAllBodiesToMaster();
 	recvBodyContainersFromWorkers();
 	if (subdomainRank==master){
-	  shared_ptr<Scene> scene = Omega::instance().getScene();
-	  scene->interactions->clear(); 
-	  bool setDeletedBodies = false;
+	  Scene* scene = Omega::instance().getScene().get();
+	  bool ifMerge = true;
 	  processContainerStrings();
-	  setBodiesToBodyContainer(recvdBodyContainers, setDeletedBodies);
-	  setBodyIntrsMerge();
-	  bodiesSet = false; // reset flag for next merge op. 
-	  containersRecvd = false; 
+	  setBodiesToBodyContainer(scene, recvdBodyContainers, ifMerge,false ); 
+	  recvdBodyContainers.clear(); 
+	  bodiesSet = false; // reset flag for next merge op.
+	  containersRecvd = false;
+	  
 	}
 }
 
-//TODO:: add function to set interaction--> set selected interactions.
-
+//unused at the moment, can be used to send and recv bodies between subdomains. 
 void Subdomain::setCommunicationContainers() {
 
-    //here, we setup the serialized MPIBodyContainer (MPIBodyContainer to string). it is std::vector<std::pair<container(string), sendRank/recvRank> >
-
-    // fill the send container based on the ids from the intersection(local) map
-
-    //Send container
-	 if (subdomainRank == master) {return ; }
-	 recvRanks.clear(); sendContainer.clear();
-	 unsigned int zero = 0;
+	//here, we setup the serialized MPIBodyContainer (MPIBodyContainer to string). it is std::vector<std::pair<container(string), sendRank/recvRank> >
+	// fill the send container based on the ids from the intersection(local) map
+	//Send container
+	if (subdomainRank == master) {return ; }
+	recvRanks.clear(); sendContainer.clear();
+	unsigned int zero = 0;
 	for (unsigned int i=1; i != intersections.size(); ++i){
-	  if ((intersections[i].size()== zero) || (i == static_cast<unsigned int>(subdomainRank))){continue ; } // exclude self or if no intersections with others)
-	  shared_ptr<MPIBodyContainer> container(shared_ptr<MPIBodyContainer> (new MPIBodyContainer()));
-	  container->subdomainRank = subdomainRank;  // used to identify the origin rank at the reciever side. (maybe not needed?)
-	  std::string containerString = fillContainerGetString(container, intersections[i]);
-	  sendContainer.push_back(std::make_pair(containerString, i));
+		if ((intersections[i].size()== zero) || (i == static_cast<unsigned int>(subdomainRank))){continue ; } // exclude self or if no intersections with others)
+		shared_ptr<MPIBodyContainer> container(shared_ptr<MPIBodyContainer> (new MPIBodyContainer()));
+		container->subdomainRank = subdomainRank;  // used to identify the origin rank at the reciever side. (maybe not needed?)
+		std::string containerString = fillContainerGetString(container, intersections[i]);
+		sendContainer.push_back(std::make_pair(containerString, i));
 	}
-
     //Recv container, here we just need the ranks for now.
 	for (unsigned int i=1; i != remoteCount.size(); ++i) {
-	  if ( ( static_cast<unsigned int>(subdomainRank) == i) || (!remoteCount[i]) ){continue  ; }
-	  recvRanks.push_back(i);
+		if ( ( static_cast<unsigned int>(subdomainRank) == i) || (!remoteCount[i]) ){continue  ; }
+		recvRanks.push_back(i);
 	}
-
 	commContainer = true;  //flag to check if the communicationContainers are set.
 }
-
 
 
 void Subdomain::sendContainerString() {
@@ -204,10 +209,10 @@ void Subdomain::processContainerStrings() {
 	recvdBodyContainers.clear();
 	if (! containersRecvd) {LOG_ERROR ("containerStrings not recvd. Fail!"); return ; }
 	for (unsigned int i=0; i != recvdStringSizes.size(); ++i) {
-	  char *cbuf = recvdCharBuff[i]; int sz = recvdStringSizes[i];
-	  cbuf[sz] = '\0';
-	  shared_ptr<MPIBodyContainer> cntr(deSerializeMPIBodyContainer(cbuf, sz));
-	  recvdBodyContainers.push_back(cntr);
+		char *cbuf = recvdCharBuff[i]; int sz = recvdStringSizes[i];
+		cbuf[sz] = '\0';
+		shared_ptr<MPIBodyContainer> cntr(deSerializeMPIBodyContainer(cbuf, sz));
+		recvdBodyContainers.push_back(cntr);
 	}
 	//free the pointers
 	clearRecvdCharBuff(recvdCharBuff);
@@ -218,98 +223,122 @@ void Subdomain::sendAllBodiesToMaster() {
   // send all bodies from this subdomain to the master. Can be used for merge.
   // (note to self: this can be improved based on the bisection decomposition.)
 	if(subdomainRank == master) {return;}
-	mpiReqs.clear();
 	shared_ptr<MPIBodyContainer> container(shared_ptr<MPIBodyContainer> (new MPIBodyContainer()));
 	std::string s = fillContainerGetString(container, ids);
-	sendStringBlocking(s, master, TAG_BODY+master); 
+	sendStringBlocking(s, master, TAG_BODY+master);
+}
+
+void Subdomain::sendBodies(const int receiver, const vector<Body::id_t >& idsToSend) {
+  // FIXME:BLABLABLA
+// 	cout<<"sending from "<<subdomainRank<<" to "<<receiver<<" ids [";
+// 	for(auto const& i: idsToSend) cout<<i<<" ";
+// 	cout<<"]"<<endl;
+	shared_ptr<MPIBodyContainer> container(shared_ptr<MPIBodyContainer> (new MPIBodyContainer()));
+	std::string s = idsToSerializedMPIBodyContainer(idsToSend);
+	stringBuff[receiver]=s;
+	MPI_Request req;
+	MPI_Isend(stringBuff[receiver].data(), s.size(), MPI_CHAR, receiver, TAG_BODY, selfComm(), &req);
+	sendBodyReqs.push_back(req); 
+}
+
+void Subdomain::receiveBodies(const int sender){
+// 	cout<<"receiving in "<<subdomainRank<<" from "<<sender<<" ";
+	int recv_size = probeIncomingBlocking(sender, TAG_BODY);
+	char *cbuf = new char[recv_size+1]; 
+	recvBuffBlocking(cbuf, recv_size , TAG_BODY, sender);
+	cbuf[recv_size]='\0';
+	shared_ptr<MPIBodyContainer> mpiBC(deSerializeMPIBodyContainer(cbuf, recv_size));
+// 	cout<<mpiBC->bContainer.size()<<" bodies"<<endl;
+	std::vector<shared_ptr<MPIBodyContainer> > mpiBCVect(1,mpiBC); //setBodiesToBodyContainer needs a vector of MPIBodyContainer, so create one of size 1.
+	Scene* scene = Omega::instance().getScene().get();
+	setBodiesToBodyContainer(scene,mpiBCVect,false, true);
+}
+
+void Subdomain::completeSendBodies(){
+	processReqs(sendBodyReqs);		// calls MPI_Wait on the reqs, cleans the vect of mpi Reqs
 }
 
 /********Functions exclusive to the master*************/
 
-//TODO:: set interactions to master's interaction container from the recvd worker MPIBodyContainers.
-
 void Subdomain::initMasterContainer(){
 	if (subdomainRank != master) {return; }
 	 recvRanks.resize(commSize-1); 
-         for (unsigned int i=1; i != static_cast<unsigned int> (commSize); ++i){recvRanks.push_back(i); }
+	 for(unsigned i=0; i != recvRanks.size(); ++i ){ recvRanks[i]=i+1; }
+	 recvdStringSizes.resize(commSize-1); 
+	 recvdCharBuff.resize(commSize-1); 
 	 allocContainerMaster = true;
 }
 
 void Subdomain::recvBodyContainersFromWorkers() {
-	
-        if (subdomainRank != master ) {   return; }
+
+        if (subdomainRank != master ) { return; }
         else if (subdomainRank == master){
-        recvRanks.clear(); clearRecvdCharBuff(recvdCharBuff); recvdStringSizes.clear(); 
-	if (! allocContainerMaster){ initMasterContainer(); std::cout << "init Done MASTER " << subdomainRank << std::endl;}
-	for (int sourceRank=1; sourceRank != commSize; ++sourceRank){ 
-         int sz =  probeIncomingBlocking(sourceRank, TAG_BODY+subdomainRank);
-         recvdStringSizes.push_back(sz); 
-         int sztmp = sz+1; 
-	 char *cbuf = new char[sztmp]; 
-	 recvBuffBlocking(cbuf, sz , TAG_BODY+subdomainRank, sourceRank);
- 	 recvdCharBuff.push_back(cbuf);
-	}
-        containersRecvd = true; 
+		//if (! allocContainerMaster){ initMasterContainer(); std::cout << "init Done in  MASTER " << subdomainRank << std::endl;}
+		for (int sourceRank=1; sourceRank != commSize; ++sourceRank){
+			int sz =  probeIncomingBlocking(sourceRank, TAG_BODY+subdomainRank);
+			recvdStringSizes[sourceRank-1] = sz; 
+			int sztmp = sz+1;
+			char *cbuf = new char[sztmp];
+			recvBuffBlocking(cbuf, sz , TAG_BODY+subdomainRank, sourceRank);
+			recvdCharBuff[sourceRank-1]=cbuf; 
+		}
+        containersRecvd = true;
     }
 }
 
-// set all body properties from the worker MPIBodyContainer
-
-void Subdomain::setBodiesToBodyContainer(std::vector<shared_ptr<MPIBodyContainer> >& containers, bool setDeletedBodies) {
-	    // to be used when deserializing a recieved container.
-	    Scene* scene = Omega::instance().getScene().get();
-	    shared_ptr<BodyContainer>& bodyContainer = scene->bodies;
-	    for (unsigned int i=0; i != containers.size(); ++i){
-	      shared_ptr<MPIBodyContainer>& mpiContainer = containers[i];
-	      std::vector<shared_ptr<Body> >& bContainer = mpiContainer->bContainer;
-	      for (auto bIter = bContainer.begin(); bIter != bContainer.end(); ++ bIter) {
-		shared_ptr<Body> newBody = *(bIter);
-		// check if the body already exists in the existing bodycontainer
-		const Body::id_t& id = newBody->id;
-		if ((!(*bodyContainer)[id]) &&  setDeletedBodies) {bodyContainer->insertAtId(newBody, newBody->id);} // insert to the bodycontainer at deleted body
-		else{ shared_ptr<Body>& b = (*bodyContainer)[id]; 
-		       b->state = newBody->state;
-		       if (!b->bound){b->bound = shared_ptr<Bound> (new Bound); }
-		       b->bound = newBody->bound;
-		       b->intrs = newBody->intrs; 
-		       b->setBounded(true); 
-		       //do we need materials here?
-	      }
-	    }
-	  }
-        containers.clear(); 
-        bodiesSet = true;
-        
+// set all body properties from the recvd MPIBodyContainer
+void Subdomain::setBodiesToBodyContainer(Scene* scene ,std::vector<shared_ptr<MPIBodyContainer> >& containers, bool ifMerge, bool resetInteractions) {
+	// to be used when deserializing a recieved container.
+	shared_ptr<BodyContainer>& bodyContainer = scene->bodies;
+	shared_ptr<InteractionContainer>& interactionContainer = scene->interactions; 
+	for (unsigned int i=0; i != containers.size(); ++i){
+		shared_ptr<MPIBodyContainer>& mpiContainer = containers[i];
+		std::vector<shared_ptr<Body> >& bContainer = mpiContainer->bContainer;
+		for (auto bIter = bContainer.begin(); bIter != bContainer.end(); ++ bIter) {
+			shared_ptr<Body> newBody = *(bIter);
+			// check if the body already exists in the existing bodycontainer
+			const Body::id_t& idx = newBody->id;
+			std::map<Body::id_t, shared_ptr<Interaction> > intrsToSet = newBody->intrs;
+			shared_ptr<Body>& b = (*bodyContainer)[idx];
+			if (ifMerge){
+				/* FIXME: this switcheroo of material for existing bodies is done to avoid "RuntimeError: Scene::postLoad: Internal inconsistency,*/ 
+				/*shared materials not preserved when loaded; please report bug." during global merge, splits.*/
+				shared_ptr<Material> tmpMat = b->material; 
+				b = newBody; 
+				b->material = tmpMat; 
+				b->intrs.clear(); 
+			}else{
+				if (!b) newBody->intrs.clear(); //we can clear here, interactions are stored in intrsToSet
+				else newBody->intrs=b->intrs;
+				b=newBody;  
+			}
+	//if(!resetInteractions)
+			for (auto mapIter = intrsToSet.begin(); mapIter != intrsToSet.end(); ++mapIter){
+				const Body::id_t& id1 = mapIter->second->id1; const Body::id_t& id2 = mapIter->second->id2;
+				if ((*bodyContainer)[id1] and (*bodyContainer)[id2] ) {// we will insert interactions only when both bodies are inserted
+					/* FIXME: we should make really sure that we are not overwriting a live interaction with a deprecated one (possible solution: make all interactions between remote bodies virtual)*/
+					scene->interactions->insertInteractionMPI(mapIter->second);
+				}
+			}
+		}
+	}
+	interactionContainer->dirty = true;  //notify the collider about the new interactions/new body. 
+	containers.clear();
+	bodiesSet = true;
 }
 
-
-void Subdomain::setBodyIntrsMerge() {
-	// Set all interactions from the recieved bodies : bodies have to be set in the body container firs! 
-    if (!bodiesSet) {LOG_ERROR("MASTER PROC : Bodies are not set in Body container."); return;  }
-	 Scene* scene= Omega::instance().getScene().get();
-	shared_ptr<BodyContainer>& bodies = scene->bodies;
-	shared_ptr<InteractionContainer>& interactionContainer = scene -> interactions;
-	std::vector<shared_ptr<Body> >&  container = bodies->body; // the real bodycontainer aka std::vector<shared_ptr<Body> >
-	for (auto bIter = container.begin(); bIter != container.end(); ++bIter) {
-	    const shared_ptr<Body> b = *(bIter);
-// 	    std::cout << "size of intrs = " << b->intrs.size() << std::endl; 
-            for (auto mapIter = b->intrs.begin(); mapIter != b->intrs.end(); ++mapIter){
-	      interactionContainer -> insertInteractionMPI(mapIter->second); 
-	    }
-      }
-}
 
 /*********************communication functions**************/
 //blocking  send and recv
 
 void Subdomain::sendStringBlocking(std::string& s, int destRank, int tag) {
 
-	MPI_Send(s.data(), s.size(), MPI_CHAR, destRank, tag, MPI_COMM_WORLD);
+	MPI_Send(s.data(), s.size(), MPI_CHAR, destRank, tag, selfComm());
 }
 
 int Subdomain::probeIncomingBlocking(int sourceRank, int tag) {
 	MPI_Status status;
-	MPI_Probe(sourceRank, tag, MPI_COMM_WORLD, &status);
+	MPI_Probe(sourceRank, tag, selfComm(), &status);
 	int sz;
 	MPI_Get_count(&status, MPI_CHAR, &sz);
 	return sz;
@@ -317,7 +346,7 @@ int Subdomain::probeIncomingBlocking(int sourceRank, int tag) {
 
 void Subdomain::recvBuffBlocking(char* cbuf, int cbufSz, int tag, int sourceRank){
 	MPI_Status status;
-	MPI_Recv(cbuf, cbufSz, MPI_CHAR, sourceRank, tag, MPI_COMM_WORLD, &status);
+	MPI_Recv(cbuf, cbufSz, MPI_CHAR, sourceRank, tag, selfComm(), &status);
 }
 
 
@@ -327,14 +356,14 @@ void Subdomain::recvBuffBlocking(char* cbuf, int cbufSz, int tag, int sourceRank
 void Subdomain::sendString(std::string& s, int destRank, int tag,  MPI_Request& request){
 
 	int len = s.size();
-	MPI_Isend(s.data(), len, MPI_CHAR,  destRank, tag , MPI_COMM_WORLD, &request);  //
+	MPI_Isend(s.data(), len, MPI_CHAR,  destRank, tag , selfComm(), &request);  //
 
 }
 
 int Subdomain::probeIncoming(int sourceRank, int tag) {
 	int flag=0; MPI_Status status;
 	while (! flag) {
-	  MPI_Iprobe(sourceRank, tag, MPI_COMM_WORLD, &flag, &status);
+	  MPI_Iprobe(sourceRank, tag, selfComm(), &flag, &status);
 	}
 	int sz;
 	MPI_Get_count(&status, MPI_CHAR, &sz);
@@ -344,12 +373,12 @@ int Subdomain::probeIncoming(int sourceRank, int tag) {
 
 void Subdomain::recvBuff(char* cbuf, int cbufsZ, int sourceRank, MPI_Request& request) {
 
-	MPI_Irecv(cbuf, cbufsZ, MPI_CHAR, sourceRank, TAG_STRING + subdomainRank, MPI_COMM_WORLD, &request);
+	MPI_Irecv(cbuf, cbufsZ, MPI_CHAR, sourceRank, TAG_STRING + subdomainRank, selfComm(), &request);
 }
 
-void Subdomain::processReqs(std::vector<MPI_Request>& mpiReqs, int index) {
-
-	for (unsigned int i = static_cast<unsigned int>(index); i != mpiReqs.size(); ++i){
+void Subdomain::processReqs(std::vector<MPI_Request>& mpiReqs) {
+	if (!mpiReqs.size()){return ; }
+	for (unsigned int i = 0; i != mpiReqs.size(); ++i){
 	  MPI_Status status;
 	  MPI_Wait(&mpiReqs[i], &status);
     }
@@ -373,12 +402,11 @@ void Subdomain::processReqsAll(std::vector<MPI_Request>& mpiReqs, std::vector<MP
 
 
 void Subdomain::clearRecvdCharBuff(std::vector<char*>& rcharBuff) {
-    
+
 	for (std::vector<char*>::iterator cIter = rcharBuff.begin(); cIter != rcharBuff.end(); ++cIter){
 	    delete (*cIter);
 	  }
-	rcharBuff.clear();
+	if (subdomainRank != master){ rcharBuff.clear(); } // assuming master alwasy recieves from workers, hence the size of this vector for master is fixed.
 }
-
 
 #endif

@@ -115,4 +115,3 @@ class Scene: public Serializable{
 	DECLARE_LOGGER;
 };
 REGISTER_SERIALIZABLE(Scene);
-

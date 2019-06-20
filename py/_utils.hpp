@@ -12,6 +12,12 @@
 #include<lib/computational-geometry/Hull2d.hpp>
 #include<lib/pyutil/doc_opts.hpp>
 #include<pkg/dem/ViscoelasticPM.hpp>
+#include <core/MPIBodyContainer.hpp>
+#include <boost/archive/codecvt_null.hpp>
+#include <boost/archive/text_iarchive.hpp>
+#include <boost/archive/text_oarchive.hpp>
+#include <lib/serialization/ObjectIO.hpp>
+
 
 #ifdef YADE_MPI
 #include <core/MPIBodyContainer.hpp>

@@ -2,9 +2,6 @@
 # encoding: utf-8
 # syntax:python
 
-from __future__ import print_function
-from past.builtins import execfile
-
 import sys,os,os.path,time
 try:
 	import _io
@@ -14,12 +11,12 @@ except ImportError:
 # Add search path for yade Python-modules
 # It allows to use both Yade-versions (packaged and self-compiled one).
 # See LP:1254708 for more details
-# (old site, fixed bug) https://bugs.launchpad.net/yade/+bug/1254708
+# https://bugs.launchpad.net/yade/+bug/1254708
 
 sys.path.insert(1,'${runtimePREFIX}/${LIBRARY_OUTPUT_PATH}/yade${SUFFIX}/py')
 
 # get yade path (allow YADE_PREFIX to override)
-prefix,suffix='${runtimePREFIX}' if 'YADE_PREFIX' not in os.environ else os.environ['YADE_PREFIX'],'${SUFFIX}'
+prefix,suffix='${runtimePREFIX}' if not os.environ.has_key('YADE_PREFIX') else os.environ['YADE_PREFIX'],'${SUFFIX}'
 # duplicate some items from yade.config here, so that we can increase verbosity when the c++ part is booting
 features,version,debugbuild='${CONFIGURED_FEATS}'.split(' '),'${realVersion}',' ${debugbuild}'
 
@@ -52,37 +49,36 @@ par=argparse.ArgumentParser(usage='%s [options] [ simulation.xml[.bz2] | script.
 par.add_argument('-v','--version',help='Print version and exit.',dest='version',action='store_true')
 par.add_argument('-j','--threads',help='Number of OpenMP threads to run; defaults to 1. Equivalent to setting OMP_NUM_THREADS environment variable.',dest='threads',type=int)
 par.add_argument('--cores',help='Set number of OpenMP threads (as \-\-threads) and in addition set affinity of threads to the cores given. Please provide a string with comma-separated core-ids.',dest='cores',type=str)
+par.add_argument('-mit','--mpi-interactive-threads',help='Number of MPI threads (interactive mode, master+spawns). Values <2 disables mit, -mit x sets 1 master and x-1 workers.',dest='mit',default=0,type=int)
 par.add_argument('--update',help='Update deprecated class names in given script(s) using text search & replace. Changed files will be backed up with ~ suffix. Exit when done without running any simulation.',dest='updateScripts',nargs='+')
 par.add_argument('--nice',help='Increase nice level (i.e. decrease priority) by given number.',dest='nice',type=int)
 par.add_argument('-x',help='Exit when the script finishes',dest='exitAfter',action='store_true')
 par.add_argument('-n',help="Run without graphical interface (equivalent to unsetting the DISPLAY environment variable)",dest='nogui',action='store_true')
 par.add_argument('--test',help="Run regression test suite and exit; the exists status is 0 if all tests pass, 1 if a test fails and 2 for an unspecified exception.",dest="test",action='store_true')
-par.add_argument('--checks',help='Run a series of user-defined check tests as described in /yade/scripts/checks-and-tests/checks/README and https://yade-dem.org/doc/prog.html#regression-tests',dest='checks',action='store_true')
+par.add_argument('--checks',help='Run a series of user-defined check tests as described in /yade/scripts/checks-and-tests/checks/README',dest='checks',action='store_true')
 par.add_argument('--performance',help='Starts a test to measure the productivity',dest='performance',action='store_true')
 par.add_argument('script',nargs='?',default='',type=str,help=argparse.SUPPRESS)
 par.add_argument('args',nargs=argparse.REMAINDER,help=argparse.SUPPRESS) # see argparse doc, par.disable_interspersed_args() from optargs module
-par.add_argument('-L','--libs',help='import libraries at startup before importing yade libs. May be used when the ordering of imports matter (see fixed bug (on old site) https://bugs.launchpad.net/yade/+bug/1183402 and discussion in https://gitlab.com/yade-dev/trunk/issues/18). The option can be used multiple times, as in "yade -Llib1 -Llib2"',default=None,action='append',dest='impLibraries',type=str)
+par.add_argument('-l',help='import libraries at startup before importing yade libs. May be used when the ordering of imports matter (see e.g. https://bugs.launchpad.net/yade/+bug/1183402/comments/3). The option can be use multiple times, as in "yade -llib1 -llib2"',default=None,action='append',dest='impLibraries',type=str)
 opts=par.parse_args()
 args = opts.args
 
 if opts.impLibraries:
 	sys.path.append('.')
 	for lib in opts.impLibraries:
-		print("\n------------------------ IMPORTING ------------------------")
-		# see also https://gitlab.com/yade-dev/trunk/issues/18
-		print("library:", lib, "\n")
-		import importlib
-		importlib.import_module(str(lib))
-		#__import__(lib)
+		__import__(lib)
 
 if opts.version:
-	print('Yade version: %s%s'%(version,debugbuild))
+	print 'Yade version: %s%s'%(version,debugbuild)
 	sys.exit(0)
 
 if opts.script:
 	args.insert(0,opts.script) # for compatibility with userSession(), could be modified in the future
 
+	
 ## Check if this script is exec'd or imported as part of a mpi process
+# If yade is run with mpiexec prefix (on clusters for example), all processes will be in mpi_mode.
+# If yade is run with -mit x(>1), master will disable mpi_mode (for interactivity) and will spawn processes that will be in mpi_mode.
 opts.mpi_mode = os.getenv('OMPI_COMM_WORLD_RANK')!=None
 
 
@@ -101,29 +97,28 @@ if opts.test:
 	try:
 		result=yade.tests.testAll()
 	except:
-		# https://misc.flogisoft.com/bash/tip_colors_and_formatting
-		print('\033[91m'+20*'*'+' UNEXPECTED EXCEPTION WHILE RUNNING TESTS '+20*'*'+'\033[0m')
-		print(20*'*'+' '+str(sys.exc_info()[0]))
-		print(20*'*'+" Please report bug at https://gitlab.com/yade-dev/trunk/issues providing the following traceback:")
+		print 20*'*'+' UNEXPECTED EXCEPTION WHILE RUNNING TESTS '+20*'*'
+		print 20*'*'+' '+str(sys.exc_info()[0])
+		print 20*'*'+" Please report bug at http://bugs.launchpad.net/yade providing the following traceback:"
 		import traceback; traceback.print_exc()
-		print(20*'*'+' Thank you '+20*'*')
+		print 20*'*'+' Thank you '+20*'*'
 		sys.exit(2)
 	if (os.path.exists('./DirSearchYade')): os.remove('./DirSearchYade')
 	if (os.path.exists('./MicroMacroAnalysis')): os.remove('./MicroMacroAnalysis')
 	if result.wasSuccessful():
-		print('\033[92m'+"*** ALL TESTS PASSED ***"+'\033[0m')
+		print "*** ALL TESTS PASSED ***"
 		sys.exit(0)
 	else:
-		print('\033[91m'+20*'*'+' SOME TESTS FAILED '+20*'*'+'\033[0m')
+		print 20*'*'+' SOME TESTS FAILED '+20*'*'
 		sys.exit(1)
 
 if not 'OpenMP' in features and (opts.cores or (opts.threads and opts.threads>1)):
-	print('WARNING: compiled without OpenMP, -j/--threads/--cores have no effect.')
+	print 'WARNING: compiled without OpenMP, -j/--threads/--cores have no effect.'
 
 # OpenMP env variables must be set before loading yade libs ("import yade" below)
 # changes have no effect after libgomp initializes
 if opts.cores:
-	if opts.threads: print('WARNING: --threads ignored, since --cores specified.')
+	if opts.threads: print 'WARNING: --threads ignored, since --cores specified.'
 	try:
 		cores=[int(i) for i in opts.cores.split(',')]
 	except ValueError:
@@ -144,8 +139,6 @@ import yade.config
 import yade.wrapper
 import yade.system
 import yade.runtime
-# import to have quick access to function printAllVersions()
-from yade.libVersions import printAllVersions
 
 # continue option processing
 
@@ -154,10 +147,11 @@ if opts.updateScripts:
 	sys.exit(0)
 
 # modify sys.argv in-place so that it can be handled by userSession
+sys.yade_argv=sys.argv
 sys.argv=yade.runtime.argv=args
 yade.runtime.opts=opts
 
-from yade import utils, pack, geom
+from yade import utils, pack
 from yade.utils import *
 from yade.pack import *
 from math import *
@@ -180,8 +174,7 @@ def userSession(gui='none',qapp=None):
 		return
 	
 	# common ipython configuration
-	# use standard terminal color codes to make F12, F11 bold, and underline the word "help", see https://stackoverflow.com/questions/4842424/list-of-ansi-color-escape-sequences
-	banner='[[ ^L clears screen, ^U kills line. '+', '.join((['\033[1mF12\033[0m controller','\033[1mF11\033[0m 3D view (press \033[4m"h"\033[0m in 3D view for \033[4mhelp\033[0m)','\033[1mF10\033[0m both','\033[1mF9\033[0m generator'] if (gui!='none') else [])+['\033[1mF8\033[0m plot'])+'. ]]'
+	banner='[[ ^L clears screen, ^U kills line. '+', '.join((['F12 controller','F11 3d view (use h-key for showing help)','F10 both','F9 generator'] if (gui<>'none') else [])+['F8 plot'])+'. ]]'
 	ipconfig=dict( # ipython options, see e.g. http://www.cv.nrao.edu/~rreid/casa/tips/ipy_user_conf.py
 		prompt_in1='Yade [\#]: ',
 		prompt_in2='     .\D.: ',
@@ -192,7 +185,7 @@ def userSession(gui='none',qapp=None):
 			'tab: complete',
 			# only with the gui; the escape codes might not work on non-linux terminals.
 			]
-			+(['"\e[24~": "\C-Uyade.qt.Controller();\C-M"','"\e[23~": "\C-Uyade.qt.View();\C-M"','"\e[21~": "\C-Uyade.qt.Controller(), yade.qt.View();\C-M"','"\e[20~": "\C-Uyade.qt.Generator();\C-M"'] if (gui!='none') else []) #F12,F11,F10,F9
+			+(['"\e[24~": "\C-Uyade.qt.Controller();\C-M"','"\e[23~": "\C-Uyade.qt.View();\C-M"','"\e[21~": "\C-Uyade.qt.Controller(), yade.qt.View();\C-M"','"\e[20~": "\C-Uyade.qt.Generator();\C-M"'] if (gui<>'none') else []) #F12,F11,F10,F9
 			+['"\e[19~": "\C-Uimport yade.plot; yade.plot.plot();\C-M"', #F8
 				'"\e[A": history-search-backward', '"\e[B": history-search-forward', # incremental history forward/backward
 		]
@@ -234,52 +227,6 @@ def userSession(gui='none',qapp=None):
 		InteractiveShellEmbed.config=cfg
 		InteractiveShellEmbed.banner1=banner+'\n'
 		ipshell=InteractiveShellEmbed()
-
-		# ipython since version 5.0 stopped using libreadline, now we must make the bindings in another way
-		# see: https://python-prompt-toolkit.readthedocs.io/en/1.0.14/pages/full_screen_apps.html?highlight=add_binding
-		# and: https://stackoverflow.com/questions/38443907/how-does-one-set-specific-vim-bindings-in-ipython-5-0-0
-		# and: https://github.com/ipython/ipython/pull/11426/commits/e08dc1b4dd30e8d2b607134693f226e8a22100ec#diff-d47c339db04f28c44a59c6662dbd53eaR228
-		registry=None
-		# depending on version the keybindigs registry sits in different places
-		if hasattr(ipshell, 'pt_cli') and hasattr(ipshell.pt_cli, 'application') and hasattr(ipshell.pt_cli.application, 'key_bindings_registry'):
-			registry = ipshell.pt_cli.application.key_bindings_registry
-		if hasattr(ipshell, 'pt_app') and hasattr(ipshell.pt_app, 'key_bindings'):
-			registry = ipshell.pt_app.key_bindings
-		if(registry != None):
-			from prompt_toolkit.keys import Keys
-			@registry.add_binding(Keys.F12, eager=True)
-			def invokeController_(event):
-				try:
-					yade.qt.Controller()
-				except Exception as e:
-					print(e)
-			@registry.add_binding(Keys.F11, eager=True)
-			def invokeView_(event):
-				try:
-					yade.qt.View()
-				except Exception as e:
-					print(e)
-			@registry.add_binding(Keys.F10, eager=True)
-			def invokeBoth_(event):
-				try:
-					yade.qt.View()
-					yade.qt.Controller()
-				except Exception as e:
-					print(e)
-			@registry.add_binding(Keys.F9, eager=True)
-			def invokeGenerator_(event):
-				try:
-					yade.qt.Generator()
-				except Exception as e:
-					print(e)
-			@registry.add_binding(Keys.F8, eager=True)
-			def invokeGenerator_(event):
-				try:
-					import yade.plot
-					yade.plot.plot()
-				except:
-					print("\nThere is no data to plot (yet), see https://yade-dem.org/doc/user.html#plotting-variables\n")
-
 		# If IPython > 5 one need to initialize graphic gui
 		if ((gui == "qt5" or gui == "qt4")and yade.runtime.ipython_version>=500):
 			ipshell.enable_gui(gui)
@@ -291,7 +238,7 @@ def userSession(gui='none',qapp=None):
 	#	IPython.appstart_qt4(qapp)
 	if len(sys.argv)>0:
 		arg0=sys.argv[0]
-		if (gui!='none'): yade.qt.Controller();
+		if (gui<>'none'): yade.qt.Controller();
 		if sum(bool(arg0.endswith(ext)) for ext in ('.xml','.xml.bz2','.xml.gz','.yade','.yade.gz','.yade.bz2','.bin','.bin.gz','.bin.bz2'))>0:
 			if len(sys.argv)>1: raise RuntimeError('Extra arguments to saved simulation to run: '+' '.join(sys.argv[1:]))
 			sys.stderr.write("Running simulation "+arg0+'\n')
@@ -300,6 +247,13 @@ def userSession(gui='none',qapp=None):
 				sys.stderr.write("Running script "+arg0+'\n')
 				try:
 					execfile(script,globals())
+					if (opts.mpi_mode):
+						from yade import mpy as mp
+						if(opts.mit>1): # workers only in mit mode
+							
+							mp.spawnedProcessWaitCommand() #after the script execution, don't exit and wait a command from master.
+						else:
+							mp.MPI.Finalize()
 				except SystemExit: raise
 				except: # all other exceptions
 					import traceback
@@ -331,7 +285,7 @@ if gui:
 		# usually Xlib.error.DisplayError, but there can be Xlib.error.XauthError etc as well
 		# let's just pretend any exception means the display would not work
 		gui=None
-		print('Warning: no X rendering available (see https://bbs.archlinux.org/viewtopic.php?id=13189)')
+		print 'Warning: no X rendering available (see https://bbs.archlinux.org/viewtopic.php?id=13189)'
 
 # run remote access things, before actually starting the user session (not while imported by other python application)
 if __name__ == "__main__" and not opts.mpi_mode:

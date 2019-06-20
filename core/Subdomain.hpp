@@ -1,5 +1,6 @@
 // (c) 2018 Bruno Chareyre <bruno.chareyre@grenoble-inp.fr>
 //  deepak, 03/05/19 --> added some helper functions. 
+//  francois kneib
 
 #pragma once
 
@@ -11,11 +12,17 @@
 #include <pkg/common/Dispatching.hpp>
 #include <mpi.h>
 #include <core/MPIBodyContainer.hpp>
+#include <mpi4py/mpi4py.h> // for passing MPI_Comm from python to c++
 
 
 
 class Subdomain: public Shape {
 	public:
+	void init(){
+		getRankSize();
+		stringBuff.resize(commSize);
+		initMasterContainer(); 
+	}
 // 	typedef std::map<Body::id_t,std::vector<Body::id_t> > IntersectionMap; // the lists of bodies from other subdomaines intersecting this one
 	//Map fails...
 	typedef std::vector< std::vector<Body::id_t> > IntersectionMap; // the lists of bodies from other subdomaines intersecting this one
@@ -25,9 +32,21 @@ class Subdomain: public Shape {
 	boost::python::list mIntrs_get();
 	void mIntrs_set(const boost::python::list& intrs);
 //     	boost::python::dict members_get();
-	vector<MPI_Request> mpiReqs;
+	vector<MPI_Request> mpiReqs; 
+	vector<MPI_Request> sendBodyReqs; // I could use mpiReqs, but then I will have to manage it between states send and bodies send.
+	MPI_Comm *myComm_p;
 	
+	MPI_Comm selfComm() {if (myComm_p) return *myComm_p; else return MPI_COMM_WORLD;}
 	
+	// pass python-generated communicator to the c++ side
+	// inspired by https://bitbucket.org/mpi4py/mpi4py/src/master/demo/wrap-boost/helloworld.cxx
+	void setMyComm(boost::python::object py_comm) {
+		if (import_mpi4py() < 0) return;// must be somewhere to initialize mpi4py in c++, else segfault
+		PyObject* py_obj = py_comm.ptr();
+		myComm_p = PyMPIComm_Get(py_obj);
+		if (myComm_p == NULL) LOG_ERROR("invalid COMM received from Python");
+	}
+	PyObject* getMyComm() {	return PyMPIComm_New(*myComm_p);}
 	
 	// returns pos,vel,angVel,ori of bodies interacting with a given otherDomain
 	std::vector<double> getStateValuesFromIds(const vector<Body::id_t>& search) { 
@@ -125,7 +144,7 @@ class Subdomain: public Shape {
 	
 	void mpiSendStates(/*vector<double> message,*/ unsigned otherSubdomain){
 		std::vector<double> vals = getStateValues(otherSubdomain);
-		MPI_Send(&vals.front(), vals.size(), MPI_DOUBLE, otherSubdomain, 177, MPI_COMM_WORLD);
+		MPI_Send(&vals.front(), vals.size(), MPI_DOUBLE, otherSubdomain, 177, selfComm());
 	}
 	
 	void mpiRecvStates(unsigned otherSubdomain){
@@ -137,7 +156,7 @@ class Subdomain: public Shape {
 		vals.resize(nb);
 		int recv_count;
 		MPI_Status recv_status;
-		MPI_Recv(&vals.front(), nb, MPI_DOUBLE, otherSubdomain, 177, MPI_COMM_WORLD, &recv_status);
+		MPI_Recv(&vals.front(), nb, MPI_DOUBLE, otherSubdomain, 177, selfComm(), &recv_status);
 		MPI_Get_count(&recv_status,MPI_DOUBLE,&recv_count);
 		if (recv_count != int(nb)) LOG_ERROR("length mismatch");
 	}
@@ -152,14 +171,13 @@ class Subdomain: public Shape {
 		vector<Real>& vals = stateBuffer[otherSubdomain];
 		vals.resize(nb);
 		
-		MPI_Irecv(&vals.front(), nb, MPI_DOUBLE, otherSubdomain, 177, MPI_COMM_WORLD, &mpiReqs[otherSubdomain]);
+		MPI_Irecv(&vals.front(), nb, MPI_DOUBLE, otherSubdomain, 177, selfComm(), &mpiReqs[otherSubdomain]);
 	}
-	
-	void mpiWaitReceived(unsigned otherSubdomain){ MPI_Wait(&mpiReqs[otherSubdomain],MPI_STATUS_IGNORE);}
-	
 	
 
 	
+	void mpiWaitReceived(unsigned otherSubdomain){ MPI_Wait(&mpiReqs[otherSubdomain],MPI_STATUS_IGNORE);}
+
 	//WARNING: precondition: the members bounds have been dispatched already, else we re-use old values. Carefull if subdomain is not at the end of O.bodies
 	void setMinMax();
         
@@ -168,12 +186,9 @@ class Subdomain: public Shape {
         //functions (master) 
         
 	void recvBodyContainersFromWorkers(); 
-	void setBodiesToBodyContainer(std::vector<shared_ptr<MPIBodyContainer> >&, bool); // bodycontainers, set body on deleted bodies?
 	void initMasterContainer(); 
-	void setBodyIntrsMerge(); // isMerge? 
         bool allocContainerMaster = false;   // flag 
-        bool bodiesSet = false;  // flag 
-        
+       
         //functions common 
         
         void mergeOp(); 
@@ -185,29 +200,35 @@ class Subdomain: public Shape {
         void processContainerStrings(std::vector<char*>& , std::vector<int>& ); 
 	void processContainerStrings(); 
         void sendAllBodiesToMaster();
+	void sendBodies(const int receiver, const vector<Body::id_t >& idsToSend);
+	void receiveBodies(const int sender);
         void setCommunicationContainers(); 
+	void completeSendBodies(); 
+	void setBodiesToBodyContainer(Scene* , std::vector<shared_ptr<MPIBodyContainer> >&, bool, bool); //scene, vector of mpibodycontainers, set deleted bodies ?
         
         //communications util functions 
         
         void sendStringBlocking(std::string& , int,  int );                                //string, rank, tag
         void sendString(std::string& , int , int,  MPI_Request& );                        //non blocking send
         void recvBuff(char*  ,int , int ,  MPI_Request& );                               // non blcoking recv 
-        int  probeIncoming(int, int );                                                       //non blocking probe, for getting char/string size
-        void processReqs(std::vector<MPI_Request>&, int  );                            // process Requests (MPI_Waitall(request, status))
+        int  probeIncoming(int, int );                                                  //non blocking probe, for getting char/string size
+        void processReqs(std::vector<MPI_Request>&  );                                 // process Requests (MPI_Waitall(request, status))
         void resetReqs(std::vector<MPI_Request>& );                                   // clear the vector of mpiReqs. 
-        int probeIncomingBlocking(int, int);                                              // blocking probe -> gets size of char/string : source rank, message tag. 
+        int probeIncomingBlocking(int, int);                                         // blocking probe -> gets size of char/string : source rank, message tag. 
         void recvBuffBlocking(char* , int , int , int );                            // blockng recv : char buff, buff size, message tag, source rank  
-        void processReqsAll(std::vector<MPI_Request>& , std::vector<MPI_Status>& ); // clears vecs of MPI_Status & MPI_Request
+        void processReqsAll(std::vector<MPI_Request>& , std::vector<MPI_Status>& ); // clears vecs of MPI_Status & MPI_Request (non blocking sends & non blocking ecvs. )
         
         //Util functions -> serialization, deserializtion, setting body ids to a subdomain (aka to the member std::vector<Body::d_t> ids) and another function for  clearing it
         
          std::string serializeMPIBodyContainer(const shared_ptr<MPIBodyContainer>&);  //serialize and return string
 	 shared_ptr<MPIBodyContainer> deSerializeMPIBodyContainer(const char* , int ); //deserialize return MPIBodyContainer
 	 std::string fillContainerGetString(shared_ptr<MPIBodyContainer>&, std::vector<Body::id_t>& ); 
+	 std::string idsToSerializedMPIBodyContainer(const std::vector<Body::id_t>& ids);
 	 void setIDstoSubdomain(boost::python::list& );  // exposed to yadempi.py, function to change/reset the ids in a subdomain
 	 void clearSubdomainIds();  // clears the member ids (std::vector <Body::id_t>
 	 void getRankSize();  
 	 void clearRecvdCharBuff(std::vector<char*>& ); // frees std::vector<char*>
+	 
          
          
         //declarations dpk 
@@ -226,8 +247,11 @@ class Subdomain: public Shape {
 	std::vector<int> recvdStringSizes; // a buffer to hold the size of the incoming messages (char buffers). 
 	std::vector<MPI_Request> recvReqs; // used for MPI_Irecv 
 	std::vector<char*> recvdCharBuff;  
+	std::vector<std::string> stringBuff;
         std::vector<int> recvRanks; 
         std::vector<int> remoteCount; 
+	bool ranksSet=false; 
+	bool bodiesSet = false;  // flag 
          
 		
 	YADE_CLASS_BASE_DOC_ATTRS_CTOR_PY(Subdomain,Shape,"The bounding box of a mpi subdomain",
@@ -239,8 +263,9 @@ class Subdomain: public Shape {
 		((IntersectionMap,mirrorIntersections,IntersectionMap(),Attr::hidden,"[will be overridden below]"))
 		((vector<Body::id_t>,ids,vector<Body::id_t>(),Attr::hidden,"Ids of owned particles.")) //FIXME
 		((vector<vector<Real> >,stateBuffer,vector<vector<Real> >(),(Attr::noSave | Attr::hidden),"container storing data from other subdomains")) 
-		,/*ctor*/ createIndex();
+		,/*ctor*/ createIndex(); myComm_p=NULL;
 		,/*py*/ /*.add_property("members",&Clump::members_get,"Return clump members as {'id1':(relPos,relOri),...}")*/
+		.def("init",&Subdomain::init,"Initialize subdomain variables as rank and buffer sizes, call this from each thread after scene distribution by master.")
 		.def("setMinMax",&Subdomain::setMinMax,"returns bounding min-max based on members bounds. precondition: the members bounds have been dispatched already, else we re-use old values. Carefull if subdomain is not at the end of O.bodies.")
 		.def("getStateValues",&Subdomain::getStateValues,(boost::python::arg("otherDomain")),"returns pos,vel,angVel,ori of bodies interacting with a given otherDomain, based on :yref:`Subdomain.intersections`.")
 		.def("getStateValuesFromIds",&Subdomain::getStateValuesFromIds,(boost::python::arg("b_ids")),"returns pos,vel,angVel,ori of listed bodies.")
@@ -254,9 +279,13 @@ class Subdomain: public Shape {
 		.def("mpiIrecvStates",&Subdomain::mpiIrecvStates,(boost::python::arg("otherSubdomain")),"mpi-Irecv states from another domain  (non-blocking)")
 		.def("mpiWaitReceived",&Subdomain::mpiWaitReceived,(boost::python::arg("otherSubdomain")),"mpi-Wait states from another domain (upon return the buffer is set)")		
                 .def("mergeOp",&Subdomain::mergeOp,"merge with setting interactions")		
-		.add_property("intersections",&Subdomain::intrs_get,&Subdomain::intrs_set,"lists of bodies from this subdomain intersecting other subdomains. WARNING: only assignement and concatenation allowed")
+		.def("sendBodies",&Subdomain::sendBodies,(boost::python::arg("sender"),boost::python::arg("receiver"),boost::python::arg("idsToSend")), "Copy the bodies from MPI sender rank to MPI receiver rank")
+		.def("receiveBodies",&Subdomain::receiveBodies,(boost::python::arg("sender")), "Receive the bodies from MPI sender rank to MPI receiver rank")
+                .add_property("intersections",&Subdomain::intrs_get,&Subdomain::intrs_set,"lists of bodies from this subdomain intersecting other subdomains. WARNING: only assignement and concatenation allowed")
                 .def("getRankSize", &Subdomain::getRankSize, "set subdomain ranks, used for communications -> merging, sending bodies etc.")
+		.def("completeSendBodies", &Subdomain::completeSendBodies, "calls MPI_wait to complete the non blocking sends/recieves.")
 		.add_property("mirrorIntersections",&Subdomain::mIntrs_get,&Subdomain::mIntrs_set,"lists of bodies from other subdomains intersecting this one. WARNING: only assignement and concatenation allowed")
+		.add_property("comm",&Subdomain::getMyComm,&Subdomain::setMyComm,"Communicator to be used for MPI (converts mpi4py comm <-> c++ comm)")
 	);
 	DECLARE_LOGGER;
 	REGISTER_CLASS_INDEX(Subdomain,Shape);
@@ -270,5 +299,4 @@ class Bo1_Subdomain_Aabb : public BoundFunctor{
 	YADE_CLASS_BASE_DOC(Bo1_Subdomain_Aabb,BoundFunctor,"Creates/updates an :yref:`Aabb` of a :yref:`Facet`.");
 };
 REGISTER_SERIALIZABLE(Bo1_Subdomain_Aabb);
-
 

@@ -79,6 +79,7 @@ def _engines_stats(engines,totalTime,level):
 				else:
 					for el in slave: _engines_stats([el],e.execTime,level+1)
 			print("/")
+
 	if hereLines>1 and not isinstance(e,Functor):
 		print(_formatLine('TOTAL',totalTime,-1,totalTime,level)); lines+=1
 	return lines
