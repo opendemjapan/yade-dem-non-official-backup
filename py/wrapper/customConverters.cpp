@@ -216,6 +216,7 @@ BOOST_PYTHON_MODULE(_customConverters){
 		VECTOR_SEQ_CONV(Matrix6r);
 		VECTOR_SEQ_CONV(std::string);
 		VECTOR_SEQ_CONV(shared_ptr<Body>);
+		VECTOR_SEQ_CONV(shared_ptr<Interaction>);
 		VECTOR_SEQ_CONV(shared_ptr<Engine>);
 		VECTOR_SEQ_CONV(shared_ptr<Material>);
 		VECTOR_SEQ_CONV(shared_ptr<Serializable>);

@@ -90,9 +90,9 @@ class JCFpmPhys: public NormShearPhys {
 			((int,eventNumber,0,,"cluster event number"))
 			((int,temporalWindow,0,,"temporal window for the clustering algorithm"))
 			((Vector3r,momentCentroid,Vector3r::Zero(),,"centroid of the AE event (avg location of clustered breaks)"))
-			((vector<Interaction*>,clusterInts,,,"vector of pointers to the broken interactions nearby constituting a cluster"))		
-			((Interaction*,originalEvent,,,"pointer to the original interaction of a cluster"))
-			((vector<Interaction*>,nearbyInts,,,"vector of pointers to the nearby ints used for moment calc"))
+			((vector<shared_ptr<Interaction> >,clusterInts,,,"vector of pointers to the broken interactions nearby constituting a cluster"))		
+			((shared_ptr<Interaction>,originalEvent,,,"pointer to the original interaction of a cluster"))
+			((vector<shared_ptr<Interaction> >,nearbyInts,,,"vector of pointers to the nearby ints used for moment calc"))
 			((Real,strainEnergy,0,,"strain energy of interaction"))
 			((Real,kineticEnergy,0,,"kinetic energy of the two spheres participating in the interaction (easiest to store this value with interaction instead of spheres since we are using this information for moment magnitude estimations and associated interaction searches)"))
 			,
