@@ -156,7 +156,7 @@ make_suse15:
   script:
     - install/bin/yade-ci --test
     - cat /etc/os-release
-    - ompi_info --config
+#   - ompi_info --config
 
 
 test_16_04:
