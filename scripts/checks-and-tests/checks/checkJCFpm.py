@@ -7,12 +7,15 @@ Check test for JCFpm acoustic emission module
 
 """
 
+if((opts.threads != None and opts.threads != 1) or (opts.cores != None and opts.cores != '1')):
+	raise YadeCheckError("This test will only work on single core, because it must be fully reproducible, but -j "+str(opts.threads)+" or --cores "+str(opts.cores)+" is used.")
+
 if os.path.exists('moments_.txt'):
 	os.remove('moments_.txt')
 
 jCFmat = O.materials.append(JCFpmMat(young=65e9, cohesion=40e6, density=5000, frictionAngle=radians(19), tensileStrength=6e6, poisson=0.3, label='JCFmat'))
 
-sp = O.bodies.append(ymport.textExt('checkJCFpm.spheres','x_y_z_r',material='JCFmat'))
+sp = O.bodies.append(ymport.textExt(checksPath+'/data/checkJCFpm.spheres','x_y_z_r',material='JCFmat'))
 
 bb=uniaxialTestFeatures()
 negIds,posIds,axis,crossSectionArea=bb['negIds'],bb['posIds'],bb['axis'],bb['area']
@@ -39,9 +42,9 @@ is2aabb.aabbEnlargeFactor=1.
 O.run(5000,1)
 AEdata = np.loadtxt('moments_.txt',skiprows=1)
 
-if not 82<=len(AEdata)<=86: # single thread always yields 83
+if not len(AEdata)==26: # single thread always yields 42
 	raise YadeCheckError('JCFpm checktest: number of acoustic emission events incorrect')
-if not 112.0<=sum(AEdata[:,5])<=116.0: # single thread always yields 114
+if not sum(AEdata[:,5])==41: # single thread always yields 51
 	raise YadeCheckError('JCFpm checktest: clustering acoustic emission algorithm incorrect')
 
 os.remove('moments_.txt')
