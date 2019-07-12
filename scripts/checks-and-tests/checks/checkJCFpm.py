@@ -42,9 +42,9 @@ is2aabb.aabbEnlargeFactor=1.
 O.run(5000,1)
 AEdata = np.loadtxt('moments_.txt',skiprows=1)
 
-if not len(AEdata)==26: # single thread always yields 42
+if not len(AEdata)==26:
 	raise YadeCheckError('JCFpm checktest: number of acoustic emission events incorrect')
-if not sum(AEdata[:,5])==41: # single thread always yields 51
+if not sum(AEdata[:,5])==41:
 	raise YadeCheckError('JCFpm checktest: clustering acoustic emission algorithm incorrect')
 
 os.remove('moments_.txt')
