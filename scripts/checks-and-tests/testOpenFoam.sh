@@ -16,4 +16,3 @@ decomposePar
 mkdir yadep
 
 mpiexec --allow-run-as-root -n 1 python3 scriptYade.py : -n 2 icoFoamYade -parallel
-
