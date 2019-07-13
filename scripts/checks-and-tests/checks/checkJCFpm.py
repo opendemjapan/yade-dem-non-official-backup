@@ -48,6 +48,6 @@ if not sum(AEdata[:,5])==41:
 	raise YadeCheckError('JCFpm checktest: clustering acoustic emission algorithm incorrect')
 
 os.remove('moments_.txt')
-
+os.remove('cracks_.txt')
 
 
