@@ -12,7 +12,7 @@
 
 
 stages:
-  - cmake
+  - prebuild
   - build
   - test
   - pages
@@ -32,9 +32,9 @@ stages:
 #               volumes = ["/cache","/home/docker/ccache:/root/.ccache:rw"]
 #            where /home/docker/ccache is the directory in the host with write access.
 # See also : https://gitlab.com/gitlab-org/gitlab-runner/blob/master/docs/configuration/advanced-configuration.md#example-2-mount-a-host-directory-as-a-data-volume
-.cmake_template: &cmake_definition
+.prebuild_template: &prebuild_definition
   <<: *platforms_definition
-  stage: cmake
+  stage: prebuild
   script:
     - mkdir build && cd build
     - export CC="ccache gcc"
@@ -46,24 +46,24 @@ stages:
       - build
     expire_in: 2 weeks
 
-cmake_16_04:
-  <<: *cmake_definition
+prebuild_16_04:
+  <<: *prebuild_definition
   image: registry.gitlab.com/yade-dev/docker-yade:ubuntu16.04-py3
 
-cmake_18_04:
-  <<: *cmake_definition
+prebuild_18_04:
+  <<: *prebuild_definition
   image: registry.gitlab.com/yade-dev/docker-yade:ubuntu18.04
 
-cmake_stretch:
-  <<: *cmake_definition
+prebuild_stretch:
+  <<: *prebuild_definition
   image: registry.gitlab.com/yade-dev/docker-yade:debian-stretch
 
-cmake_buster:
-  <<: *cmake_definition
+prebuild_buster:
+  <<: *prebuild_definition
   image: registry.gitlab.com/yade-dev/docker-yade:debian-buster
 
-cmake_suse15:
-  <<: *cmake_definition
+prebuild_suse15:
+  <<: *prebuild_definition
   image: registry.gitlab.com/yade-dev/docker-yade:suse15
 
 
@@ -115,31 +115,31 @@ make_16_04:
   <<: *make_definition
   image: registry.gitlab.com/yade-dev/docker-yade:ubuntu16.04-py3
   dependencies:
-    - cmake_16_04
+    - prebuild_16_04
 
 make_18_04:
   <<: *make_definition
   image: registry.gitlab.com/yade-dev/docker-yade:ubuntu18.04
   dependencies:
-    - cmake_18_04
+    - prebuild_18_04
 
 make_stretch:
   <<: *make_definition
   image: registry.gitlab.com/yade-dev/docker-yade:debian-stretch
   dependencies:
-    - cmake_stretch
+    - prebuild_stretch
 
 make_buster:
   <<: *make_definition
   image: registry.gitlab.com/yade-dev/docker-yade:debian-buster
   dependencies:
-    - cmake_buster
+    - prebuild_buster
 
 make_suse15:
   <<: *make_definition
   image: registry.gitlab.com/yade-dev/docker-yade:suse15
   dependencies:
-    - cmake_suse15
+    - prebuild_suse15
 
 
 # 3.1. test stage
@@ -245,7 +245,7 @@ doc_18_04:
     - cd build
     - xvfb-run -s "-screen 0 1600x1200x24" make doc
   dependencies:
-    - cmake_18_04
+    - prebuild_18_04
     - make_18_04
   artifacts:
     paths:
