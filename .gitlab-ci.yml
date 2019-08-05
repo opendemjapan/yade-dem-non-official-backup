@@ -255,7 +255,7 @@ pages:
 .deb_template: &deb_definition
   stage: deb
   only:
-    - master
+    - branches
   script:
     - cd $CI_PROJECT_DIR/deb/yadedaily
     - export JOBSNUM=$(case $CI_RUNNER_DESCRIPTION in
@@ -281,6 +281,13 @@ pages:
     paths:
       - ./deb
     expire_in: 5 day
+
+deb_bullseye:
+  <<: *deb_definition
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
+  before_script:
+    - rm -rf ./deb
+    - ./scripts/ppa_ci/builddeb.py -d "bullseye"
 
 deb_buster:
   <<: *deb_definition
