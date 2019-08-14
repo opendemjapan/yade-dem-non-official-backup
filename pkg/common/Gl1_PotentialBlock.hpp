@@ -19,6 +19,7 @@
 
 // https://codeyarns.com/2014/03/11/how-to-selectively-ignore-a-gcc-warning/
 #pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wpragmas"
 #pragma GCC diagnostic ignored "-Wcomment"
 // Code that generates this warning, Note: we cannot do this trick in yade. If we have a warning in yade, we have to fix it! See also https://gitlab.com/yade-dev/trunk/merge_requests/73
 // This method will work once g++ bug https://gcc.gnu.org/bugzilla/show_bug.cgi?id=53431#c34 is fixed.
@@ -113,6 +114,7 @@ using CGAL_ORIGIN = CGAL::Origin;
 using CGAL_AABB_tree = CGAL::AABB_tree<CGAL::AABB_traits<K,CGAL::AABB_triangle_primitive<K,std::vector<Triangle>::iterator>>>;
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
+#endif // YADE_CGAL
 
 #ifdef YADE_OPENGL
 	#include<pkg/common/GLDrawFunctors.hpp>
@@ -122,7 +124,8 @@ using CGAL_AABB_tree = CGAL::AABB_tree<CGAL::AABB_traits<K,CGAL::AABB_triangle_p
 	#include<pkg/dem/Shop.hpp>
 	
 	/* Draw PotentialBlocks using OpenGL */
-	class Gl1_PotentialBlock: public GlShapeFunctor{	
+	class Gl1_PotentialBlock: public GlShapeFunctor{
+	#ifdef YADE_CGAL
 		public:
 			struct TriangulationMatrix{
 				vector<Vector3i> triangles;
@@ -154,14 +157,17 @@ using CGAL_AABB_tree = CGAL::AABB_tree<CGAL::AABB_traits<K,CGAL::AABB_triangle_p
 			Vector3r centroid;
 			Real volume; // used to be: vo
 			bool init;
+	#endif // YADE_CGAL
 	};
 	REGISTER_SERIALIZABLE(Gl1_PotentialBlock);
 
+#ifdef YADE_CGAL
 bool P_volume_centroid(Polyhedron P, Real * volume, Vector3r * centroid);
 //Polyhedron Simplify(Polyhedron P, Real lim);
+#endif // YADE_CGAL
 
 #endif // YADE_OPENGL
-#endif // YADE_CGAL
+
 
 
 
@@ -251,14 +257,14 @@ bool P_volume_centroid(Polyhedron P, Real * volume, Vector3r * centroid);
 		    };
 
 		    // Evaluate gradient for function
-		   void EvaluateGradient(double x[3], double n[3]){ };
+		   void EvaluateGradient(double /*x*/[3], double /*n*/[3]){ }; // FIXME - better use Vector3r here instead of Real[3] (here I only fix the unused parameter warning).
 
 		    // If you need to set parameters, add methods here
 
 		protected:
 		   ImpFuncPB();
 		   ~ImpFuncPB();
-		   ImpFuncPB(const ImpFuncPB&) {}
+		   ImpFuncPB(const ImpFuncPB&) : vtkImplicitFunction() {}
 		   void operator=(const ImpFuncPB&) {}
 
 		    // Add parameters/members here if you need

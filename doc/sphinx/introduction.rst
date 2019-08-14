@@ -67,7 +67,7 @@ Yade will run the script and then drop to the command-line again. [#f2]_ If you 
 There is more command-line options than just ``-x``, run ``yade -h`` to see all of them.
 
 	Options:
-	  --version             show program's version number and exit
+	  -v, --version         show program's version number and exit
 	  -h, --help            show this help message and exit
 	  -j THREADS, --threads=THREADS
 	                        Number of OpenMP threads to run; defaults to 1.
@@ -82,6 +82,8 @@ There is more command-line options than just ``-x``, run ``yade -h`` to see all 
 	  --nice=NICE           Increase nice level (i.e. decrease priority) by given
 	                        number.
 	  -x                    Exit when the script finishes
+	  -f                    Set :ref:`logging verbosity <logging>`, default
+	                        is -f3 (yade.log.WARN) for all classes
 	  -n                    Run without graphical interface (equivalent to
 	                        unsetting the DISPLAY environment variable)
 	  --test                Run regression test suite and exit; the exists status
@@ -109,7 +111,7 @@ There is more command-line options than just ``-x``, run ``yade -h`` to see all 
 
 .. [#f2] Plain Python interpreter exits once it finishes running the script. The reason why Yade does the contrary is that most of the time script only sets up simulation and lets it run; since computation typically runs in background thread, the script is technically finished, but the computation is running.
 
-.. [#fdbg] On some linux systems stack trace will not be shown and a message ``ptrace: Operation not permitted`` will appear instead. To enable stack trace issue command: ``sudo echo 0 > /proc/sys/kernel/yama/ptrace_scope``. To disable stack trace issue command ``sudo echo 1 > /proc/sys/kernel/yama/ptrace_scope``.
+.. [#fdbg] On some linux systems stack trace will produce ``Operation not permitted`` error. See :ref:`debugging section <debugging>` for solution.
 
 
 Quick inline help
@@ -143,7 +145,7 @@ To create simulation, one can either use a specialized class of type :yref:`File
 	In [1]: TriaxialTest(numberOfGrains=200).load()
 
 	In [1]: len(O.bodies)
-	1006
+	206
 
 Generators are regular yade objects that support attribute access.
 
@@ -170,6 +172,8 @@ As explained below, the loop consists in running defined sequence of engines. St
 	In [1]: O.time
 
 	In [1]: O.dt=1e-4
+	
+	In [1]: O.dynDt=False #else it would be adjusted automaticaly during first iteration
 
 	In [1]: O.step()
 
@@ -180,7 +184,7 @@ As explained below, the loop consists in running defined sequence of engines. St
 	1e-4
 
 Normal simulations, however, are run continuously. Starting/stopping the loop is done by ``O.run()`` and ``O.pause()``; note that ``O.run()`` returns control to Python and the simulation runs in background; if you want to wait for it to finish, use ``O.wait()``. Fixed number of steps can be run with ``O.run(1000)``, ``O.run(1000,True)`` will run and wait. To stop at absolute step number, ``O.stopAtIter`` can be set and ``O.run()`` called normally.
-
+In many cases it is better to let ``O.dt`` be determined automaticaly by a :yref:`GlobalStiffnessTimeStepper`.
 .. ipython::
 
 	In [1]: O.run()
@@ -610,4 +614,4 @@ There is chain of types produced by earlier functors and accepted by later ones;
 	Chain of functors producing and accepting certain types. In the case shown, the ``Ig2`` functors produce :yref:`ScGeom` instances from all handled :ref:`Shapes<inheritanceGraphShape>` combinations; the ``Ig2`` functor produces :yref:`FrictMat`. The constitutive law functor ``Law2`` accepts the combination of types produced. Note that the types are stated in the functor's class names.
 
 .. note::
-	When Yade starts, O.engines is filled with a reasonable :ysrc:`default list<py/__init__.py.in#L94>`, so that it is not strictly necessary to redefine it when trying simple things. The default scene will handle spheres, boxes, and facets with :yref:`frictional<FrictMat>` properties correctly, and adjusts the timestep dynamically. You can find an example in :ysrc:`examples/simple-scene/simple-scene-default-engines.py`.
+	When Yade starts, O.engines is filled with a reasonable :ysrccommit:`default list<775ae7436/py/__init__.py.in#L112>`, so that it is not strictly necessary to redefine it when trying simple things. The default scene will handle spheres, boxes, and facets with :yref:`frictional<FrictMat>` properties correctly, and adjusts the timestep dynamically. You can find an example in :ysrc:`examples/simple-scene/simple-scene-default-engines.py`.

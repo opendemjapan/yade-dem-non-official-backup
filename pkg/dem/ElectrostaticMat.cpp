@@ -40,7 +40,7 @@ void Ip2_FrictMat_FrictMat_ElectrostaticPhys::go(const shared_ptr<Material>& mat
 	phys->DebyeLength = DebyeLength;
 	phys->Z = Z;
 }
-CREATE_LOGGER(Ip2_ElectrostaticMat_ElectrostaticMat_ElectrostaticPhys);
+CREATE_LOGGER(Ip2_FrictMat_FrictMat_ElectrostaticPhys);
 
 
 /********************** Law2_ScGeom_ElectrostaticPhys ****************************/
@@ -141,7 +141,7 @@ Real Law2_ScGeom_ElectrostaticPhys::DL_DichoAdimExp_integrate_u(Real const& un, 
 	return d;
 }
 
-Real Law2_ScGeom_ElectrostaticPhys::ObjF(Real const& un, Real const& eps, Real const& alpha, Real const& prevDotU, Real const& dt, Real const& prev_d, Real const& undot, Real const& Z, Real const& K, Real const& d)
+Real Law2_ScGeom_ElectrostaticPhys::ObjF(Real const& un, Real const& eps, Real const& alpha, Real const& prevDotU, Real const& dt, Real const& prev_d, Real const& /*undot*/, Real const& Z, Real const& K, Real const& d)
 {
 	Real a = (std::exp(d) < eps) ? alpha : 0.;
 	

@@ -2,17 +2,19 @@
 # image: registry.gitlab.com/yade-dev/docker-yade
 #
 # Five new images:
-# image: registry.gitlab.com/yade-dev/docker-yade:ubuntu16.04-py3
+# image: registry.gitlab.com/yade-dev/docker-yade:ubuntu16.04
 # image: registry.gitlab.com/yade-dev/docker-yade:ubuntu18.04
+# image: registry.gitlab.com/yade-dev/docker-yade:ubuntu18.04_nogui
+# image: registry.gitlab.com/yade-dev/docker-yade:ubuntu18.04_foam
 # image: registry.gitlab.com/yade-dev/docker-yade:debian-stretch
 # image: registry.gitlab.com/yade-dev/docker-yade:debian-buster
+# image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
 # image: registry.gitlab.com/yade-dev/docker-yade:suse15
 #
 # Useful link to validator: https://gitlab.com/yade-dev/trunk/-/ci/lint
 
 
 stages:
-  - cmake
   - build
   - test
   - pages
@@ -32,40 +34,6 @@ stages:
 #               volumes = ["/cache","/home/docker/ccache:/root/.ccache:rw"]
 #            where /home/docker/ccache is the directory in the host with write access.
 # See also : https://gitlab.com/gitlab-org/gitlab-runner/blob/master/docs/configuration/advanced-configuration.md#example-2-mount-a-host-directory-as-a-data-volume
-.cmake_template: &cmake_definition
-  <<: *platforms_definition
-  stage: cmake
-  script:
-    - mkdir build && cd build
-    - export CC="ccache gcc"
-    - export CXX="ccache g++"
-    - cmake -DSUFFIX=-ci -DCMAKE_VERBOSE_MAKEFILE=ON -DCMAKE_INSTALL_PREFIX=../install -DPYTHON_VERSION=3 -DDISABLE_SAVE_TEMPS=1 ..
-    - ccache -s
-  artifacts:
-    paths:
-      - build
-    expire_in: 2 weeks
-
-cmake_16_04:
-  <<: *cmake_definition
-  image: registry.gitlab.com/yade-dev/docker-yade:ubuntu16.04-py3
-
-cmake_18_04:
-  <<: *cmake_definition
-  image: registry.gitlab.com/yade-dev/docker-yade:ubuntu18.04
-
-cmake_stretch:
-  <<: *cmake_definition
-  image: registry.gitlab.com/yade-dev/docker-yade:debian-stretch
-
-cmake_buster:
-  <<: *cmake_definition
-  image: registry.gitlab.com/yade-dev/docker-yade:debian-buster
-
-cmake_suse15:
-  <<: *cmake_definition
-  image: registry.gitlab.com/yade-dev/docker-yade:suse15
-
 
 # Perhaps two more will added later
 # 1.4. only: tags       Perhaps creating tags would trigger a build, e.g. tagging a new release?
@@ -79,6 +47,13 @@ cmake_suse15:
   <<: *platforms_definition
   stage: build
   script:
+    - export GCC_COLORS="error=01;31:warning=01;35:note=01;36:range1=04;32:range2=04;34:locus=93:quote=07;96:fixit-insert=92:fixit-delete=91:diff-filename=01;91:diff-hunk=33:diff-delete=31:diff-insert=32"
+    - export CXXFLAGS="-fdiagnostics-color=always $CXXFLAGS"
+    - echo $CXXFLAGS
+    - mkdir build && cd build
+    - echo $EXTRA_CMAKE_ARGS
+    - cmake -DSUFFIX=-ci -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_VERBOSE_MAKEFILE=ON -DCMAKE_INSTALL_PREFIX=../install  $EXTRA_CMAKE_ARGS -DPYTHON_VERSION=3 -DDISABLE_SAVE_TEMPS=1 ..
+    - ccache -s
     - export LINK_GOLD=$(case    $CI_PIPELINE_SOURCE in "merge_request_event") echo "20" ;; *) echo "10";; esac)
     - export LINK_REGULAR=$(case $CI_PIPELINE_SOURCE in "merge_request_event") echo "10" ;; *) echo "20";; esac)
     - ld --version
@@ -97,50 +72,75 @@ cmake_suse15:
         *) echo "8";;
         esac)
     - echo $JOBSNUM
-    - cd build
     - echo "max_size = 100.0G" > ~/.ccache/ccache.conf
     - make -j $JOBSNUM
     - make install
     - make clean
     - ccache -s
+  tags:
+    - fast
+
+.artifacts_template: &artifacts_definition
   artifacts:
     paths:
       - install
     expire_in: 2 weeks
-  tags:
-    - fast
 
 # 2.1 build stage: ubuntu 16.04
 make_16_04:
   <<: *make_definition
-  image: registry.gitlab.com/yade-dev/docker-yade:ubuntu16.04-py3
-  dependencies:
-    - cmake_16_04
+  <<: *artifacts_definition
+  image: registry.gitlab.com/yade-dev/docker-yade:ubuntu16.04
 
 make_18_04:
   <<: *make_definition
+  artifacts:
+    paths:
+      - install
+      - build
+    expire_in: 2 weeks
   image: registry.gitlab.com/yade-dev/docker-yade:ubuntu18.04
-  dependencies:
-    - cmake_18_04
 
 make_stretch:
   <<: *make_definition
+  <<: *artifacts_definition
   image: registry.gitlab.com/yade-dev/docker-yade:debian-stretch
-  dependencies:
-    - cmake_stretch
 
 make_buster:
   <<: *make_definition
+  <<: *artifacts_definition
   image: registry.gitlab.com/yade-dev/docker-yade:debian-buster
-  dependencies:
-    - cmake_buster
+
+make_bullseye:
+  <<: *make_definition
+  <<: *artifacts_definition
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
 
 make_suse15:
   <<: *make_definition
+  <<: *artifacts_definition
+  before_script:
+    - export CXXFLAGS="-Wno-int-in-bool-context -Wno-comment $CXXFLAGS"
+    - echo $CXXFLAGS
   image: registry.gitlab.com/yade-dev/docker-yade:suse15
-  dependencies:
-    - cmake_suse15
 
+make_18_04_nogui:
+  <<: *make_definition
+  <<: *artifacts_definition
+  before_script:
+    - export EXTRA_CMAKE_ARGS="-DENABLE_GUI=OFF $EXTRA_CMAKE_ARGS"
+    - echo $EXTRA_CMAKE_ARGS
+  image: registry.gitlab.com/yade-dev/docker-yade:ubuntu18.04_nogui
+
+make_clang:
+  <<: *make_definition
+  <<: *artifacts_definition
+  before_script:
+    - export CC="/usr/bin/clang-9"
+    - export CXX="/usr/bin/clang++-9"
+    # We should escape disabling features for the clang-build. Clang should work exactly like gcc.
+    - export EXTRA_CMAKE_ARGS="-DENABLE_THERMAL=0 -DENABLE_TWOPHASEFLOW=0 -DENABLE_POTENTIAL_BLOCKS=0 -DENABLE_USEFUL_ERRORS=0 $EXTRA_CMAKE_ARGS"
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
 
 # 3.1. test stage
 .test_template: &test_definition
@@ -153,7 +153,7 @@ make_suse15:
 
 test_16_04:
   <<: *test_definition
-  image: registry.gitlab.com/yade-dev/docker-yade:ubuntu16.04-py3
+  image: registry.gitlab.com/yade-dev/docker-yade:ubuntu16.04
   dependencies:
     - make_16_04
 
@@ -175,6 +175,12 @@ test_buster:
   dependencies:
     - make_buster
 
+test_bullseye:
+  <<: *test_definition
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
+  dependencies:
+    - make_bullseye
+
 test_suse15:
   <<: *test_definition
   image: registry.gitlab.com/yade-dev/docker-yade:suse15
@@ -194,12 +200,13 @@ test_18_foam:
     - export OMPI_MCA_btl_vader_single_copy_mechanism=none
     - /builds/yade-dev/trunk/scripts/checks-and-tests/testOpenFoam.sh
 
+test_18_04_nogui:
+  <<: *test_definition
+  image: registry.gitlab.com/yade-dev/docker-yade:ubuntu18.04_nogui
+  dependencies:
+    - make_18_04_nogui
 
-# Four new images:
-# image: registry.gitlab.com/yade-dev/docker-yade:ubuntu16.04-py3
-# image: registry.gitlab.com/yade-dev/docker-yade:ubuntu18.04
-# image: registry.gitlab.com/yade-dev/docker-yade:debian-stretch
-# image: registry.gitlab.com/yade-dev/docker-yade:debian-buster
+
 # 3.2. check stage
 .check_template: &check_definition
   <<: *platforms_definition
@@ -213,7 +220,7 @@ test_18_foam:
 
 check_16_04:
   <<: *check_definition
-  image: registry.gitlab.com/yade-dev/docker-yade:ubuntu16.04-py3
+  image: registry.gitlab.com/yade-dev/docker-yade:ubuntu16.04
   dependencies:
     - make_16_04
 
@@ -239,6 +246,13 @@ check_buster:
   dependencies:
     - make_buster
 
+check_bullseye:
+  <<: *check_definition
+  before_script:
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
+  dependencies:
+    - make_bullseye
+
 check_suse15:
   <<: *check_definition
   image: registry.gitlab.com/yade-dev/docker-yade:suse15
@@ -258,7 +272,6 @@ doc_18_04:
     - cd build
     - xvfb-run -s "-screen 0 1600x1200x24" make doc
   dependencies:
-    - cmake_18_04
     - make_18_04
   artifacts:
     paths:
@@ -281,9 +294,6 @@ pages:
     paths:
       - public
 
-variables:
-  CCACHE_WORK_DIR: $CI_PROJECT_DIR/.ccache
-
 # 6. build debian packages
 .deb_template: &deb_definition
   stage: deb
@@ -291,7 +301,6 @@ variables:
     - master
   script:
     - cd $CI_PROJECT_DIR/deb/yadedaily
-    - apt-get update && apt-get -y build-dep .
     - export JOBSNUM=$(case $CI_RUNNER_DESCRIPTION in
         "y4pak") echo "43" ;;
         "c4pak") echo "43" ;;
@@ -304,19 +313,24 @@ variables:
         *) echo "8";;
         esac)
     - echo $JOBSNUM
-    - export CCACHE_DIR=${CCACHE_WORK_DIR}
-    - DEB_BUILD_OPTIONS=noddebs dpkg-buildpackage -j$JOBSNUM
-#    - dpkg-buildpackage -j$JOBSNUM
+    - export CCACHE_DIR=/root/.ccache
     - ccache -s
+    - DEB_BUILD_OPTIONS=noddebs dpkg-buildpackage -j$JOBSNUM
     - rm -rf $CI_PROJECT_DIR/deb/yadedaily
     - ls -l $CI_PROJECT_DIR/deb
+    - ccache -s
+  dependencies: []
   artifacts:
     paths:
       - ./deb
     expire_in: 5 day
-  cache:
-    paths:
-      - ${CCACHE_WORK_DIR}
+
+deb_bullseye:
+  <<: *deb_definition
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
+  before_script:
+    - rm -rf ./deb
+    - ./scripts/ppa_ci/builddeb.py -d "bullseye"
 
 deb_buster:
   <<: *deb_definition
@@ -338,3 +352,10 @@ deb_bionic:
   before_script:
     - rm -rf ./deb
     - ./scripts/ppa_ci/builddeb.py -d "bionic"
+
+deb_xenial:
+  <<: *deb_definition
+  image: registry.gitlab.com/yade-dev/docker-yade:ubuntu16.04
+  before_script:
+    - rm -rf ./deb
+    - ./scripts/ppa_ci/builddeb.py -d "xenial"

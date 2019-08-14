@@ -68,6 +68,7 @@ using boost::shared_ptr;
 	#define FOREACH BOOST_FOREACH
 #endif
 
+// TODO: they no longer expand to dynamic/static pointer casts depending on DEBUG=ON/OFF build. They are in wrong file. Think about either fixing this or removing them, https://gitlab.com/yade-dev/trunk/issues/97
 #ifndef YADE_PTR_CAST
 	#define YADE_PTR_CAST boost::static_pointer_cast
 #endif
@@ -299,57 +300,57 @@ namespace boost {
 namespace serialization {
 
 template<class Archive>
-void serialize(Archive & ar, Vector2r & g, const unsigned int version){
+void serialize(Archive & ar, Vector2r & g, const unsigned int /*version*/){
 	Real &x=g[0], &y=g[1];
 	ar & BOOST_SERIALIZATION_NVP(x) & BOOST_SERIALIZATION_NVP(y);
 }
 
 template<class Archive>
-void serialize(Archive & ar, Vector2i & g, const unsigned int version){
+void serialize(Archive & ar, Vector2i & g, const unsigned int /*version*/){
 	int &x=g[0], &y=g[1];
 	ar & BOOST_SERIALIZATION_NVP(x) & BOOST_SERIALIZATION_NVP(y);
 }
 
 template<class Archive>
-void serialize(Archive & ar, Vector3r & g, const unsigned int version)
+void serialize(Archive & ar, Vector3r & g, const unsigned int /*version*/)
 {
 	Real &x=g[0], &y=g[1], &z=g[2];
 	ar & BOOST_SERIALIZATION_NVP(x) & BOOST_SERIALIZATION_NVP(y) & BOOST_SERIALIZATION_NVP(z);
 }
 
 template<class Archive>
-void serialize(Archive & ar, Vector3i & g, const unsigned int version){
+void serialize(Archive & ar, Vector3i & g, const unsigned int /*version*/){
 	int &x=g[0], &y=g[1], &z=g[2];
 	ar & BOOST_SERIALIZATION_NVP(x) & BOOST_SERIALIZATION_NVP(y) & BOOST_SERIALIZATION_NVP(z);
 }
 
 template<class Archive>
-void serialize(Archive & ar, Vector6r & g, const unsigned int version){
+void serialize(Archive & ar, Vector6r & g, const unsigned int /*version*/){
 	Real &v0=g[0], &v1=g[1], &v2=g[2], &v3=g[3], &v4=g[4], &v5=g[5];
 	ar & BOOST_SERIALIZATION_NVP(v0) & BOOST_SERIALIZATION_NVP(v1) & BOOST_SERIALIZATION_NVP(v2) & BOOST_SERIALIZATION_NVP(v3) & BOOST_SERIALIZATION_NVP(v4) & BOOST_SERIALIZATION_NVP(v5);
 }
 
 template<class Archive>
-void serialize(Archive & ar, Vector6i & g, const unsigned int version){
+void serialize(Archive & ar, Vector6i & g, const unsigned int /*version*/){
 	int &v0=g[0], &v1=g[1], &v2=g[2], &v3=g[3], &v4=g[4], &v5=g[5];
 	ar & BOOST_SERIALIZATION_NVP(v0) & BOOST_SERIALIZATION_NVP(v1) & BOOST_SERIALIZATION_NVP(v2) & BOOST_SERIALIZATION_NVP(v3) & BOOST_SERIALIZATION_NVP(v4) & BOOST_SERIALIZATION_NVP(v5);
 }
 
 template<class Archive>
-void serialize(Archive & ar, Quaternionr & g, const unsigned int version)
+void serialize(Archive & ar, Quaternionr & g, const unsigned int /*version*/)
 {
 	Real &w=g.w(), &x=g.x(), &y=g.y(), &z=g.z();
 	ar & BOOST_SERIALIZATION_NVP(w) & BOOST_SERIALIZATION_NVP(x) & BOOST_SERIALIZATION_NVP(y) & BOOST_SERIALIZATION_NVP(z);
 }
 
 template<class Archive>
-void serialize(Archive & ar, Se3r & g, const unsigned int version){
+void serialize(Archive & ar, Se3r & g, const unsigned int /*version*/){
 	Vector3r& position=g.position; Quaternionr& orientation=g.orientation;
 	ar & BOOST_SERIALIZATION_NVP(position) & BOOST_SERIALIZATION_NVP(orientation);
 }
 
 template<class Archive>
-void serialize(Archive & ar, Matrix3r & m, const unsigned int version){
+void serialize(Archive & ar, Matrix3r & m, const unsigned int /*version*/){
 	Real &m00=m(0,0), &m01=m(0,1), &m02=m(0,2), &m10=m(1,0), &m11=m(1,1), &m12=m(1,2), &m20=m(2,0), &m21=m(2,1), &m22=m(2,2);
 	ar & BOOST_SERIALIZATION_NVP(m00) & BOOST_SERIALIZATION_NVP(m01) & BOOST_SERIALIZATION_NVP(m02) &
 		BOOST_SERIALIZATION_NVP(m10) & BOOST_SERIALIZATION_NVP(m11) & BOOST_SERIALIZATION_NVP(m12) &
@@ -357,7 +358,7 @@ void serialize(Archive & ar, Matrix3r & m, const unsigned int version){
 }
 
 template<class Archive>
-void serialize(Archive & ar, Matrix6r & m, const unsigned int version){
+void serialize(Archive & ar, Matrix6r & m, const unsigned int /*version*/){
 	Real &m00=m(0,0), &m01=m(0,1), &m02=m(0,2), &m03=m(0,3), &m04=m(0,4), &m05=m(0,5);
 	Real &m10=m(1,0), &m11=m(1,1), &m12=m(1,2), &m13=m(1,3), &m14=m(1,4), &m15=m(1,5);
 	Real &m20=m(2,0), &m21=m(2,1), &m22=m(2,2), &m23=m(2,3), &m24=m(2,4), &m25=m(2,5);
@@ -374,7 +375,7 @@ void serialize(Archive & ar, Matrix6r & m, const unsigned int version){
 
 #ifdef YADE_MASK_ARBITRARY
 template<class Archive>
-void serialize(Archive & ar, mask_t& v, const unsigned int version){
+void serialize(Archive & ar, mask_t& v, const unsigned int /*version*/){
 	std::string str = v.to_string();
 	ar & BOOST_SERIALIZATION_NVP(str);
 	v = mask_t(str);
