@@ -189,6 +189,10 @@ INCLUDE(YadePythonHelpers)
 
 SET(PY3_VERSIONS 3.8 3.7 3.6 3.5 3.4 3.3 3.2 3.1 3.0) #append newer python versions at the beginning here.
 SET(PY2_VERSIONS 2.7 2.6)
+
+IF (DEFINED PYTHON_EXECUTABLE)
+	SET(USER_DEFINED_PYTHON_EX ${PYTHON_EXECUTABLE})
+ENDIF()
 IF(${PYTHON_VERSION} EQUAL -1)
 	SET(PY_VERSIONS_CHECK "${PY3_VERSIONS};${PY2_VERSIONS}")
 ELSEIF(${PYTHON_VERSION} EQUAL 2)
@@ -201,9 +205,6 @@ ENDIF()
 
 MESSAGE("Loop on the following python versions and check available dependencies:${PY_VERSIONS_CHECK}" )
 FOREACH(py_version ${PY_VERSIONS_CHECK})
-	#Reset variables to be able to use finpythoninterp multiple times
-	unset(PYTHONINTERP_FOUND CACHE)
-	unset(PYTHON_EXECUTABLE CACHE)
 	#Set desired python version
 	set(Python_ADDITIONAL_VERSIONS ${py_version})
 	#Find python
@@ -211,9 +212,17 @@ FOREACH(py_version ${PY_VERSIONS_CHECK})
 	IF(NOT PythonInterp_FOUND)
 		MESSAGE(FATAL_ERROR "No python version could be found in your system.")
 	ENDIF()
+	IF (DEFINED USER_DEFINED_PYTHON_EX)
+        	MESSAGE("Using user defined PYTHON_EXECUTABLE: ${USER_DEFINED_PYTHON_EX}")
+        	SET(PYTHON_EXECUTABLE ${USER_DEFINED_PYTHON_EX} CACHE FILEPATH "user defined python executable" FORCE)
+	ENDIF()
+
 	#FindPythonInterp will try to fallback in older Python version, we have to check manually if it found the version we wish
 	PYTHON_VERSION_MATCHES(${py_version})
 	IF(NOT ${PYTHON_VERSION_MATCH})
+	    #Reset variables to be able to use finpythoninterp multiple times
+		unset(PYTHON_EXECUTABLE CACHE)
+		unset(PYTHONINTERP_FOUND CACHE)
 		CONTINUE()
 	ENDIF()
 	MESSAGE("Python version ${PYTHON_VERSION_STRING} found, try to import dependencies...")
@@ -221,6 +230,10 @@ FOREACH(py_version ${PY_VERSIONS_CHECK})
 	IF(ALL_PYTHON_DEPENDENCIES_FOUND)
 		MESSAGE("Found all python dependencies with version ${PYTHON_VERSION_STRING}, will compile yade with that.")
 		BREAK()
+	ELSE()
+	    #Reset variables to be able to use finpythoninterp multiple times
+		unset(PYTHON_EXECUTABLE CACHE)
+		unset(PYTHONINTERP_FOUND CACHE)
 	ENDIF()
 ENDFOREACH()
 
