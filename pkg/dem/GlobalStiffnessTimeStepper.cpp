@@ -17,6 +17,12 @@
 #include<pkg/dem/Shop.hpp>
 #include<pkg/dem/ViscoelasticPM.hpp>
 
+#ifdef YADE_MPI 
+	#include <mpi.h> 
+	#include <core/Subdomain.hpp>
+#endif
+
+
 CREATE_LOGGER(GlobalStiffnessTimeStepper);
 YADE_PLUGIN((GlobalStiffnessTimeStepper));
 
