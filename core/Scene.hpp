@@ -24,6 +24,10 @@
 	#include<omp.h>
 #endif
 
+#ifdef YADE_MPI 
+	#include<mpi.h>
+#endif
+
 class Bound;
 #ifdef YADE_OPENGL
 	class OpenGLRenderer;
@@ -68,7 +72,11 @@ class Scene: public Serializable{
 		#ifdef YADE_OPENGL
 			shared_ptr<OpenGLRenderer> renderer;
 		#endif
-
+			
+		#ifdef YADE_MPI
+			MPI_Comm mpiComm; 
+		#endif 
+		
 		void postLoad(Scene&);
 
 		boost::posix_time::ptime prevTime; //Time value on the previous step
