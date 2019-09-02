@@ -40,8 +40,8 @@ class FoamCoupling : public GlobalEngine {
 		const int TAG_SEARCH_RES = 1004; 
 		const int yadeMaster = 0; 
 		const int TAG_SZ_BUFF = 1003; 
-		const int TAG_FLUID_DT = 400;  
-		const int TAG_YADE_DT = 500; 
+		const int TAG_FLUID_DT = 1050;  
+		const int TAG_YADE_DT = 1060; 
 
 	public: 
     
@@ -77,6 +77,7 @@ class FoamCoupling : public GlobalEngine {
 		bool eraseId(int);
 		int getNumBodies(); 
 		std::vector<int> getIdList(); 
+		MPI_Comm *localComm; 
     
 		
 		
@@ -110,7 +111,7 @@ class FoamCoupling : public GlobalEngine {
 		void buildSharedIdsMap(); 
 		int ifSharedIdMap(const Body::id_t& ); 
 		bool commSizeSet;
-		bool couplingModeParallel = false; 
+		//bool couplingModeParallel = false; 
 		bool getCouplingMode(){return couplingModeParallel; }
 		void setCouplingMode(bool val){couplingModeParallel = val; } 
 		bool initDone; 
@@ -124,11 +125,11 @@ class FoamCoupling : public GlobalEngine {
     ((int,numParticles,1, , "number of particles in coupling."))
     ((double,particleDensity,1, , "particle Density")) //not needed  as this is set in foam  
     ((double,fluidDensity,1, ,"fluidDensity")) //not needed  as this is set in foam  
-    ((bool,parallelCoupling,false, ,"set true if Yade-MPI is being used. ")) 
+    ((bool,couplingModeParallel,false, ,"set true if Yade-MPI is being used. ")) 
     ,
     ,
     ,
-    .add_property("couplingModeParallel",&FoamCoupling::setCouplingMode,&FoamCoupling::getCouplingMode,"coupling mode : if true, parllel coupling between Yade & YALES2") 
+    //.add_property("couplingModeParallel",&FoamCoupling::setCouplingMode,&FoamCoupling::getCouplingMode,"coupling mode : if true, parllel coupling between Yade & YALES2") 
 //     .def("")
 //     .def("")
     .def("setIdList", &FoamCoupling::setIdList,boost::python::arg("bodyIdlist"), "list of body ids in hydroForce coupling. (links to :yref: `FoamCoupling::bodyList` vector, used to build particle data :yref:`FoamCoupling::particleData`. :yref:`FoamCoupling::particleData` contains the particle pos, vel, angvel, radius and this is sent to foam. )")
@@ -140,6 +141,7 @@ class FoamCoupling : public GlobalEngine {
     .def("getNumBodies", &FoamCoupling::getNumBodies, "get the number of bodies in the coupling") 
     .def("getIdList", &FoamCoupling::getIdList, "get the ids of bodies in coupling")
     .def("getFluidDomainBbox", &FoamCoupling::getFluidDomainBbox, "get the fluid domain bounding boxes, called once during simulation initialization. ")
+   
     .def_readonly("foamDeltaT", &FoamCoupling::foamDeltaT, "timestep in openfoam solver from  :yref:`exchangeDeltaT <FoamCoupling::exchangeDeltaT>` ") 
     .def_readonly("dataExchangeInterval", &FoamCoupling::dataExchangeInterval, "Number of iterations/substepping : for stability and to be in sync with fluid solver calculated in :yref:`exchangeDeltaT <FoamCoupling::exchangeDeltaT>`")
     .def_readwrite("isGaussianInterp", &FoamCoupling::isGaussianInterp, "switch for Gaussian interpolation of field varibles in openfoam. Uses  :yref:`sumHydroForce<FoamCoupling::sumHydroForce>` to obtain hydrodynamic force ") 
