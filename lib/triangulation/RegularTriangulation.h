@@ -75,7 +75,8 @@ class SimpleCellInfo : public Point {
 	unsigned int id;
 	Real s;
 	bool isFictious;//true if the cell has at least one fictious bounding sphere as a vertex
-	SimpleCellInfo (void) {isFictious=false; s=0;Point::operator= (CGAL::ORIGIN);}
+	bool isAlpha;
+	SimpleCellInfo (void) {isAlpha=false,isFictious=false; s=0;Point::operator= (CGAL::ORIGIN);}
 	SimpleCellInfo& setPoint(const Point &p) { Point::operator= (p); return *this; }
 	SimpleCellInfo& setScalar(const Real &scalar) { s=scalar; return *this; }
 	inline Real x (void) {return Point::x();}
@@ -92,6 +93,7 @@ protected:
 	unsigned int i;
 	Real vol;
 public:
+	bool isAlpha;
 	bool isFictious;
 	SimpleVertexInfo& setVector(const CVector &u) { CVector::operator= (u); return *this; }
 	SimpleVertexInfo& setFloat(const float &scalar) { s=scalar; return *this; }
@@ -102,7 +104,7 @@ public:
 	inline Real& f (void) {return s;}
 	inline Real& v (void) {return vol;}
 	inline const unsigned int& id (void) const {return i;}
-	SimpleVertexInfo (void) {isFictious=false; s=0; i=0; vol=-1;}
+	SimpleVertexInfo (void) {isAlpha=false;isFictious=false; s=0; i=0; vol=-1;}
 	//virtual function that will be defined for all classes, allowing shared function (e.g. for display)
 	bool isReal (void) {return !isFictious;}
 };
@@ -135,6 +137,7 @@ typedef CGAL::Triangulation_3<K>						Triangulation;
 typedef CGAL::Regular_triangulation_3<Traits, Tds>				RTriangulation;
 #ifdef ALPHASHAPES
 typedef CGAL::Alpha_shape_3<RTriangulation>  					AlphaShape;
+typedef typename AlphaShape::Alpha_iterator								Alpha_iterator;
 #endif
 typedef typename RTriangulation::Vertex_iterator                    		VertexIterator;
 typedef typename RTriangulation::Vertex_handle                      		VertexHandle;

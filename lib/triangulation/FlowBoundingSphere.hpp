@@ -52,6 +52,8 @@ class FlowBoundingSphere : public Network<_Tesselation>
 		bool controlCavityVolumeChange;
 		bool averageCavityPressure;
 		double cavityDV;
+		double alphaBound;
+		double alphaBoundValue;
 
 		bool thermalEngine;
 		double fluidRho;
@@ -160,6 +162,7 @@ class FlowBoundingSphere : public Network<_Tesselation>
 		vector<Constriction> getConstrictionsFull();
 		CVector cellBarycenter(CellHandle& cell);
 
+		void printVertices();
 		void generateVoxelFile ( );
 		
 		void computeEdgesSurfaces();

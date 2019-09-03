@@ -339,13 +339,13 @@ void FlowBoundingSphere<Tesselation>::computeFacetForcesWithCache(bool onlyCache
 						Real projSurf=std::abs(Surfk[boundary(cell->vertex(j)->info().id()).coordinate]);
 						tempVect=-projSurf*boundary(cell->vertex(j)->info().id()).normal;
 						cell->vertex(j)->info().forces = cell->vertex(j)->info().forces+tempVect*cell->info().p();
-						//define the cached value for later use with cache*p
+							//define the cached value for later use with cache*p
 						cell->info().unitForceVectors[j]=cell->info().unitForceVectors[j]+ tempVect;
+
 					}
 					/// Apply weighted forces f_k=sqRad_k/sumSqRad*f
 					CVector facetUnitForce = -fluidSurfk*cell->info().solidSurfaces[j][3];
-					CVector facetForce = cell->info().p()*facetUnitForce;
-										
+					CVector facetForce = cell->info().p()*facetUnitForce;		
 					for (int y=0; y<3;y++) {
 						//1st the drag (viscous) force weighted by surface of spheres in the throat
 						cell->vertex(facetVertices[j][y])->info().forces = cell->vertex(facetVertices[j][y])->info().forces + facetForce*cell->info().solidSurfaces[j][y];
@@ -810,6 +810,8 @@ void FlowBoundingSphere<Tesselation>::initializePressure( double pZero )
 		if (!cell->info().Pcondition) cell->info().p() = pZero;
 		cell->info().dv()=0;
 	}
+		// cuboid bcs
+	if (alphaBound<0) {
         for (int bound=0; bound<6;bound++) {
                 int& id = *boundsIds[bound];
 		boundingCells[bound].clear();
@@ -823,9 +825,29 @@ void FlowBoundingSphere<Tesselation>::initializePressure( double pZero )
                         for (VCellIterator it = tmpCells.begin(); it != cells_end; it++){
 				(*it)->info().p() = bi.value;(*it)->info().Pcondition=true;
 				boundingCells[bound].push_back(*it);
-			}
-                }
-        }
+                	}
+		}
+	}
+	} else {
+	// identify cells incident to alpha vertices and set BCs
+		Tesselation& Tes = T[currentTes];
+		const long sizeCells = Tes.cellHandles.size();
+		#pragma omp parallel for
+		for (long i=0; i<sizeCells; i++){
+			CellHandle& cell = Tes.cellHandles[i];
+			for (int j=0;j<4; j++){
+			//	VertexHandle vh = cell->vertex(j);
+				if (cell->vertex(j)->info().isAlpha==true){
+					cell->info().p() = alphaBoundValue;cell->info().Pcondition=true; cell->info().isAlpha=true;
+				//alphaBoundingCells[i].push_back(cell);
+				}	
+			}	
+		}
+	}
+        
+        
+        
+        
         if (ppval && pxpos) applyUserDefinedPressure(Tri,*pxpos,*ppval);
         
         IPCells.clear();
@@ -1464,6 +1486,20 @@ void FlowBoundingSphere<Tesselation>::saveVtk(const char* folder, bool withBound
 			if (isDrawable){vtkWrite.write_data(cell->info().isCavity);}
 		}
 		vtkWrite.end_data();
+		
+		vtkWrite.begin_data("alpha",CELL_DATA,SCALARS,FLOAT);
+		for (FiniteCellsIterator cell = Tri.finite_cells_begin(); cell != Tri.finite_cells_end(); ++cell) {
+			bool isDrawable = cell->info().isReal() && cell->vertex(0)->info().isReal() && cell->vertex(1)->info().isReal() && cell->vertex(2)->info().isReal() && cell->vertex(3)->info().isReal();
+			if (isDrawable){vtkWrite.write_data(cell->info().isAlpha);}
+		}
+		vtkWrite.end_data();
+		
+		vtkWrite.begin_data("Pcondition",CELL_DATA,SCALARS,FLOAT);
+		for (FiniteCellsIterator cell = Tri.finite_cells_begin(); cell != Tri.finite_cells_end(); ++cell) {
+			bool isDrawable = cell->info().isReal() && cell->vertex(0)->info().isReal() && cell->vertex(1)->info().isReal() && cell->vertex(2)->info().isReal() && cell->vertex(3)->info().isReal();
+			if (isDrawable){vtkWrite.write_data(cell->info().Pcondition);}
+		}
+		vtkWrite.end_data();
 			
 		vtkWrite.begin_data("fictious",CELL_DATA,SCALARS,INT);
 		for (unsigned kk=0; kk<allIds.size(); kk++) vtkWrite.write_data(fictiousN[kk]);
@@ -1746,6 +1782,18 @@ void FlowBoundingSphere<Tesselation>::generateVoxelFile( )
                         voxelfile << endl;
                 }
         }
+}
+
+template<class Tesselation>
+void FlowBoundingSphere<Tesselation>::printVertices()
+{
+	RTriangulation& Tri = T[currentTes].Triangulation();
+	std::ofstream file("vertices.txt",std::ios::out);
+	file << "id x y z r alpha fictious" << endl;
+	for (FiniteVerticesIterator vIt = Tri.finite_vertices_begin(); vIt != Tri.finite_vertices_end(); vIt++) {
+		file << vIt->info().id() << " "<< vIt->point()[0] << " " << vIt->point()[1] << " " << vIt->point()[2] << " " << " " << sqrt(vIt->point().weight()) << " " << vIt->info().isAlpha << " " << vIt->info().isFictious << endl;
+	}
+	file.close();
 }
 
 template <class Tesselation>

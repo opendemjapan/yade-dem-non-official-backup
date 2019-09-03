@@ -60,6 +60,8 @@ class TemplateFlowEngine_@TEMPLATE_FLOW_NAME@ : public PartialEngine
 		typedef typename FlowSolver::VertexHandle                    			VertexHandle;
 		typedef typename RTriangulation::Triangulation_data_structure::Cell::Info       CellInfo;
 		typedef typename RTriangulation::Triangulation_data_structure::Vertex::Info     VertexInfo;
+		typedef typename FlowSolver::AlphaShape											AlphaShape;
+		//typedef typename FlowSolver::Alpha_iterator										Alpha_iterator;
 		
 // 	protected:
 		shared_ptr<FlowSolver> solver;
@@ -71,6 +73,7 @@ class TemplateFlowEngine_@TEMPLATE_FLOW_NAME@ : public PartialEngine
 		vector<posData> positionBufferParallel;//keep the positions from a given step for multithread factorization
 		//copy positions in a buffer for faster and/or parallel access
 		virtual void setPositionsBuffer(bool current);
+		virtual void addAlphaToPositionsBuffer(bool current);
 		virtual void trickPermeability(Solver* /*flow*/) {};
 
 	public :
@@ -177,6 +180,7 @@ class TemplateFlowEngine_@TEMPLATE_FLOW_NAME@ : public PartialEngine
 			return (solver->edgeIds.size());}
 		double getEquivalentCompressibility() {return (solver->equivalentCompressibility);}
 		double getCavityDensity() {return (solver->cavityFluidDensity);}
+		void printVertices() {solver->printVertices();}
 		Real OSI() {
 			return (solver->onlySpheresInteractions.size());}
 		int onlySpheresInteractions(unsigned int interaction) {
@@ -389,6 +393,9 @@ class TemplateFlowEngine_@TEMPLATE_FLOW_NAME@ : public PartialEngine
 		((double, cavityFluidDensity, 0,,">0 means cavity compressibility model considers density changes instead of volume changes."))
 		((double, thermalPorosity, 0,,">0 means the void volume space will be factored by thermalPorosity for pore internal energy considerations."))
 		((bool, averageCavityPressure, false,,"true means the pressure in the cavity will be averaged each iteration."))
+		((double, alphaBound,-1,,"if 0, use an alphaBoundary condition where CGAL finds minimum alpha necessary for a single solid object. Any positive value will be used for the alpha. All negative values deactivate the functionality."))
+		((double, alphaBoundValue, 0,,"value of alpha constant pressure condition"))
+		((bool, fixedAlpha, false,,"If true, a constant-sized alpha vertex will be placed exactly above each facet. If false, logic is used to improve cell sizes in concave regions."))
 		,
 		/*deprec*/
 		((meanK_opt,clampKValues,"the name changed"))
@@ -480,6 +487,7 @@ class TemplateFlowEngine_@TEMPLATE_FLOW_NAME@ : public PartialEngine
 		.def("averageVelocity",&TemplateFlowEngine_@TEMPLATE_FLOW_NAME@::averageVelocity,"measure the mean velocity in the period")
 		.def("setBoundaryNormal",&TemplateFlowEngine_@TEMPLATE_FLOW_NAME@::setBoundaryNormal,"define the unit outward-pointing normal of a boundary (0<=index<=5).")
 		.def("isCellNeighbor",&TemplateFlowEngine_@TEMPLATE_FLOW_NAME@::isCellNeighbor,(boost::python::arg("cell1_ID"), boost::python::arg("cell2_ID")),"check if cell1 and cell2 are neigbors.")
+		.def("printVertices",&TemplateFlowEngine_@TEMPLATE_FLOW_NAME@::printVertices,"Export vertex positions and types")
 		)
 };
 
@@ -535,7 +543,7 @@ class FlowCellInfo_@TEMPLATE_FLOW_NAME@ : public CGT::SimpleCellInfo {
 		sphericalVertexSurface.resize(4,0);
 		rayHydr.resize(4, 0);
 		invSumK=index=volumeSign=s=volumeVariation=pression=invVoidV=fict=temperature=tempVariation=Reynolds=NutimesFluidK=stabilityCoefficient=0;
-		isFictious=false; Pcondition = false; isGhost = false; Tcondition= false;
+		isFictious=false; Pcondition = false; isGhost = false; Tcondition= false; isAlpha=false;
 		isvisited = false; isCavity=false;
 		isGhost=false;
 		blocked=false;

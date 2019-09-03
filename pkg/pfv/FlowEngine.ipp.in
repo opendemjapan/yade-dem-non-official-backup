@@ -55,15 +55,18 @@ void TemplateFlowEngine_@TEMPLATE_FLOW_NAME@<_CellInfo,_VertexInfo,_Tesselation,
 	    volumeCorrection = desiredPorosity/actualPorosity;
         }	
 	setPositionsBuffer(true);
+	if (!first and alphaBound>=0) addAlphaToPositionsBuffer(true);
 	timingDeltas->checkpoint ( "Position buffer" );
         if (first) {
-	  if (multithread) setPositionsBuffer(false);
-	  buildTriangulation(pZero,*solver);
+	  buildTriangulation(pZero,*solver);  // move before set positions since we need vertex locations for proper volume estimates
+          if (alphaBound>=0) addAlphaToPositionsBuffer(true);
+          if (multithread) setPositionsBuffer(false);
 	  initializeVolumes(*solver);
 	  if (phiZero>0) solver->adjustCavityCompressibility(pZero);
 	  backgroundSolver=solver;
 	  backgroundCompleted=true;
 	}
+	
 	#ifdef YADE_OPENMP
 	solver->ompThreads = ompThreads>0? ompThreads : omp_get_max_threads();
 	#endif
@@ -136,7 +139,7 @@ void TemplateFlowEngine_@TEMPLATE_FLOW_NAME@<_CellInfo,_VertexInfo,_Tesselation,
 			backgroundSolver->imposedCavity = vector<CGT::Point>(solver->imposedCavity);
 			//backgroundSolver->equivalentCompressibility = solver->equivalentCompressibility;
 			if (debug) cerr<<"switched"<<endl;
-			setPositionsBuffer(false);//set "parallel" buffer for background calculation 
+			setPositionsBuffer(false);//set "parallel" buffer for background calculation
 			backgroundCompleted=false;
 			retriangulationLastIter=ellapsedIter;
 			if (!thermalEngine) updateTriangulation=false;// thermalEngine needs this flag for reynolds numbers updates, let thermalEngine flip this flag back to false
@@ -158,6 +161,7 @@ void TemplateFlowEngine_@TEMPLATE_FLOW_NAME@<_CellInfo,_VertexInfo,_Tesselation,
 	 {
 	        if (updateTriangulation && !first) {
 			buildTriangulation (pZero, *solver);
+			if (alphaBound>=0) addAlphaToPositionsBuffer(true); //need to add the alpha vertices to the positions buffer
 			initializeVolumes(*solver);
 			computeViscousForces(*solver);
                		if (!thermalEngine) updateTriangulation = false; // thermalEngine needs this flag for reynolds numbers updates, let thermalEngine flip this flag back to false
@@ -296,6 +300,8 @@ void TemplateFlowEngine_@TEMPLATE_FLOW_NAME@<_CellInfo,_VertexInfo,_Tesselation,
         flow.xMin = 1000.0, flow.xMax = -10000.0, flow.yMin = 1000.0, flow.yMax = -10000.0, flow.zMin = 1000.0, flow.zMax = -10000.0;
 	flow.tesselation().vertexHandles.clear();
 	flow.tesselation().vertexHandles.resize(scene->bodies->size()+6,NULL);
+	flow.alphaBound = alphaBound;
+	flow.alphaBoundValue = alphaBoundValue;
 }
 
 #ifdef LINSOLV
@@ -323,11 +329,11 @@ void TemplateFlowEngine_@TEMPLATE_FLOW_NAME@<_CellInfo,_VertexInfo,_Tesselation,
         else {  flow.currentTes=!flow.currentTes; if (debug) cout << "--------RETRIANGULATION-----------" << endl;}
 	flow.resetNetwork();
 	initSolver(flow);
-        addBoundary ( flow );
+        if (alphaBound<0) addBoundary ( flow ); // these bounding planes are complicating things with alpha
         triangulate ( flow );
         if ( debug ) cout << endl << "Tesselating------" << endl << endl;
         flow.tesselation().compute();
-        flow.defineFictiousCells();
+        if (alphaBound<0) flow.defineFictiousCells(); // fictious cells only exist in cuboids
 	// For faster loops on cells define these vectors
 	flow.tesselation().cellHandles.clear();
 	flow.tesselation().cellHandles.reserve(flow.tesselation().Triangulation().number_of_finite_cells());
@@ -348,16 +354,6 @@ void TemplateFlowEngine_@TEMPLATE_FLOW_NAME@<_CellInfo,_VertexInfo,_Tesselation,
 				}
 			}
 		}
-
-
-
-/*		flow.tesselation().facetCells.clear();*/
-/*		flow.tesselation().facetCells.reserve(flow.tesselation().Triangulation().number_of_finite_facets());*/
-/*		FiniteFacetsIterator facet_end = flow.tesselation().Triangulation().finite_facets_end();*/
-/*		for (FiniteFacetsIterator f_it=flow.tesselation().Triangulation().finite_facets_begin(); f_it != facet_end;f_it++){*/
-/*			flow.tesselation().facetCells.push_back(std::pair<CellHandle,int> (f_it->first,f_it->second));*/
-/*			//f_it->info().id=k++;*/
-/*		}*/
 	}
 
 
@@ -368,7 +364,7 @@ void TemplateFlowEngine_@TEMPLATE_FLOW_NAME@<_CellInfo,_VertexInfo,_Tesselation,
 	trickPermeability(&flow); //This virtual function does nothing yet, derived class may overload it to make permeability different (see DFN engine)
         porosity = flow.vPoralPorosity/flow.vTotalPorosity;
 
-        boundaryConditions ( flow );
+        if (alphaBound<0) boundaryConditions ( flow );
         flow.initializePressure ( pZero );
 	flow.computePermeability();
 	if (thermalEngine) {
@@ -409,6 +405,24 @@ void TemplateFlowEngine_@TEMPLATE_FLOW_NAME@<_CellInfo,_VertexInfo,_Tesselation,
 		}
 		dat.exists=true;
 	}
+}
+template< class _CellInfo, class _VertexInfo, class _Tesselation, class solverT >
+void TemplateFlowEngine_@TEMPLATE_FLOW_NAME@<_CellInfo,_VertexInfo,_Tesselation,solverT>::addAlphaToPositionsBuffer(bool current)
+{
+	vector<posData>& buffer = current ? positionBufferCurrent : positionBufferParallel;
+	const int oldBufferSize = buffer.size(); 	
+	buffer.resize(solver->T[solver->currentTes].maxId+1);
+	//cout << "new buffer size " << buffer.size() << endl;
+	//cout << "vertex handle size "<< solver->T[solver->currentTes].vertexHandles.size() << endl;
+ 	for (int i=oldBufferSize;i<=solver->T[solver->currentTes].maxId;i++) {
+		if (i<solver->alphaIdOffset+1) continue;
+		posData& dat = buffer[solver->T[solver->currentTes].vertexHandles[i]->info().id()];
+ 		 // we dont care about any idices less than the alphavertices
+ 		dat.id = solver->T[solver->currentTes].vertexHandles[i]->info().id();
+ 		dat.pos=Vector3r(solver->T[solver->currentTes].vertexHandles[i]->point().x(),solver->T[solver->currentTes].vertexHandles[i]->point().y(),solver->T[solver->currentTes].vertexHandles[i]->point().z());
+ 		dat.radius = sqrt(solver->T[solver->currentTes].vertexHandles[i]->point().weight());
+		dat.exists=false; // during retriangulation with current position buffer, we dont want it to add these. 
+ 	}
 }
 template< class _CellInfo, class _VertexInfo, class _Tesselation, class solverT >
 void TemplateFlowEngine_@TEMPLATE_FLOW_NAME@<_CellInfo,_VertexInfo,_Tesselation,solverT>::addBoundary ( Solver& flow )
@@ -488,6 +502,9 @@ void TemplateFlowEngine_@TEMPLATE_FLOW_NAME@<_CellInfo,_VertexInfo,_Tesselation,
 		if ( !b.exists || b.id==ignoredBody ) continue;
 		if ( b.isSphere || b.isClump ) flow.tesselation().insert ( b.pos[0], b.pos[1], b.pos[2], b.radius, b.id );
 	}
+
+	if (alphaBound>=0) flow.setAlphaBoundary(alphaBound, fixedAlpha);
+
 	flow.shearLubricationForces.resize ( flow.tesselation().maxId+1 );
 	flow.shearLubricationTorques.resize ( flow.tesselation().maxId+1 );
 	flow.pumpLubricationTorques.resize ( flow.tesselation().maxId+1 );
@@ -682,9 +699,10 @@ Real TemplateFlowEngine_@TEMPLATE_FLOW_NAME@<_CellInfo,_VertexInfo,_Tesselation,
                         if ( !solver->boundary ( b[j] ).useMaxMin ) Wall_coordinate[j] = wll->state->pos[coord[j]] + ( solver->boundary ( b[j] ).normal[coord[j]] ) *wallThickness/2.;
                         else Wall_coordinate[j] = solver->boundary ( b[j] ).p[coord[j]];
                         j++;
-                } else {
-                        const shared_ptr<Body>& sph = Body::byId ( cell->vertex ( g )->info().id(), scene );
-                        A= ( sph->state->pos );
+                } else { /* if (! cell->vertex(g)->info().isAlpha) { */
+			A = positionBufferCurrent[cell->vertex(g)->info().id()].pos; // can't we just use the positionbuffer here instead of below?
+                        //const shared_ptr<Body>& sph = Body::byId ( cell->vertex ( g )->info().id(), scene );
+                        //A= ( sph->state->pos );
                 }
         }
         Real Volume = ( A[coord[0]]-Wall_coordinate[0] ) * ( A[coord[1]]-Wall_coordinate[1] ) * ( A[coord[2]]-Wall_coordinate[2] );
