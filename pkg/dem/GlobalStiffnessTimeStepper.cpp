@@ -17,6 +17,12 @@
 #include<pkg/dem/Shop.hpp>
 #include<pkg/dem/ViscoelasticPM.hpp>
 
+#ifdef YADE_MPI 
+	#include <mpi.h> 
+	#include <core/Subdomain.hpp>
+#endif
+
+
 CREATE_LOGGER(GlobalStiffnessTimeStepper);
 YADE_PLUGIN((GlobalStiffnessTimeStepper));
 
@@ -112,7 +118,8 @@ void GlobalStiffnessTimeStepper::findTimeStepFromBody(const shared_ptr<Body>& bo
 
 bool GlobalStiffnessTimeStepper::isActivated()
 {
-	return (active && ((!computedOnce) || (scene->iter % timeStepUpdateInterval == 0) || (scene->iter < (long int) 2) ));
+      return  (active && ((!computedOnce) || (scene->iter % timeStepUpdateInterval == 0) || (scene->iter < (long int) 2) ));
+	
 }
 
 void GlobalStiffnessTimeStepper::computeTimeStep(Scene* ncb)
@@ -139,6 +146,21 @@ void GlobalStiffnessTimeStepper::computeTimeStep(Scene* ncb)
 		scene->dt=previousDt;
 		computedOnce = true;}
 	else if (!computedOnce) scene->dt=defaultDt;
+	
+#ifdef YADE_MPI
+	int rnk; 
+	if (parallelMode){
+	  
+		//const shared_ptr<Subdomain> & subD = YADE_PTR_CAST<Subdomain>((*scene->bodies)[scene->thisSubdomainId]->shape); 
+		MPI_Comm_rank(scene->getComm() ,& rnk); 
+		if (scene->iter % timeStepUpdateInterval == 0){
+			Real recvDt; Real myDt = scene->dt; 
+			MPI_Allreduce(&myDt,&recvDt,1, MPI_DOUBLE,MPI_MIN,scene->getComm()); 
+			scene->dt = recvDt;  
+		}	
+	}
+#endif 
+ 
 // 	LOG_INFO("computed timestep " << newDt <<
 // 			(scene->dt==newDt ? string(", applied") :
 // 			string(", BUT timestep is ")+boost::lexical_cast<string>(scene->dt))<<".");

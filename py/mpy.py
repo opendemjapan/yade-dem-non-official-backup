@@ -25,7 +25,6 @@ Yet to be implemented is the global update of domain bounds and new collision de
 #HINTS:
 - handle subD.intersections with care (same for mirrorIntersections). subD.intersections.append() will not reach the c++ object. subD.intersections can only be assigned (a list of list of int)
 
-
 '''
 
 import sys,os,inspect
@@ -38,9 +37,13 @@ sys.stderr.write=sys.stdout.write #so we see error messages from workers
 
 this = sys.modules[__name__]
 
-comm = MPI.COMM_WORLD
-rank = comm.Get_rank()
-numThreads = comm.Get_size()
+commSplit = False
+worldComm = MPI.COMM_WORLD
+color = 3; key =0; 
+comm = worldComm.Split(color, key)
+rank = comm.Get_rank() 
+numThreads = comm.Get_size() 
+
 
 waitingCommands=False #are workers currently interactive?
 userScriptInCheckList=""	# the simulation script from which mpy.py is used
@@ -58,8 +61,12 @@ MERGE_W_INTERACTIONS = True
 COPY_MIRROR_BODIES_WHEN_COLLIDE = True 
 RESET_SUBDOMAINS_WHEN_COLLIDE = False
 DOMAIN_DECOMPOSITION = False
+decompose_fibres = False
 NUM_MERGES = 0 
-
+LOAD_SIM = False # to enable restart of mpi simulations after O.load('sim')
+fibreList = []
+FLUID_COUPLING = False
+fluidBodies = [] 
 
 #tags for mpi messages
 _SCENE_=11
@@ -118,7 +125,7 @@ import yade.runtime
 mit_mode = yade.runtime.opts.mit>1
 
 def initialize():
-	global comm,rank,numThreads
+	global comm,rank,numThreads, worldComm
 	if(mit_mode):
 		numThreads=yade.runtime.opts.mit
 		process_count = comm.Get_size()
@@ -135,6 +142,8 @@ def initialize():
 			comm = MPI.Comm.Get_parent().Merge()
 			rank=comm.Get_rank()
 			mprint("Hello, I'm worker "+str(rank))
+			
+		
 	else:
 		rank = os.getenv('OMPI_COMM_WORLD_RANK')
 		numThreads=None
@@ -306,7 +315,7 @@ def unboundRemoteBodies():
 	Turn bounding boxes on/off depending on rank
 	'''
 	for b in O.bodies:# unbound the bodies assigned to workers (not interacting directly with other bodies in master scene)
-		if not b.isSubdomain and b.subdomain!=rank:
+		if (not (b.isSubdomain or isinstance(b.shape, FluidDomainBbox)) and b.subdomain!=rank):
 			b.bounded=False
 			b.bound=None
 			
@@ -412,7 +421,7 @@ def genLocalIntersections(subdomains):
 			b=O.bodies[otherId]
 			if not b:continue #in case the body was deleted
 			if b.subdomain!=rank: continue
-			if b.isSubdomain: intersections[rank].append(subdIdx) #intersecting subdomain (will need to receive updated positions from there)
+			if b.isSubdomain : intersections[rank].append(subdIdx) #intersecting subdomain (will need to receive updated positions from there)
 			else:
 				if isinstance(b.shape,PFacet):
 						intersections[subdIdx]+= maskedPFacet(b, appended); continue
@@ -595,39 +604,56 @@ def splitScene():
 	Split a monolithic scene into distributed scenes on threads
 	precondition: the bodies have subdomain no. set in user script
 	'''
-	
-	
-	
+	global LOAD_SIM
 	
 	if not O.splittedOnce:
+	  
+	  
 		if DOMAIN_DECOMPOSITION: 
+			
 			if rank == 0:
 				decomposition = dd.decompBodiesSerial(comm) 
-				decomposition.partitionDomain() 
+				decomposition.partitionDomain(fibreList) 
+				
+				
 
-		if rank == 0: 
+		if rank == 0:
+			
+			if LOAD_SIM: # maybe an easier way to get to subdomain ids?
+				for b in O.bodies: 
+					if (b.isSubdomain or  (type(b.shape)==FluidDomainBbox)) :
+						O.bodies.erase(b.id)
+
 			O._sceneObj.subdomain=0
 			O.subD=Subdomain() #for storage only, this one will not be used beyond that 
 			subD= O.subD #alias
 			#insert "meta"-bodies
-			subD.subdomains=[] #list subdomains by body ids
+			subdomains=[] #list subdomains by body ids
 			if mit_mode: subD.comm=comm #make sure the c++ uses the merged intracommunicator
 			
 			for k in range(1,numThreads):
 				domainBody=Body(shape=Subdomain(ids=[b.id for b in O.bodies if b.subdomain==k]),subdomain=k) #note: not clear yet how shape.subDomainIndex and body.subdomain should interact, currently equal values
 				domainBody.isSubdomain=True
-				subD.subdomains.append(O.bodies.append(domainBody))
-
-			#tell the collider how to handle this new thing
-			collider.boundDispatcher.functors=collider.boundDispatcher.functors+[Bo1_Subdomain_Aabb()]
-			collider.targetInterv=0
+				subdomains.append(O.bodies.append(domainBody))
+				
+			subD.subdomains = subdomains
 			
-			#BEGIN Garbage (should go to some init(), usually done in collider.__call__() but in the mpi case we want to collider.boundDispatcher.__call__() before collider.__call__()
-			collider.boundDispatcher.sweepDist=collider.verletDist;
-			collider.boundDispatcher.minSweepDistFactor=collider.minSweepDistFactor;
-			collider.boundDispatcher.targetInterv=collider.targetInterv;
-			collider.boundDispatcher.updatingDispFactor=collider.updatingDispFactor;
-			#END Garbage
+			masterBodies = [b.id for b in O.bodies if b.subdomain==0] 
+			subD.setIDstoSubdomain(masterBodies)
+			
+			#tell the collider how to handle this new thing
+			
+			if not LOAD_SIM:
+				collider.boundDispatcher.functors=collider.boundDispatcher.functors+[Bo1_Subdomain_Aabb()]
+				if FLUID_COUPLING: 
+					collider.boundDispatcher.functors = collider.boundDispatcher.functors+[Bo1_FluidDomainBbox_Aabb()]
+				collider.targetInterv=0
+				#BEGIN Garbage (should go to some init(), usually done in collider.__call__() but in the mpi case we want to collider.boundDispatcher.__call__() before collider.__call__()
+				collider.boundDispatcher.sweepDist=collider.verletDist;
+				collider.boundDispatcher.minSweepDistFactor=collider.minSweepDistFactor;
+				collider.boundDispatcher.targetInterv=collider.targetInterv;
+				collider.boundDispatcher.updatingDispFactor=collider.updatingDispFactor;
+				#END Garbage
 		
 			#distribute work
 		
@@ -638,6 +664,7 @@ def splitScene():
 			#wprint("sending bodies to ",worker)
 			#timing_comm.send("splitScene_distribute_work",sceneAsString, dest=worker, tag=_SCENE_) #sent with scene.subdomain=1, better make subdomain index a passed value so we could pass the sae string to every worker (less serialization+deserialization)
 			O.interactions.clear() # clear the interactions in the master proc.
+
 		if rank > 0:# worker procs.
 		  
 			sceneAsString = None
@@ -654,30 +681,43 @@ def splitScene():
 			for b in O.bodies:
 				if b.isSubdomain:
 					subdomains.append(b.id)
-					if b.subdomain==rank: domainBody=b
+					if b.subdomain==rank: 
+						domainBody=b
+						O.thisSubdomainId = b.id
 			if domainBody==None: wprint("SUBDOMAIN NOT FOUND FOR RANK=",rank)
 			O.subD = domainBody.shape
 			O.subD.subdomains = subdomains
 		
-		if mit_mode: O.subD.comm=comm #make sure the c++ uses the merged intracommunicator
+		if mit_mode or commSplit : O.subD.comm=comm #make sure the c++ uses the merged intracommunicator
 		
-		O.subD.init()
+		O.subD.init() 
+		
+		wprint("LEN OF BODIES BEFORE FLUID COUPLING = ", len(O.bodies))
+		
+		if FLUID_COUPLING:
+			fluidCoupling = utils.typedEngine('FoamCoupling') 
+			fluidCoupling.comm = comm 
+			fluidCoupling.getFluidDomainBbox() #triggers the communication between yade procs and Yales2/openfoam procs, get's fluid domain bounding boxes from all yales2 procs, creates bodies of shape FluidDomainBbox
+			fluidCoupling.setIdList(fluidBodies)
 		
 		updateMirrorIntersections()
 		
-		idx = O.engines.index(utils.typedEngine("NewtonIntegrator"))
-		O.engines=O.engines[:idx+1]+[PyRunner(iterPeriod=1,initRun=True,command="sys.modules['yade.mpy'].sendRecvStates()",label="sendRecvStatesRunner")]+O.engines[idx+1:]
-		
-		# append force communicator before Newton
-		O.engines=O.engines[:idx]+[PyRunner(iterPeriod=1,initRun=True,command="sys.modules['yade.mpy'].isendRecvForces()",label="isendRecvForcesRunner")]+O.engines[idx:]
-		
-		# append engine waiting until forces are effectively sent to master
-		O.engines=O.engines+[PyRunner(iterPeriod=1,initRun=True,command="pass",label="waitForcesRunner")]
-		O.engines=O.engines+[PyRunner(iterPeriod=1,initRun=True,command="if sys.modules['yade.mpy'].checkNeedCollide(): O.pause()",label="collisionChecker")]
+		if not LOAD_SIM:
+			idx = O.engines.index(utils.typedEngine("NewtonIntegrator"))
+			O.engines=O.engines[:idx+1]+[PyRunner(iterPeriod=1,initRun=True,command="sys.modules['yade.mpy'].sendRecvStates()",label="sendRecvStatesRunner")]+O.engines[idx+1:]
+			
+			# append force communicator before Newton
+			O.engines=O.engines[:idx]+[PyRunner(iterPeriod=1,initRun=True,command="sys.modules['yade.mpy'].isendRecvForces()",label="isendRecvForcesRunner")]+O.engines[idx:]
+			
+			# append engine waiting until forces are effectively sent to master
+			O.engines=O.engines+[PyRunner(iterPeriod=1,initRun=True,command="pass",label="waitForcesRunner")]
+			O.engines=O.engines+[PyRunner(iterPeriod=1,initRun=True,command="if sys.modules['yade.mpy'].checkNeedCollide(): O.pause()",label="collisionChecker")]
 		
 		O.splitted=True
 		O.splittedOnce = True 
+		LOAD_SIM = False
 		
+
 	else: 
 		if (DOMAIN_DECOMPOSITION and RESET_SUBDOMAINS_WHEN_COLLIDE):
 			if rank == 0:
@@ -815,10 +855,15 @@ def eraseRemote():
 ##### RUN MPI #########
 def mpirun(nSteps,np=numThreads):
 	stack=inspect.stack()
-	global userScriptInCheckList
+	global userScriptInCheckList, LOAD_SIM
 	if len(stack[3][1])>12 and stack[3][1][-12:]=="checkList.py":
 		userScriptInCheckList=stack[1][1]
 	caller_name = stack[2][3]
+	
+	if LOAD_SIM: 
+		O.splitted = False
+		O.splittedOnce = False
+	
 	if (np>numThreads):  
 		if not mit_mode: autoInitialize(np)
 		else: mprint("number of cores can't be increased after first call to mpirun")
@@ -851,3 +896,12 @@ def mpirun(nSteps,np=numThreads):
 		timing.stats() #specific numbers for -n4 and gabion.py
 
 
+def sendTerminateMessage(): 
+	'''Used for coupled mpi simulations to notify non yade-mpi processes of termination, (they call mpi.finalize after this broadcast) , e.g: yade-openfoam, yade-yales2 etc'''  
+	data = numpy.arange(3, dtype = 'i') 
+	worldRank = worldComm.Get_rank()
+	worldComm.Bcast([data,MPI.INT], root=0)
+
+
+def killMPI(): 
+	MPI.Finalize()

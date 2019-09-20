@@ -19,9 +19,14 @@
 #include <core/ForceContainer.hpp>
 #include <core/InteractionContainer.hpp>
 #include <core/EnergyTracker.hpp>
+#include <core/Shape.hpp>
 
 #ifdef YADE_OPENMP
 	#include<omp.h>
+#endif
+
+#ifdef YADE_MPI 
+	#include<mpi.h>
 #endif
 
 class Bound;
@@ -68,7 +73,12 @@ class Scene: public Serializable{
 		#ifdef YADE_OPENGL
 			shared_ptr<OpenGLRenderer> renderer;
 		#endif
-
+			
+		#ifdef YADE_MPI
+			MPI_Comm* mpiComm; 
+			MPI_Comm getComm(){if (mpiComm) {return *mpiComm; } else  {return MPI_COMM_WORLD; }} 
+		#endif 
+		
 		void postLoad(Scene&);
 
 		boost::posix_time::ptime prevTime; //Time value on the previous step
@@ -89,6 +99,9 @@ class Scene: public Serializable{
 		((Body::id_t,selectedBody,-1,,"Id of body that is selected by the user"))
 #ifdef YADE_MPI
 		((int,subdomain,0,,"the subdomain this scene is assigned in MPI/domain decomposition."))
+		((Body::id_t,thisSubdomainId,-1,,"Id (in bodycontainer) of the subdomain handling the current process" ))
+		((shared_ptr<Shape>,subD,new Shape,,"subdomain (shape) attached to this proc.")) // Subdomain is not directly used, as it leads to circular dependecy issues. 
+		
 #endif
 		((vector<string>,tags,,,"Arbitrary key=value associations (tags like mp3 tags: author, date, version, description etc.)"))
 		((vector<shared_ptr<Engine> >,engines,,Attr::hidden,"Engines sequence in the simulation."))
