@@ -101,18 +101,18 @@ public:
 	#ifdef SUITESPARSE_VERSION_4
 	// cholmod direct solver (useSolver=4)
 
-	cholmod_triplet* cholT;
+	//cholmod_triplet* cholT;
 	cholmod_factor* L; 
 	cholmod_factor* M; 
 	cholmod_factor* N;
 	cholmod_sparse* Achol;
 	cholmod_common com;
 	bool factorExists;
-	void add_T_entry(cholmod_triplet* T, long r, long c, double x)
+	void add_T_entry(cholmod_triplet* T, int r, int c, double x)
 	{
 		size_t k = T->nnz;
-		((long*)T->i)[k] = r;
-		((long*)T->j)[k] = c;
+		((int*)T->i)[k] = r;
+		((int*)T->j)[k] = c;
 		((double*)T->x)[k] = x;
 		T->nnz++;
 	}
