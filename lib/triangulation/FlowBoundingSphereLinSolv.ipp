@@ -68,10 +68,9 @@ FlowBoundingSphereLinSolv<_Tesselation,FlowType>::~FlowBoundingSphereLinSolv()
 	#ifdef SUITESPARSE_VERSION_4
 	if (useSolver == 4){
 		if (getCHOLMODPerfTimings) gettimeofday (&start, NULL);
-		cholmod_l_free_sparse(&Achol, &com);
-		cholmod_l_free_factor(&L, &com);
-		cholmod_l_free_triplet(&cholT, &com);
-		cholmod_l_finish(&com);
+		cholmod_free_sparse(&Achol, &com);
+		cholmod_free_factor(&L, &com);
+		cholmod_finish(&com);
 		if (getCHOLMODPerfTimings){
 			gettimeofday (&end, NULL);
 			cout << "CHOLMOD Time to finalize multithreaded com " << ((end.tv_sec *1000000   + end.tv_usec ) - (start.tv_sec * 1000000 + start.tv_usec )) << endl;
@@ -171,16 +170,15 @@ int FlowBoundingSphereLinSolv<_Tesselation,FlowType>::setLinearSystem(Real dt)
 	#ifdef SUITESPARSE_VERSION_4
 	if (!multithread && factorExists && useSolver==4){
 		if (getCHOLMODPerfTimings) gettimeofday (&start, NULL);	
-		cholmod_l_free_sparse(&Achol, &com);
-		cholmod_l_free_triplet(&cholT, &com);
+		cholmod_free_sparse(&Achol, &com);
 		if (!reuseOrdering) {
-			cholmod_l_free_factor(&L, &com);
-			cholmod_l_finish(&com);
+			cholmod_free_factor(&L, &com);
+			//cholmod_finish(&com);
 			if (getCHOLMODPerfTimings){
 				gettimeofday (&end, NULL);
 				cout << "CHOLMOD Time to finalize singlethreaded com " << ((end.tv_sec *1000000   + end.tv_usec ) - (start.tv_sec * 1000000 + start.tv_usec )) << endl;
 			}
-			cholmod_l_start(&com);
+			//cholmod_start(&com);
 		}
 		com.nmethods= 1; // nOrderingMethods; //1;
 		com.method[0].ordering = CHOLMOD_METIS; // orderingMethod; //CHOLMOD_METIS;
@@ -329,20 +327,22 @@ int FlowBoundingSphereLinSolv<_Tesselation,FlowType>::setLinearSystem(Real dt)
 		} else if (useSolver==3){
 			tripletList.clear(); tripletList.resize(T_nnz);
 			for(int k=0;k<T_nnz;k++) tripletList[k]=ETriplet(is[k]-1,js[k]-1,vs[k]);
+			A.data().squeeze();
  			A.resize(ncols,ncols);
 			A.setFromTriplets(tripletList.begin(), tripletList.end());
 		#endif
 		#ifdef SUITESPARSE_VERSION_4
 		}else if (useSolver==4){
 			if (getCHOLMODPerfTimings) gettimeofday (&start, NULL);
-			cholT = cholmod_l_allocate_triplet(ncols,ncols, T_nnz, 1, CHOLMOD_REAL, &com);		
+			cholmod_triplet* cholT = cholmod_allocate_triplet(ncols,ncols, T_nnz, 1, CHOLMOD_REAL, &com);		
 			// set all the values for the cholmod triplet matrix
 			for(int k=0;k<T_nnz;k++){
 				add_T_entry(cholT,is[k]-1, js[k]-1, vs[k]);
 			}
-			Achol = cholmod_l_triplet_to_sparse(cholT, cholT->nnz, &com);
+			Achol = cholmod_triplet_to_sparse(cholT, cholT->nnz, &com);
+			cholmod_free_triplet(&cholT, &com);
 			if (getCHOLMODPerfTimings){
-				cholmod_l_print_sparse(Achol, "Achol", &com);
+				cholmod_print_sparse(Achol, "Achol", &com);
 				gettimeofday (&end, NULL);
 				cout << "CHOLMOD Time to allocate matrix " << ((end.tv_sec *1000000   + end.tv_usec ) - (start.tv_sec * 1000000 + start.tv_usec )) << endl;
 			}
@@ -650,16 +650,16 @@ int FlowBoundingSphereLinSolv<_Tesselation,FlowType>::cholmodSolve(Real dt)
 #ifdef SUITESPARSE_VERSION_4
 	if (!isLinearSystemSet || (isLinearSystemSet && reApplyBoundaryConditions()) || !updatedRHS) ncols = setLinearSystem(dt);
 	copyCellsToLin(dt);
-	cholmod_dense* B = cholmod_l_zeros(ncols, 1, Achol->xtype, &com);
+	cholmod_dense* B = cholmod_zeros(ncols, 1, Achol->xtype, &com);
 	double* B_x =(double *) B->x;
 	for (int k=0; k<ncols; k++) B_x[k]=T_bv[k];
 	if (!factorizedEigenSolver) {
 		openblas_set_num_threads(numFactorizeThreads);
 		if (getCHOLMODPerfTimings) gettimeofday (&start, NULL);	
 		if (!reuseOrdering) {
-			L = cholmod_l_analyze(Achol, &com);
+			L = cholmod_analyze(Achol, &com);
 		} else { 
-			N = cholmod_l_copy_factor(L, &com);
+			N = cholmod_copy_factor(L, &com);
 		}
 		if (getCHOLMODPerfTimings){		
 			gettimeofday(&end,NULL);
@@ -667,9 +667,9 @@ int FlowBoundingSphereLinSolv<_Tesselation,FlowType>::cholmodSolve(Real dt)
 		}
 		if (getCHOLMODPerfTimings) gettimeofday (&start, NULL);
 		if (!reuseOrdering) {
-			cholmod_l_factorize(Achol, L, &com);
+			cholmod_factorize(Achol, L, &com);
 		} else {
-			cholmod_l_factorize(Achol, N, &com);
+			cholmod_factorize(Achol, N, &com);
 		}
 
 		if (getCHOLMODPerfTimings){		
@@ -682,15 +682,15 @@ int FlowBoundingSphereLinSolv<_Tesselation,FlowType>::cholmodSolve(Real dt)
 	
 	if (!factorizeOnly){
 		openblas_set_num_threads(numSolveThreads);
-		cholmod_dense* ex = cholmod_l_solve(CHOLMOD_A, L, B, &com);
+		cholmod_dense* ex = cholmod_solve(CHOLMOD_A, L, B, &com);
 		double* e_x =(double *) ex->x;
 		for (int k=0; k<ncols; k++) {
 			T_x[k] = e_x[k];
 		}
 		copyLinToCells();
-		cholmod_l_free_dense(&ex, &com);
+		cholmod_free_dense(&ex, &com);
 	}
-	cholmod_l_free_dense(&B, &com);
+	cholmod_free_dense(&B, &com);
 #else
 	cerr<<"Flow engine not compiled with CHOLMOD, nothing computed if useSolver=4"<<endl;
 #endif
