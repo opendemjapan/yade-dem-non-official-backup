@@ -101,7 +101,7 @@ public:
 	#ifdef SUITESPARSE_VERSION_4
 	// cholmod direct solver (useSolver=4)
 
-	cholmod_triplet* cholT;
+	//cholmod_triplet* cholT;
 	cholmod_factor* L; 
 	cholmod_factor* M; 
 	cholmod_factor* N;
