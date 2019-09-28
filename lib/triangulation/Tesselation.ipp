@@ -40,12 +40,12 @@ _Tesselation<TT>::_Tesselation ( RTriangulation &T ) : Tri ( &T ), Tes ( &T ), c
 template<class TT>
 _Tesselation<TT>::~_Tesselation ( void )
 {
-	if ( Tri ) Tri->~RTriangulation();
+	if ( Tri ) delete Tri;
 }
 template<class TT>
 void _Tesselation<TT>::Clear ( void )
 {
-	Tri->clear();
+	if (Tri) Tri->clear();
 	vertexHandles.clear();
 	maxId=0;
 }
@@ -148,7 +148,7 @@ Point _Tesselation<TT>::circumCenter (const CellHandle& cell, const short facet,
 // 	p1 = setCircumCenter(cell1);//starting point of the polygon
 	Point vv=setCircumCenter(cell);
 	double h1 = ( S0.point()-vv ) *normal; //orthogonal distance from Voronoi vertex to the plane in which the spheres lie, call the intersection V
-	Point p2 = vv+ h1*normal; 
+	Point p2 = vv+ h1*normal;
 	double sqR = ( p2-S0.point() ).squared_length(); //squared distance between V and the center of sphere 0
 	double temp = wExt + S0.weight() -sqR;
 	Point OAlpha = p2+sqrt(temp)*normal;//center of the alpha sphere
@@ -208,19 +208,19 @@ std::vector<int> _Tesselation<TT>::getAlphaVertices(double alpha)
 	std::vector<int> res;
 	for (auto v=alphaVertices.begin(); v!=alphaVertices.end(); v++) res.push_back((*v)->info().id());
 	return res;
-}	
-	
+}
+
 template<class TT>
 void _Tesselation<TT>::testAlphaShape(double alpha)
 {
 // 	if (not computed) compute();
-	
+
 	RTriangulation temp(*Tri);
 	AlphaShape as (temp);
 	if (!alpha) alpha=as.find_alpha_solid();
-	as.set_alpha(alpha);	
+	as.set_alpha(alpha);
 	cerr << "Alpha shape computed. alpha_solid=" <<alpha <<endl;
-	
+
 	std::list<CellHandle> cells,cells2,cells3,cells4;
 	std::list<Facet> facets,facets2,facets3;
 	std::list<VertexHandle> alphaVertices;
@@ -237,10 +237,10 @@ void _Tesselation<TT>::testAlphaShape(double alpha)
 	as.get_alpha_shape_edges(std::back_inserter(edges1), AlphaShape::REGULAR);
 	as.get_alpha_shape_edges(std::back_inserter(edges2), AlphaShape::SINGULAR);
 	as.get_alpha_shape_edges(std::back_inserter(edges3), AlphaShape::EXTERIOR);
-	
+
 	int finitEdges=0;
 	for ( FiniteEdgesIterator ed_it=Tri->finite_edges_begin(); ed_it!=Tri->finite_edges_end();ed_it++ ) ++finitEdges;
-	
+
 	std::cerr<< "num regular cells "<< cells.size() <<" vs. "<<cells2.size() <<" vs. "<<cells3.size()<<" vs. "<<cells4.size()<<std::endl;
 	std::cerr<< "num regular facets "<< facets.size() << std::endl;
 	std::cerr<< "num edges "<< edges0.size() <<" "<< edges1.size() <<" "<< edges2.size() <<" "<< edges3.size() <<"(finite ones:"<<finitEdges<<")" << std::endl;
@@ -254,7 +254,7 @@ void _Tesselation<TT>::testAlphaShape(double alpha)
 // 		(*c)->info().setPoint(circumCenter(*c));
 // 		std::cerr<< "alpha cell:"<<(Point) (*c)->info()<<std::endl;
 // 	}
-	
+
 	for (auto f=facets.begin(); f!=facets.end();f++){
 		const int& idx = f->second;//index of the facet within cell defined by f->first
 // 		std::cerr << f->first->vertex(facetVertices[idx][0])->info().id()
@@ -292,11 +292,11 @@ void _Tesselation<TT>::testAlphaShape(double alpha)
 		double area = sqrt(surface.squared_length());
 		CVector normal = surface/area; //unit normal
 // 		std::cerr <<"dotP="<<dotP<<std::endl<<"surface: "<<surface<<std::endl;
-		
+
 		double h1 = (f->first->vertex(facetVertices[idx][0])->point().point()-vv)*surface/area; //orthogonal distance from Voronoi vertex to the plane in which the spheres lie, call the intersection V
 		Point V = vv + h1*normal;
 		double distLiu = sqrt((V-Point(0,0,0)).squared_length());
-		double sqR = (V-f->first->vertex(facetVertices[idx][0])->point().point()).squared_length(); //squared distance between V and the center of sphere 0 
+		double sqR = (V-f->first->vertex(facetVertices[idx][0])->point().point()).squared_length(); //squared distance between V and the center of sphere 0
 		double temp = alpha + f->first->vertex(facetVertices[idx][0])->point().weight() -sqR;
 		if (temp<0) {temp=0; std::cerr<<"NEGATIVE TEMP!"<<std::endl;}
 		if (temp>maxWeight) temp=maxWeight; //if alpha vertex is too far, crop
@@ -315,7 +315,7 @@ void _Tesselation<TT>::setAlphaFaces(std::vector<AlphaFace>& faces, double alpha
 		as.set_alpha(as.find_alpha_solid());
 		/*cerr << "Alpha shape computed. alpha_solid=" <<as.find_alpha_solid() <<endl;*/}
 	else as.set_alpha(alpha);
-	
+
 	std::list<Facet> facets;
 	std::list<CVector> normals;
 	as.get_alpha_shape_facets(std::back_inserter(facets), AlphaShape::REGULAR);// get the list of "contour" facets
@@ -331,7 +331,7 @@ void _Tesselation<TT>::setAlphaFaces(std::vector<AlphaFace>& faces, double alpha
 		//check if the normal vector is inward or outward
 		double dotP = normal*(f->first->vertex(facetVertices[f->second][0])->point().point()-pp);
 		if (dotP<0) normal=-normal;
-		// set the face in the global list 
+		// set the face in the global list
 		for (int ii=0; ii<3;ii++) faces[k].ids[ii]= f->first->vertex(facetVertices[idx][ii])->info().id();
 		faces[k++].normal = normal;
 	}
@@ -348,12 +348,12 @@ std::vector<Vector3r> _Tesselation<TT>::getExtendedAlphaGraph (double alpha, dou
 	else {
 		as.set_alpha ( alpha );
 		if (alpha<minAlpha) cerr<<"TesselationWrapper: Using alpha<minAlpha will not work. Consider using default alpha (=0)"<<endl;
-	}	
+	}
 	if (fixedAlpha) {//insert one sphere per regular facet, with a fixed size shrinkedAlpha
 		std::list<Facet> facets;
 		as.get_alpha_shape_facets(std::back_inserter(facets), AlphaShape::REGULAR);
 		for ( auto fp=facets.begin(); fp!=facets.end(); fp++ ) {
-			Facet f = *fp;    
+			Facet f = *fp;
 			if (as.classify(f.first)!=AlphaShape::INTERIOR) f=as.mirror_facet(f);
 			Sphere sph; bool b; CVector n;
 			//FIXME: suboptimal, we are calculating/returning a point for no good
@@ -361,16 +361,16 @@ std::vector<Vector3r> _Tesselation<TT>::getExtendedAlphaGraph (double alpha, dou
 			VertexHandle Vh = Tri->insert(Sphere(sph.point(), shrinkedAlpha));
 			if ( Vh!=NULL ) Vh->info().isFictious = true;
 			else cerr << " : __Vh==NULL__ :(" << endl;}
-			
 
-	} else {//insert one sphere per exterior/infinite cell, the radius is derived from the alpha value of the corresponding cell or 4*alpha for infinite cells  
+
+	} else {//insert one sphere per exterior/infinite cell, the radius is derived from the alpha value of the corresponding cell or 4*alpha for infinite cells
 
 		double alphaRad=sqrt(alpha);
 		double deltaAlpha=alphaRad-sqrt(shrinkedAlpha);
 		std::list<Facet> facets;// the infinite ones
 		as.get_alpha_shape_facets(std::back_inserter(facets), AlphaShape::REGULAR);
 		for ( auto fp=facets.begin(); fp!=facets.end(); fp++ ) {
-			Facet f = *fp;    
+			Facet f = *fp;
 			if (as.classify(f.first)!=AlphaShape::INTERIOR) f=as.mirror_facet(f);
 			const CellHandle& outerCell = f.first->neighbor(f.second);
 			if (as.is_infinite(outerCell)) {
@@ -380,7 +380,7 @@ std::vector<Vector3r> _Tesselation<TT>::getExtendedAlphaGraph (double alpha, dou
 				if ( Vh!=NULL ) Vh->info().isFictious = true;
 				else cerr << " : __Vh==NULL__ :(" << endl;
 			} else {
-				
+
 				if (!outerCell->info().isFictious) {
 					outerCell->info().isFictious=true;
 					Point p = setCircumCenter(outerCell);
@@ -391,17 +391,17 @@ std::vector<Vector3r> _Tesselation<TT>::getExtendedAlphaGraph (double alpha, dou
 				}
 			}
 		}
-			
-			
+
+
 		}
 
-		
-	
+
+
 				for (auto e = Tri->finite_facets_begin(); e != Tri->finite_facets_end(); e++){
 				short countFictious=e->first->vertex(facetVertices[e->second][0])->info().isFictious
 				+ e->first->vertex(facetVertices[e->second][1])->info().isFictious
 				+ e->first->vertex(facetVertices[e->second][2])->info().isFictious;
-				if (countFictious==1){ vSegments.push_back(makeVector3r(setCircumCenter(e->first))); 
+				if (countFictious==1){ vSegments.push_back(makeVector3r(setCircumCenter(e->first)));
 					vSegments.push_back(makeVector3r(setCircumCenter(e->first->neighbor(e->second)))); }
 			}
 			return vSegments;
@@ -414,7 +414,7 @@ void _Tesselation<TT>::setExtendedAlphaCaps ( std::vector<AlphaCap>& faces, doub
 	std::vector<CVector> areas;
 	//initialize area vectors in a list accessed via ids (hence the size), later refactored into a shorter list in "faces"
 	areas.resize ( maxId+1,CVector ( 0,0,0 ) );// from 0 to maxId
-	
+
 	RTriangulation temp ( *Tri );
 	AlphaShape as ( temp );
 	double minAlpha=as.find_alpha_solid();
@@ -425,20 +425,20 @@ void _Tesselation<TT>::setExtendedAlphaCaps ( std::vector<AlphaCap>& faces, doub
 	}
 	std::list<Facet> facets;
 	as.get_alpha_shape_facets(std::back_inserter(facets), AlphaShape::REGULAR);
-	if (fixedAlpha) {//insert one sphere per regular facet, with a fixed size shrinkedAlpha	
+	if (fixedAlpha) {//insert one sphere per regular facet, with a fixed size shrinkedAlpha
 		for ( auto fp=facets.begin(); fp!=facets.end(); fp++ ) {
-			Facet f = *fp;    
+			Facet f = *fp;
 			if (as.classify(f.first)!=AlphaShape::INTERIOR) f=as.mirror_facet(f);
 			Sphere sph; bool b; CVector n;
 			circumCenter(f.first,f.second,alpha,b,sph,n);
 			VertexHandle Vh = Tri->insert(Sphere(sph.point(), shrinkedAlpha));
 			if ( Vh!=NULL ) Vh->info().isFictious = true;
 			else cerr << " : __Vh==NULL__ :(" << endl;}
-	} else {//insert one sphere per exterior/infinite cell, the radius is derived from the alpha value of the corresponding cell or 4*alpha for infinite cells		
+	} else {//insert one sphere per exterior/infinite cell, the radius is derived from the alpha value of the corresponding cell or 4*alpha for infinite cells
 		double alphaRad=sqrt(alpha);
 		double deltaAlpha=alphaRad-sqrt(shrinkedAlpha);
 		for ( auto fp=facets.begin(); fp!=facets.end(); fp++ ) {
-			Facet f = *fp;    
+			Facet f = *fp;
 			if (as.classify(f.first)!=AlphaShape::INTERIOR) f=as.mirror_facet(f);
 			const CellHandle& outerCell = f.first->neighbor(f.second);
 			if (as.is_infinite(outerCell)) {
@@ -474,7 +474,7 @@ void _Tesselation<TT>::setExtendedAlphaCaps ( std::vector<AlphaCap>& faces, doub
 			areas[id2]=areas[id2]-(makeClockWise*0.5)*cross_product(u,setCircumCenter(e->first)-p2);
 		}
 	}
-	
+
 	faces.clear(); faces.reserve(1.5*6*pow(as.number_of_vertices(),0.6666));
 	for (short id=0; id<=maxId; id++) {
 		if (areas[id]!=CVector(0,0,0)) {
@@ -490,15 +490,15 @@ template<class TT>
 CVector _Tesselation<TT>::alphaVoronoiFaceArea (const Edge& ed_it, const AlphaShape& as, const RTriangulation& /*Tro*/)
 {
 	//Overall, we calculate the area vector of the polygonal Voronoi face between two spheres, this is done by integrating x×dx
- 
+
         double alpha = as.get_alpha();
-	CellCirculator cell0,cell1,cell2; 
+	CellCirculator cell0,cell1,cell2;
 	cell0 = as.incident_cells ( ed_it );
 	cell2 = cell0;
 	while ( as.classify(cell2)!=AlphaShape::INTERIOR ) {++cell2; if (cell2==cell0) cerr<<"infinite loop on an edge, probably singular"<<endl;}
 	cell1=cell2;
 
-	//pA,pB are the spheres of the edge, (p1,p2) are iterating over the vertices of the vornonoi face, p12 can be an intermediate point for EXTERIOR-EXTERIOR parts of the contour 
+	//pA,pB are the spheres of the edge, (p1,p2) are iterating over the vertices of the vornonoi face, p12 can be an intermediate point for EXTERIOR-EXTERIOR parts of the contour
 	Point pA,pB,p1,p2,p12,vv0,vv;
         p1 = setCircumCenter(cell1);//starting point of the polygon
 	CVector branch, normal;
@@ -507,7 +507,7 @@ CVector _Tesselation<TT>::alphaVoronoiFaceArea (const Edge& ed_it, const AlphaSh
 	pB = ( ed_it.first )->vertex ( ed_it.third )->point().point();//another sphere
 	CVector AB = pB-pA;
 	bool interior1 = true;//keep track of last cell's status
-	bool interior2; 
+	bool interior2;
 	do {
 		++cell2;
 		interior2 = (as.classify(cell2)==AlphaShape::INTERIOR);
@@ -542,9 +542,9 @@ CVector _Tesselation<TT>::alphaVoronoiFaceArea (const Edge& ed_it, const AlphaSh
                         if (temp>maxWeight) temp=maxWeight; //if alpha vertex is too far, crop
                         double h2 = sqrt(temp);// this is now the distance from Voronoi vertex to "alpha" vertex (after cropping if needed)
 		        p2 = p2+h2*normal;
-		
+
 		        bool coplanar=false;
-		
+
 		        if (!(interior1 or interior2))  {
 			        //VERSION 1,intersection of orthogonal planes from two branches
 			        CVector tangent = cross_product(AB,p1-vv0);
@@ -556,11 +556,11 @@ CVector _Tesselation<TT>::alphaVoronoiFaceArea (const Edge& ed_it, const AlphaSh
 					//make sure the construction is not singular (no intermediate vertex)
 					if ((p1mp2*(p1-vv0)>0) and (p1mp2*normal<0)) {
 					p12=p1-(p1mp2)*normal/dotP2*tangent;
-					
+
 // 					if (((p12-p1)*p1mp2)*(p12-p2)*p1mp2)<0) {//make sure the construction is not singular (no intermediate vertex)
 			        cerr<<"p12="<<p12<<" with p1="<< p1<<", p2="<<p2 <<" tangent="<<tangent<<" "<<AB <<" "<<p1-pA <<endl;
 			        //VERSION 2... a different p12 (possibly parallelogram?)
-			
+
 			        //Whatever the method:
 			        branchArea = branchArea+cross_product(p12-p1, p1-CGAL::ORIGIN);
 				cerr<<"branchArea(2) "<<p12-p1<<" cross "<<p1<<endl;
@@ -569,10 +569,10 @@ CVector _Tesselation<TT>::alphaVoronoiFaceArea (const Edge& ed_it, const AlphaSh
                         }
                         cerr<<"branchArea(3) "<<p2-p1<<" cross "<<p1<<endl;
 		        branchArea = branchArea+cross_product(p2-p1, p1-CGAL::ORIGIN);
-			
+
 		}
 		cell1=cell2; p1=p2; interior1=interior2;
-		
+
 	} while (cell2!=cell0);
 	return 0.5*branchArea;//0.5 because the above integral is twice the area
 }
@@ -594,13 +594,13 @@ CVector _Tesselation<TT>::alphaVoronoiPartialCapArea ( const Edge& ed_it, const 
 	}
 	cell0=cell1++;//keep the starting sequence as 0->1, cell1 is now equal to cell2
 	cell3=cell2; cell3++;//we have now cell0 < cell1=cell2 < cell3
-	
+
 	while ( as.classify ( cell3 ) !=AlphaShape::INTERIOR){//we want an exterior->interior end-point, could be that cell3=cell0 and that's ok
 		++cell2; ++cell3;
 		if ( cell2==cell0 ) cerr<<"infinite loop on an edge, probably singular(2)"<<endl;
 	}
 	//now cell0 < cell1 < ... < cell2 < cell3
-	
+
 	const Sphere& sA = ( ed_it.first )->vertex ( ed_it.second )->point();//one sphere
         const Sphere& sB = ( ed_it.first )->vertex ( ed_it.third )->point();//another sphere
         const Point& pA = sA.point();//one sphere
@@ -610,12 +610,12 @@ CVector _Tesselation<TT>::alphaVoronoiPartialCapArea ( const Edge& ed_it, const 
 	Point p1,p2,p12,vv0,vv3;
 	vv0=setCircumCenter(cell0);//start point
 	vv3=setCircumCenter(cell3);//end point
-	
-	
+
+
 	//   p1 = setCircumCenter ( cell1 ); //starting point of the polygon
 	CVector branch, normal1, normal2;
 	CVector branchArea(0,0,0);
-	
+
 	CVector AB = pB-pA;
 	Sphere SAlpha1, SAlpha2;
 
@@ -623,7 +623,7 @@ CVector _Tesselation<TT>::alphaVoronoiPartialCapArea ( const Edge& ed_it, const 
         Sphere sC1,sC2;//the 3rd spheres of each facet, not part of the edge
 	bool first=true;
 	int idx1,idx2;
-        
+
 	do { //this do-while will run twice and it should return the second time, we work with the "exit" and "enter" regions of a polyline wrt. the alpha contour
 			CellCirculator baseCell= first ? cell0 : cell3;//it plays the role of the internal cell
 			CellCirculator outerCell= first ? cell1 : cell2;//it plays the role of the external cell
@@ -634,29 +634,29 @@ CVector _Tesselation<TT>::alphaVoronoiPartialCapArea ( const Edge& ed_it, const 
 			while ( baseCell->neighbor ( idx ) !=outerCell ) {
 				idx++;
 				if ( idx>3 ) cerr<<"HUUUUUUUH";}
-			short thirdSphere=0; 
+			short thirdSphere=0;
 			while	( baseCell->vertex(facetVertices[idx][thirdSphere]) == (ed_it.first)->vertex(ed_it.second) or baseCell->vertex(facetVertices[idx][thirdSphere]) == (ed_it.first)->vertex(ed_it.third)) {thirdSphere++; if ( thirdSphere>3 ) cerr<<"HUAAAUUH";}
 			Sphere& sC=first ? sC1:sC2;
 			sC = baseCell->vertex(facetVertices[idx][thirdSphere])->point();//forming the regular facet with sA and sB
 
 			// ... then its surface vector
 			//FIXME: for many cases this cross product is not needed if we set/use voronoi centers of alpha cells
-			
+
 
                         Sphere& SAlpha = first ? SAlpha1:SAlpha2;
                         Point& p = first ? p1 : p2;
                         bool& violate= first ? violate1 : violate2;
                         Sphere& SAlphaSmall = first? SAlphaSmall1:SAlphaSmall2;
                         CVector& normal = first? normal1:normal2;
-                        
+
                         p = circumCenter(baseCell,idx,alpha,violate,SAlpha,normal);
-                        
+
                         SAlphaSmall = Sphere(SAlpha.point(),pow(sqrt(SAlpha.weight())-0.5,2));
 			p = circumCenter(baseCell,idx,SAlphaSmall,violate);
 			first=!first;
 	} while ( !first );
 	first=true;
-                        
+
 	do {
 	  CellCirculator baseCell= first ? cell0 : cell3;//it plays the role of the internal cell
 			CellCirculator outerCell= first ? cell1 : cell2;//it plays the role of the external cell
@@ -675,52 +675,52 @@ CVector _Tesselation<TT>::alphaVoronoiPartialCapArea ( const Edge& ed_it, const 
 			 bool infCenter=false;
 			 Point pppInv = circumCenter(SAlphaSmall,sA,sB,SAlphaSmallInv);
 // 			if (!violate) {
-					 
+
 					  if ((p-pppInv)*(sA.point()-sC.point())<0) {
 					    infCenter=true;
                                             /////////////////
- 
-					    p=pppInv;  
+
+					    p=pppInv;
 					  }
 // 			}
                         if (violate)
                         {
                          	Point ppp = circumCenter(baseCell->vertex(idx)->point(),sA,sB,SAlphaSmall);
                                 if ((ppp-pppInv)*(sA.point()-sC.point())<0) infCenter=true;
-                                            
-                                
+
+
                                 p = ppp;
 				if ((p-ppp)*(sA.point()-sC.point())<0) {
-					
+
                                         Point ppp2 = circumCenter(baseCell->vertex(idx)->point(),sB,sC,SAlphaSmall);
                                         Point ppp3 = circumCenter(baseCell->vertex(idx)->point(),sA,sC,SAlphaSmall);
 					if (infCenter) {
 					  Point ppp2B = circumCenter(baseCell->vertex(idx)->point(),sB,SAlphaSmallInv,SAlphaSmall);
 					  Point ppp3B = circumCenter(baseCell->vertex(idx)->point(),sA,SAlphaSmallInv,SAlphaSmall);
-					  Vector3r u = makeVector3r(ppp2)-makeVector3r(ppp2B); Vector3r v = makeVector3r(ppp3)-makeVector3r(ppp3B); 
+					  Vector3r u = makeVector3r(ppp2)-makeVector3r(ppp2B); Vector3r v = makeVector3r(ppp3)-makeVector3r(ppp3B);
 					  Vector3r w = makeVector3r(ppp2)-makeVector3r(ppp3);
 					  for (int j=0;j<8;j++) {
 						  vSegments.push_back(makeVector3r(ppp2B)+j*(2/23.)*u); vSegments.push_back(makeVector3r(ppp2B)+(2.*j+1)*(1/23.)*u);
 						  vSegments.push_back(makeVector3r(ppp3B)+j*(2/23.)*v); vSegments.push_back(makeVector3r(ppp3B)+(2.*j+1)*(1/23.)*v);
 						  vSegments.push_back(makeVector3r(ppp3)+j*(2/23.)*w); vSegments.push_back(makeVector3r(ppp3)+(2.*j+1)*(1/23.)*w);
 					  }
-					  
+
 					} else {
-                                         
-                                        Vector3r u = makeVector3r(ppp2)-makeVector3r(ppp); Vector3r v = makeVector3r(ppp3)-makeVector3r(ppp); 
+
+                                        Vector3r u = makeVector3r(ppp2)-makeVector3r(ppp); Vector3r v = makeVector3r(ppp3)-makeVector3r(ppp);
 					  for (int j=0;j<3;j++) {
 						  vSegments.push_back(makeVector3r(ppp)+j*(2/5.)*u); vSegments.push_back(makeVector3r(ppp)+(2.*j+1)*(1/5.)*u);
 						  vSegments.push_back(makeVector3r(ppp)+j*(2/5.)*v); vSegments.push_back(makeVector3r(ppp)+(2.*j+1)*(1/5.)*v);
 					  }
 					}
-                                         
-//                                         vSegments.push_back(makeVector3r(ppp)); vSegments.push_back(makeVector3r(ppp2)); 
-                                        
-//                                         vSegments.push_back(makeVector3r(ppp)); vSegments.push_back(makeVector3r(ppp3)); 
+
+//                                         vSegments.push_back(makeVector3r(ppp)); vSegments.push_back(makeVector3r(ppp2));
+
+//                                         vSegments.push_back(makeVector3r(ppp)); vSegments.push_back(makeVector3r(ppp3));
                                 }
                                 else {}
 //                                 p = circumCenter(sC,sA,sB,SAlpha);
-                         	for (short k=0;k<3;k++) {                                 	
+                         	for (short k=0;k<3;k++) {
 					const int fct = facetVertices[idx][k];
 					const int* f = facetVertices[fct];
                                         const CellHandle& ncell =  baseCell->neighbor(fct);
@@ -729,49 +729,49 @@ CVector _Tesselation<TT>::alphaVoronoiPartialCapArea ( const Edge& ed_it, const 
                                         if (0 /*as.is_infinite(ncell)*/) {
 					   pp = circumCenter(baseCell->vertex(f[0])->point(),baseCell->vertex(f[1])->point(),baseCell->vertex(f[2])->point(),SAlpha);
                                         cerr <<"INFINITE CELL"<<endl;
-					  
+
 					} else {
-                                       
+
                                         //bool violate2;
                                         pp = circumCenter(ncell,nfacet,SAlpha,violate);
 					cerr<<"violate2 "<<violate<<endl;
 					}
-					
-					
+
+
                                         /*if (!violate2)*/ pi.push_back(pp);
 //                                         else {
 
                          	}
-                         	
+
                         } else {
 //                          	pi.push_back(p2);
                         }
-                        
+
 
 		first=!first;
 // 		interior1=interior2;
 	}
 // 	while ( as.classify ( cell3 ) !=AlphaShape::INTERIOR)
 	while ( !first );
- 
-         
-        vSegments.push_back(makeVector3r(p1)); vSegments.push_back(makeVector3r(p2)); 
-         
+
+
+        vSegments.push_back(makeVector3r(p1)); vSegments.push_back(makeVector3r(p2));
+
                                 CVector tangent = cross_product ( AB,p1-vv0 );
                                 CVector p1mp2=p1-p2;
 //                              bool clockWise = ( tangent*p1mp2>0 );//not sure it works
                                 bool clockWise = ( cross_product(p1-vv0,p2-p1)*AB>0 );
                                 tangent = tangent/sqrt ( tangent.squared_length() ); //this is orthogonal to the _previous_ branch segment of the polygonal contour
                                 double dotP = tangent*normal1;
- 
+
                                 branchArea = branchArea+cross_product ( p2-p1, p1-CGAL::ORIGIN );
 
                                 //check the orientation (we need to accumulate along the polyline with a given direction)
                                 if ( clockWise ) return 0.5*branchArea;
                                 else return -0.5*branchArea;
 //                         }
-        
-     
+
+
 	cerr << "WE SHOULD NEVER REACH HERE" <<endl;
 	return CVector(0,0,0);
 }
@@ -781,7 +781,7 @@ CVector _Tesselation<TT>::alphaVoronoiPartialCapArea ( Facet facet, const AlphaS
 {
 	//Overall, a partial area vector based on only the outer part of a polygonal Voronoi face (see alphaVoronoiFaceArea), looping on REGULAR edges incident to a boundary sphere and using this function for each of them should give the contour integral of x×dx for the polygonal cap of the sphere.
 	double alpha = as.get_alpha();
-	Facet adjactF [4]; 
+	Facet adjactF [4];
 	bool violate [4];
 	Point circumC [4];
 	Point edgeC [3];
@@ -792,16 +792,16 @@ CVector _Tesselation<TT>::alphaVoronoiPartialCapArea ( Facet facet, const AlphaS
 	CVector norml [4];
 	CVector dir [3];
 	bool internal=true; short externalEdge;
-	
+
 	if (as.classify(facet.first)!=AlphaShape::INTERIOR) facet=as.mirror_facet(facet);
 	adjactF[0]=facet;
-	
+
 	Point p = circumCenter(facet.first,facet.second,alpha,violate[0],alphaSph[0],norml[0]);
 	alphaSph[0] = Sphere(alphaSph[0].point(), shrinkedAlpha);
 	circumC[0] = circumCenter(facet.first,facet.second,alphaSph[0],violate[0]);
-	
+
 	for (int k=0;k<3;k++) {
-		FacetCirculator f; 
+		FacetCirculator f;
 		const short& ii= facetVertices[facet.second][k];		const Sphere& sii = facet.first->vertex(ii)->point();
 		const short& jj= facetVertices[facet.second][k>1?0:(k+1)]; const Sphere& sjj = facet.first->vertex(jj)->point();
 		const short& kk= facetVertices[facet.second][k>0?(k-1):2]; thirdSph[k]=facet.first->vertex(kk)->point();
@@ -811,21 +811,21 @@ CVector _Tesselation<TT>::alphaVoronoiPartialCapArea ( Facet facet, const AlphaS
 			jj,//j
 			facet);//start
 		FacetCirculator f0 = f;
-		
-		do {f++; if (f==f0) cerr <<"PROB PROB1"<<endl; } while (as.classify(*f)!=AlphaShape::REGULAR); 
+
+		do {f++; if (f==f0) cerr <<"PROB PROB1"<<endl; } while (as.classify(*f)!=AlphaShape::REGULAR);
 		if (as.classify(f->first)==AlphaShape::INTERIOR) adjactF[k]=(*f);
 		else adjactF[k]=as.mirror_facet(*f);
 		const Facet& af = adjactF[k];
-		
+
 		Point p2 = circumCenter(af.first,af.second,alpha,violate[k+1],alphaSph[k+1],norml[k+1]);
 		short mirrorVtx = 0; while (af.first->vertex(facetVertices[af.second][mirrorVtx])== facet.first->vertex(jj) or af.first->vertex(facetVertices[af.second][mirrorVtx])== facet.first->vertex(jj)) mirrorVtx++;
-		
+
 		alphaSph[k+1] = Sphere(alphaSph[k+1].point(),shrinkedAlpha);
 		circumC[k+1] = circumCenter(af.first,af.second,alphaSph[k+1],violate[k+1]);
 		edgeC[k] = circumCenter(alphaSph[0],sii,sjj,alphaSph[k+1]);
 		mirrorSph[k] = af.first->vertex(facetVertices[af.second][mirrorVtx])->point();
 		mirrorC[k] = circumCenter(alphaSph[0],sii,sjj,mirrorSph[k]);
-		
+
 		dir[k]=cross_product(sii.point()-sjj.point(),sii.point()-alphaSph[0].point());
 		dir[k]=((sii.point()-thirdSph[k].point())*dir[k])*dir[k];
 		if (((edgeC[k]-circumC[0])*dir[k])<0) {internal=false; externalEdge=k;}
@@ -861,11 +861,11 @@ CVector _Tesselation<TT>::alphaVoronoiPartialCapArea ( Facet facet, const AlphaS
 		} else {
 			if (((edgeC[k]-circumC[0])*dir[k])>0) {
 // 				cerr<<"TEST1: "<<edgeC[k]<<" "<<circumC[0]<<" "<<dir[k]<<endl;
-				
+
 				int NN=11; CVector u=edgeC[k]-circumC[0];
 				for (int j=0;j<NN;j++) {
 				vSegments.push_back(makeVector3r(circumC[0]+j*(2/(2.*NN-1.))*u)); vSegments.push_back(makeVector3r(circumC[0]+(2.*j+1)*(1/(2.*NN-1.))*u));}
-				
+
 			} else {
 				Point p1 = circumCenter(alphaSph[0],sjj,skk,alphaSph[k+1]);
 				Point p2 = circumCenter(alphaSph[0],skk,sii,alphaSph[k+1]);
@@ -878,7 +878,7 @@ CVector _Tesselation<TT>::alphaVoronoiPartialCapArea ( Facet facet, const AlphaS
 				}
 			}
 		}
-	} 
+	}
 	}
 	else {
 		const short& k = externalEdge;
@@ -889,13 +889,13 @@ CVector _Tesselation<TT>::alphaVoronoiPartialCapArea ( Facet facet, const AlphaS
 		Point p2 = circumCenter(alphaSph[0],skk,sii,alphaSph[k+1]);
 		Point& p1b = edgeC[k>1?0:(k+1)];
 		Point& p2b = edgeC[k>0?(k-1):2];
-		
+
 		Point mirror1 = circumCenter(alphaSph[0],sjj,skk,mirrorSph[k]);
 		Point mirror2 = circumCenter(alphaSph[0],sii,skk,mirrorSph[k]);
-		
+
 		bool ext1 = ((mirror1-p1)*dir[k]<0);
 		bool ext2 = ((mirror2-p2)*dir[k]<0);
-		
+
 		if (ext1 && ext2) {
 			Point p1c = circumCenter(alphaSph[0],sjj,alphaSph[k+1],mirrorSph[k]);
 			vSegments.push_back(makeVector3r(p1c)); vSegments.push_back(makeVector3r(mirror1));
@@ -918,19 +918,19 @@ CVector _Tesselation<TT>::alphaVoronoiPartialCapArea ( Facet facet, const AlphaS
 			p1 = mirror1;
 			vSegments.push_back(makeVector3r(p1)); vSegments.push_back(makeVector3r(p1d));
 		}
-		
-		
-		
+
+
+
 		int NN=4; CVector u=p1b-p1; CVector v=p2b-p2;
 		for (int j=0;j<NN;j++) {
 			vSegments.push_back(makeVector3r(p1+j*(2/(2.*NN-1.))*u)); vSegments.push_back(makeVector3r(p1+(2.*j+1)*(1/(2.*NN-1.))*u));
 			vSegments.push_back(makeVector3r(p2+j*(2/(2.*NN-1.))*v)); vSegments.push_back(makeVector3r(p2+(2.*j+1)*(1/(2.*NN-1.))*v));
 		}
-		
-		
+
+
 	}
 	if (0 /*internal*/) {
-		CVector u=edgeC[0]-circumC[0]; CVector v=edgeC[1]-circumC[0]; CVector w=edgeC[2]-circumC[0]; 
+		CVector u=edgeC[0]-circumC[0]; CVector v=edgeC[1]-circumC[0]; CVector w=edgeC[2]-circumC[0];
 		int NN=8;
 		for (int j=0;j<NN;j++) {
 			if (internal){
@@ -955,7 +955,7 @@ CVector _Tesselation<TT>::alphaVoronoiPartialCapArea ( Facet facet, const AlphaS
 							facet.first->vertex(facetVertices[facet.second][k>1?0:(k+1)])->point(),
 							alphaSph[k+1]);
 		}
-		
+
 		for (short k=0; k<3; k++) {
 			if ((iCircumC[k]-iEdgeC[k])*(iEdgeC[k]-thirdSph[k].point())>0) {
 				ll.push_back(circumCenter(	facet.first->vertex(facet.second)->point(),
@@ -990,7 +990,7 @@ double _Tesselation<TT>::computeVFacetArea ( FiniteEdgesIterator ed_it )
 {
 	CellCirculator cell0 = Tri->incident_cells ( *ed_it );
 	CellCirculator cell2 = cell0;
-	
+
 	if ( Tri->is_infinite ( cell2 ) ){
 		++cell2;
 		while ( Tri->is_infinite ( cell2 ) && cell2!=cell0 ) ++cell2;
@@ -999,7 +999,7 @@ double _Tesselation<TT>::computeVFacetArea ( FiniteEdgesIterator ed_it )
 	cell0=cell2++;
 	CellCirculator cell1=cell2++;
 	Real area = 0;
-	
+
 	while ( cell2!=cell0 ){
 		area+= sqrt(std::abs (( Triangle ( cell0->info(), cell1->info(), cell2->info() ) ).squared_area())) ;
 		++cell1;
@@ -1092,8 +1092,8 @@ bool _Tesselation<TT>::is_internal ( FiniteFacetsIterator &facet )
 {
 	return ( !Tri->is_infinite ( facet->first ) &&  !Tri->is_infinite ( facet->first->neighbor ( facet->second ) ) );
 }
-	
-	
+
+
 
 template<class Tesselation>
 typename Tesselation::VertexHandle PeriodicTesselation<Tesselation>::insert(Real x, Real y, Real z, Real rad, unsigned int id, bool isFictious, int duplicateOfId)
