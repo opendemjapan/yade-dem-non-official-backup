@@ -42,7 +42,7 @@ To install the daily-version you need to add the repository to your
 
 - Debian 9 Stretch: **stretch**::
 
-	sudo bash -c 'echo "deb http://www.yade-dem.org/packages/ xenial main" >> /etc/apt/sources.list'
+	sudo bash -c 'echo "deb http://www.yade-dem.org/packages/ stretch main" >> /etc/apt/sources.list'
 
 
 - Debian 10 Bullseye: **bullseye**::
