@@ -8,6 +8,12 @@
 #include<pkg/common/Wall.hpp>
 #include<pkg/common/Box.hpp>
 
+#ifdef YADE_OPENGL
+	#include<lib/opengl/OpenGLWrapper.hpp>
+	#include<lib/opengl/GLUtils.hpp>
+#endif
+
+namespace yade { // Cannot have #include directive inside.
 
 YADE_PLUGIN((CpmState)(CpmMat)(Ip2_CpmMat_CpmMat_CpmPhys)(Ip2_FrictMat_CpmMat_FrictPhys)(CpmPhys)(Law2_ScGeom_CpmPhys_Cpm)
 	#ifdef YADE_OPENGL
@@ -461,8 +467,6 @@ bool Law2_ScGeom_CpmPhys_Cpm::go(shared_ptr<IGeom>& _geom, shared_ptr<IPhys>& _p
 
 #ifdef YADE_OPENGL
 	/********************** Gl1_CpmPhys ****************************/
-	#include<lib/opengl/OpenGLWrapper.hpp>
-	#include<lib/opengl/GLUtils.hpp>
 
 	CREATE_LOGGER(Gl1_CpmPhys);
 
@@ -642,3 +646,6 @@ void CpmStateUpdater::update(Scene* _scene){
 #undef YADE_VERIFY
 #undef NNAN
 #undef NNANV
+
+} // namespace yade
+

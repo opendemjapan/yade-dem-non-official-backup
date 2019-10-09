@@ -51,13 +51,10 @@
 #include <boost/random.hpp>
 #include <boost/random/normal_distribution.hpp>
 
+namespace yade { // Cannot have #include directive inside.
 
 CREATE_LOGGER(BlockGen);
 YADE_PLUGIN((BlockGen));
-
-//using namespace boost;
-//using namespace std;
-
 
 
 BlockGen::~BlockGen () {}
@@ -3158,4 +3155,7 @@ double BlockGen::inscribedSphereCLP(struct Block block, Vector3r& initialPoint, 
 //void BlockGen::positionRootBody(shared_ptr<Scene>& /*scene*/)
 //{
 //}
+
+} // namespace yade
+
 #endif // YADE_POTENTIAL_BLOCKS

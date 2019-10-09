@@ -29,6 +29,9 @@
 
 //This include from yade let us use Eigen types
 #include <lib/base/Math.hpp>
+#include <type_traits>
+
+namespace yade { // Cannot have #include directive inside.
 
 const unsigned facetVertices [4][3] = {{1,2,3},{0,2,3},{0,1,3},{0,1,2}};
 //return the opposite edge (e.g. the opposite of {0,2} is {1,3}) 
@@ -38,6 +41,7 @@ inline void revertEdge (unsigned &i,unsigned &j){
 	else {j=facetVertices[i][1]; i=facetVertices[i][0];}
 }
 
+// FIXME - consider moving these into lib/base/AliasCGAL.hpp
 namespace CGT {
 //Robust kernel
 typedef CGAL::Exact_predicates_inexact_constructions_kernel K;
@@ -55,7 +59,7 @@ typedef Traits::Vector_3 								CVector;
 typedef Traits::Segment_3								Segment;
 #ifndef NO_REAL_CHECK
 /** compilation inside yade: check that Real in yade is the same as Real we will define; otherwise it might make things go wrong badly (perhaps) **/
-BOOST_STATIC_ASSERT(sizeof(Traits::RT)==sizeof(Real));
+BOOST_STATIC_ASSERT( std::is_same< Traits::RT , Real >::value == true );
 #endif
 #if CGAL_VERSION_NR < CGAL_VERSION_NUMBER(4,11,0)
 typedef Traits::RT									Real; //Dans cartesian, RT = FT
@@ -168,3 +172,6 @@ inline CVector makeCgVect ( const Vector3r& yv ) {return CVector ( yv[0],yv[1],y
 inline Point makeCgPoint ( const Vector3r& yv ) {return Point ( yv[0],yv[1],yv[2] );}
 inline Vector3r makeVector3r ( const Point& yv ) {return Vector3r ( yv[0],yv[1],yv[2] );}
 inline Vector3r makeVector3r ( const CVector& yv ) {return Vector3r ( yv[0],yv[1],yv[2] );}
+
+} // namespace yade
+

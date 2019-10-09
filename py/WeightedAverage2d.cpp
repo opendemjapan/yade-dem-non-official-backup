@@ -1,5 +1,7 @@
 #include<lib/smoothing/WeightedAverage2d.hpp>
 
+namespace yade { // Cannot have #include directive inside.
+
 /* Tell whether point is inside polygon
  *
  * See _utils.cpp: pointInsidePolygon for docs and license.
@@ -14,8 +16,12 @@ bool pyGaussAverage::pointInsidePolygon(const Vector2r& pt, const vector<Vector2
 	return inside;
 }
 
+} // namespace yade
+
+// BOOST_PYTHON_MODULE cannot be inside yade namespace, it has 'extern "C"' keyword, which strips it out of any namespaces.
 BOOST_PYTHON_MODULE(WeightedAverage2d)
 {
+	using pyGaussAverage = ::yade::pyGaussAverage;
 	boost::python::scope().attr("__doc__")="Smoothing (2d gauss-weighted average) for postprocessing scalars in 2d.";
 	boost::python::class_<pyGaussAverage>("GaussAverage",boost::python::init<boost::python::tuple,boost::python::tuple,boost::python::tuple,Real,boost::python::optional<Real> >(boost::python::args("min","max","nCells","stDev","relThreshold"),"Create empty container for data, which can be added using add and later retrieved using avg."))
 		.def("add",&pyGaussAverage::addPt)
