@@ -56,11 +56,10 @@ void InsertionSortCollider::insertionSort(VecBounds& v, InteractionContainer* in
 	}
 }
 
-
-//Periodic version, only for non-periodic case at the moment (feel free to implement for the periodic case...)
 #ifdef YADE_OPENMP
+//Parallel version, only for non-periodic case at the moment (feel free to implement for the periodic case...)
 void InsertionSortCollider::insertionSortParallel(VecBounds& v, InteractionContainer* interactions, Scene*, bool doCollide){
-	assert(!periodic);	
+	assert(!periodic);
 	//assert(v.size()==v.vec.size());
 	if (ompThreads<=1) return insertionSort(v,interactions, scene, doCollide);
 	
@@ -79,8 +78,6 @@ void InsertionSortCollider::insertionSortParallel(VecBounds& v, InteractionConta
 		nChunks--; chunkSize = unsigned(v.size()/nChunks)+1; chunks.clear();
 		for(unsigned n=0; n<nChunks;n++) chunks.push_back(n*chunkSize); chunks.push_back(v.size());
 	}
-	static unsigned warnOnce=0;
-	if (nChunks<unsigned(ompThreads) && !warnOnce++) LOG_WARN("Parallel insertion: only "<<nChunks <<" thread(s) used. The number of bodies is probably too small for allowing more threads, or the geometry is flat. The contact detection should succeed but not all available threads are used.");
 
 	///Define per-thread containers bufferizing the actual insertion of new interactions, since inserting is not thread-safe
 	std::vector<std::vector<std::pair<Body::id_t,Body::id_t> > > newInteractions;
@@ -92,8 +89,10 @@ void InsertionSortCollider::insertionSortParallel(VecBounds& v, InteractionConta
 	for (unsigned k=0; k<nChunks;k++) {
 		int threadNum = omp_get_thread_num();
 		for(long i=chunks[k]+1; i<chunks[k+1]; i++){
-			const Bounds viInit=v[i]; long j=i-1; const bool viInitBB=viInit.flags.hasBB;
-			const bool isMin=viInit.flags.isMin; 
+			const Bounds viInit=v[i]; long j=i-1;
+			if (not (j>=chunks[k] && v[j]>viInit)) continue; //else we need to assign v[j+1] after the 'while'
+			const bool viInitBB=viInit.flags.hasBB;
+			const bool isMin=viInit.flags.isMin;
 			while(j>=chunks[k] && v[j]>viInit){
 				v[j+1]=v[j];
 				if(isMin && !v[j].flags.isMin && doCollide && viInitBB && v[j].flags.hasBB && (viInit.id!=v[j].id)) {
@@ -154,12 +153,7 @@ void InsertionSortCollider::insertionSortParallel(VecBounds& v, InteractionConta
 	/// If some bounds traversed more than a half-chunk, we complete colliding with the sequential sort
 	if (parallelFailed) return insertionSort(v,interactions, scene, doCollide);
 }
-#else
-void InsertionSortCollider::insertionSortParallel(VecBounds&  , InteractionContainer* , Scene*, bool ){
-	LOG_ERROR("insertionSortParallel does not work without YADE_OPENMP, you need to compile yade with cmake option -DENABLE_OPENMP=ON");
-}
 #endif
-
 
 vector<Body::id_t> InsertionSortCollider::probeBoundingVolume(const Bound& bv){
 	if(periodic){ throw invalid_argument("InsertionSortCollider::probeBoundingVolume: handling periodic boundary not implemented."); }
@@ -194,7 +188,7 @@ vector<Body::id_t> InsertionSortCollider::probeBoundingVolume(const Bound& bv){
 		if(!newton) { return true; }
 		fastestBodyMaxDist=newton->maxVelocitySq;
 		if(fastestBodyMaxDist>=1 || fastestBodyMaxDist==0) {  return true; }
-		if(BB[0].size() != 2*scene->bodies->size()) { return true; }
+		if(BB[0].size() != 2*scene->bodies->size() and not scene->bodies->useRedirection) { return true; }
 		if(scene->interactions->dirty) {  return true; }
 		if(scene->doSort) { return true; }
 		return false;
@@ -206,6 +200,7 @@ void InsertionSortCollider::action(){
 	#endif
 	numAction++;
 	const size_t nBodies = scene->bodies->size();
+	keepListsShort = scene->bodies->useRedirection;
 	InteractionContainer* interactions=scene->interactions.get();
 	scene->interactions->iterColliderLastRun=-1;
 	scene->doSort = false;
@@ -226,28 +221,60 @@ void InsertionSortCollider::action(){
 			doInitSort=true;
 			doSort=false;
 		}
-		if(BB[0].size() != 2*nBodies){
-			// store previous size
-			size_t BBsize = BB[0].size();
-			LOG_DEBUG("Resize bounds containers from "<<BBsize<<" to "<<nBodies*2<<", will std::sort.");
-			// bodies deleted; clear the container completely, and do as if all bodies were added (rather slow…)
-			// future possibility: insertion sort with such operator that deleted bodies would all go to the end, then just trim bounds
-			if(2*nBodies<BBsize){ for(int i=0; i<3; i++) BB[i].clear(); BBsize=0; }
-			// more than 100 bodies was added, do initial sort again
-			// maybe: should rather depend on ratio of added bodies to those already present...?
-			if(2*nBodies-BBsize>200 || BBsize==0) doInitSort=true;
-			assert((BBsize%2)==0);
-			for(int i=0; i<3; i++){
-				BB[i].reserve(2*nBodies);
-				// add lower and upper bounds; coord is not important, will be updated from bb shortly
-				for(size_t id=BBsize/2; id<nBodies; id++){ BB[i].push_back(Bounds(0,id,/*isMin=*/true)); BB[i].push_back(Bounds(0,id,/*isMin=*/false)); }
+		// ### Prepare lists of bounds. First approach: Bounds are from id=0 to id=nBodies, possibly with many null bodies after body erase (in mpi, namely)
+		if (not keepListsShort) {
+			if(BB[0].size() != 2*nBodies){
+				// store previous size
+				size_t BBsize = BB[0].size();
+				LOG_DEBUG("Resize bounds containers from "<<BBsize<<" to "<<nBodies*2<<", will std::sort.");
+				// bodies deleted; clear the container completely, and do as if all bodies were added (rather slow…)
+				// future possibility: insertion sort with such operator that deleted bodies would all go to the end, then just trim bounds
+				if(2*nBodies<BBsize){ for(int i=0; i<3; i++) BB[i].clear(); }
+				// more than 20% new bodies, do initial sort again
+				if(BBsize==0  || ((2*nBodies-BBsize)/double(BBsize))>0.2) doInitSort=true;
+				assert((BBsize%2)==0);
+				for(int i=0; i<3; i++){
+					BB[i].reserve(2*nBodies);
+					// add lower and upper bounds; coord is not important, will be updated from bb shortly
+					for(size_t id=BBsize/2; id<nBodies; id++){ 
+						BB[i].push_back(Bounds(0,id,/*isMin=*/true)); BB[i].push_back(Bounds(0,id,/*isMin=*/false)); }
+				}
 			}
-		}
-		if(minima.size()!=(size_t)3*nBodies){ minima.resize(3*nBodies); maxima.resize(3*nBodies); }
-		assert( BB[0].size() == 2*scene->bodies->size());
 		
+		// ### Second approach: Bounds sizes match the real number of bodies in the scene
+		} else if (not scene->bodies->checkedByCollider)  {
+			if (not shortListsInitialized) scene->bodies->updateShortLists();// not needed if we use inserted bodies
+			const vector<Body::id_t>& insrts = shortListsInitialized? scene->bodies->insertedBodies : scene->bodies->realBodies;
+			size_t nInsert = insrts.size();
+			size_t BBsize = BB[0].size();
+			for(int i=0; i<3; i++) {
+				size_t idxTarget=0;
+				VecBounds& BBi=BB[i];
+				// move all bounds to the beginning of the vector
+				// improvement: skip i=1,2 if nothing to do
+				for(size_t idx=0; idx<BBsize; idx++){
+					if (Body::byId(BBi[idx].id,scene) and Body::byId(BBi[idx].id,scene)->isBounded()) {
+						if (idxTarget<idx) BBi[idxTarget]=BBi[idx];
+						idxTarget++;}
+					else continue;
+				}
+				BBi.resize(idxTarget);
+			}
+			for(int i=0; i<3; i++) {
+				for(size_t idx=0; idx<nInsert; idx++){
+					if (Body::byId(insrts[idx],scene) and Body::byId(insrts[idx],scene)->isBounded()) { //could have been inserted then erased
+						BB[i].push_back(Bounds(0,insrts[idx],/*isMin=*/true)); BB[i].push_back(Bounds(0,insrts[idx],/*isMin=*/false));}
+				}
+			}
+			scene->bodies->checkedByCollider = true;
+			shortListsInitialized=true;
+		}
+		scene->bodies->insertedBodies.clear(); //Better place to do this?
+		
+		if(minima.size()!=(size_t)3*nBodies){ minima.resize(3*nBodies); maxima.resize(3*nBodies); }
+				
 		//Increase the size of force container.
-		scene->forces.addMaxId(2*scene->bodies->size());
+		scene->forces.addMaxId(scene->bodies->size());
 
 		// update periodicity
 		assert(BB[0].axis==0); assert(BB[1].axis==1); assert(BB[2].axis==2);
@@ -282,7 +309,6 @@ void InsertionSortCollider::action(){
 		boundDispatcher->action();
 		ISC_CHECKPOINT("boundDispatcher");
 
-		
 		// STRIDE
 		if(verletDist>0){
 			// get NewtonIntegrator, to ask for the maximum velocity value
@@ -302,15 +328,14 @@ void InsertionSortCollider::action(){
 			} else boundDispatcher->sweepDist=0;
 
 	ISC_CHECKPOINT("bound");
-
 	// copy bounds along given axis into our arrays 
-	#ifdef YADE_OPENMP
-	#pragma omp parallel for schedule(guided) num_threads(ompThreads>0 ? min(ompThreads,omp_get_max_threads()) : omp_get_max_threads())
-	#endif
-	for(size_t i=0; i<2*nBodies; i++){
+	const size_t nBounds = BB[0].size();
+	const Vector3r maxVect (Mathr::MAX_REAL,Mathr::MAX_REAL,Mathr::MAX_REAL);
+// 	#pragma omp parallel for schedule(guided) num_threads(ompThreads>0 ? min(ompThreads,omp_get_max_threads()) : omp_get_max_threads())
+	for(int j=0; j<3; j++){
 // 		const long cacheIter = scene->iter;
-		for(int j=0; j<3; j++){
-				VecBounds& BBj=BB[j];
+		VecBounds& BBj=BB[j];
+		for(size_t i=0; i<nBounds; i++){
 				Bounds& BBji = BBj[i];
 				const Body::id_t id=BBji.id;
 				const shared_ptr<Body>& b=Body::byId(id,scene);
@@ -318,25 +343,28 @@ void InsertionSortCollider::action(){
 					const shared_ptr<Bound>& bv=b->bound;
 					// coordinate is min/max if has bounding volume, otherwise both are the position. Add periodic shift so that we are inside the cell
 					// watch out for the parentheses around ?: within ?: (there was unwanted conversion of the Reals to bools!)
-					BBji.coord=((BBji.flags.hasBB=((bool)bv)) ? (BBji.flags.isMin ? bv->min[j] : bv->max[j]) : (b->state->pos[j])) - (periodic ? BBj.cellDim*BBji.period : 0.);
+					// FIXME: the Mathr::MAX_REAL trick will not work very well for periodic BCs.
+					BBji.coord=((BBji.flags.hasBB=((bool)bv)) ? (BBji.flags.isMin ? bv->min[j] : bv->max[j]) : (keepListsShort ? Mathr::MAX_REAL : b->state->pos[j])) - (periodic ? BBj.cellDim*BBji.period : 0.);
 					// if initializing periodic, shift coords & record the period into BBj[i].period
 					if(doInitSort && periodic) BBji.coord=cellWrap(BBji.coord,0,BBj.cellDim,BBji.period);
 					// for each body, copy its minima and maxima, for quick checks of overlaps later
 					//bounds have been all updated when j==0, we can safely copy them here when j==1
-					if (BBji.flags.isMin && j==1 &&bv) {
-						 memcpy(&minima[3*id],&bv->min,3*sizeof(Real)); memcpy(&maxima[3*id],&bv->max,3*sizeof(Real)); 
-					}					
-				} else { BBj[i].flags.hasBB=false; /* for vanished body, keep the coordinate as-is, to minimize inversions. */ }
+					if (bv) {
+						if (BBji.flags.isMin && j==1 ) 
+							memcpy(&minima[3*id],&bv->min,3*sizeof(Real)); memcpy(&maxima[3*id],&bv->max,3*sizeof(Real)); 
+					} else if (keepListsShort) { memcpy(&minima[3*id],&maxVect,3*sizeof(Real)); memcpy(&maxima[3*id],&maxVect,3*sizeof(Real)); }			
+				} else { BBj[i].flags.hasBB=false; /* for vanished body, keep the coordinate as-is, to minimize inversions. */ 
+					#ifdef YADE_MPI
+					if (keepListsShort) LOG_ERROR("Shouldn't happen "<<id<<" in "<<scene->subdomain);
+					#endif
+				}
 			}
 		}
-
 	ISC_CHECKPOINT("copy");
-
 	// remove interactions which have disconnected bounds and are not real (will run parallel if YADE_OPENMP)
 	interactions->conditionalyEraseNonReal(*this,scene);
 
 	ISC_CHECKPOINT("erase");
-
 	// sort
 		// the regular case
 		if(!doInitSort && !sortThenCollide){
@@ -374,13 +402,13 @@ void InsertionSortCollider::action(){
 				for (int kk=0;  kk<ompThreads; kk++) newInts[kk].reserve(unsigned(10*nBodies/ompThreads));
 				#pragma omp parallel for schedule(guided,200) num_threads(ompThreads)
 			#endif
-				for(size_t i=0; i<2*nBodies; i++){
+				for(size_t i=0; i<V.size(); i++){
 					// start from the lower bound (i.e. skipping upper bounds)
 					// skip bodies without bbox, because they don't collide
 					if(!(V[i].flags.isMin && V[i].flags.hasBB)) continue;
 					const Body::id_t& iid=V[i].id;
 					// go up until we meet the upper bound
-					for(size_t j=i+1; /* handle case 2. of swapped min/max */ j<2*nBodies && V[j].id!=iid; j++){
+					for(size_t j=i+1; /* handle case 2. of swapped min/max */ j<V.size() && V[j].id!=iid; j++){
 						const Body::id_t& jid=V[j].id;
 						// take 2 of the same condition (only handle collision [min_i..max_i]+min_j, not [min_i..max_i]+min_i (symmetric)
 						if(!(V[j].flags.isMin && V[j].flags.hasBB)) continue;
