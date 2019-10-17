@@ -3,8 +3,6 @@
 #include <boost/python/raw_function.hpp>
 #include <boost/bind.hpp>
 #include <boost/lambda/bind.hpp>
-#include <boost/thread/thread.hpp>
-#include <boost/date_time/posix_time/posix_time.hpp>
 #include <boost/algorithm/string.hpp>
 
 #include <lib/base/Logging.hpp>
@@ -803,7 +801,7 @@ class pyOmega{
 	py::list plugins_get(){
 		const map<string,DynlibDescriptor>& plugins=Omega::instance().getDynlibsDescriptor();
 		std::pair<string,DynlibDescriptor> p; py::list ret;
-		FOREACH(p, plugins) ret.append(p.first);
+		for (const auto &p : plugins) ret.append(p.first);
 		return ret;
 	}
 
