@@ -96,10 +96,11 @@ void BodyContainer::updateShortLists(){
 		return;}
 	if (not dirty) return; //already ok
 	unsigned long size1=realBodies.size();
-	unsigned long size2=subdomainBodies.size();
-	realBodies.clear();
-	subdomainBodies.clear();
+	realBodies.clear();	
 	realBodies.reserve((long unsigned)(size1*1.3));
+	#ifdef YADE_MPI
+	unsigned long size2=subdomainBodies.size();
+	subdomainBodies.clear();
 	subdomainBodies.reserve((long unsigned)(size2*1.3));
 	const int& subdomain = Omega::instance().getScene()->subdomain;
 	#endif
@@ -107,11 +108,11 @@ void BodyContainer::updateShortLists(){
 		if (not b) continue;
 		realBodies.push_back(b->getId());
 	#ifdef YADE_MPI
-		// clumps are taken as bounded bodies since their member are bounded, otherwise things would fail with clumps as they would be ignored
 		if (b->subdomain == subdomain and not b->getIsSubdomain()) subdomainBodies.push_back(b->id);
 	#endif
 	}
 	dirty=false;
 }
+
 
 } // namespace yade
