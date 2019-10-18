@@ -10,6 +10,7 @@
 
 namespace yade { // Cannot have #include directive inside.
 
+
 CREATE_LOGGER(BodyContainer);
 
 void BodyContainer::clear(){
@@ -86,7 +87,6 @@ bool BodyContainer::erase(Body::id_t id, bool eraseClumpMembers){//default is fa
 	return true;
 }
 
-
 void BodyContainer::updateShortLists(){
 	if (not useRedirection) {
 		#ifdef YADE_MPI
@@ -97,10 +97,10 @@ void BodyContainer::updateShortLists(){
 	if (not dirty) return; //already ok
 	unsigned long size1=realBodies.size();
 	realBodies.clear();	
-	realBodies.reserve((long unsigned)(size1*1.3));	
+	realBodies.reserve((long unsigned)(size1*1.3));
 	#ifdef YADE_MPI
-	subdomainBodies.clear();
 	unsigned long size2=subdomainBodies.size();
+	subdomainBodies.clear();
 	subdomainBodies.reserve((long unsigned)(size2*1.3));
 	const int& subdomain = Omega::instance().getScene()->subdomain;
 	#endif
@@ -114,5 +114,5 @@ void BodyContainer::updateShortLists(){
 	dirty=false;
 }
 
-	
+
 } // namespace yade
