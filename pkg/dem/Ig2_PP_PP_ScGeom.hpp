@@ -31,10 +31,12 @@ class Ig2_PP_PP_ScGeom: public IGeomFunctor {
 		/////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
+	// clang-format off
 		YADE_CLASS_BASE_DOC_ATTRS_CTOR(Ig2_PP_PP_ScGeom,IGeomFunctor,"EXPERIMENTAL. IGeom functor for PotentialParticle - PotentialParticle pair",
 			((Real, accuracyTol, pow(10,-7),, "accuracy desired, tolerance criteria for SOCP"))
 			((Real,interactionDetectionFactor,1.0,,"")),
 		);
+	// clang-format on
 
 
 		FUNCTOR2D(PotentialParticle,PotentialParticle);

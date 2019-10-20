@@ -54,6 +54,7 @@ class Ig2_PB_PB_ScGeom: public IGeomFunctor
 	/////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
+	// clang-format off
 	YADE_CLASS_BASE_DOC_ATTRS_CTOR(Ig2_PB_PB_ScGeom,IGeomFunctor,"PB",		
 			((double, accuracyTol, pow(10,-7),, "accuracy desired, tolerance criteria for SOCP"))
 			((double, stepAngle, pow(10,-2),, ""))
@@ -61,6 +62,7 @@ class Ig2_PB_PB_ScGeom: public IGeomFunctor
 			((Vector3r, twoDdir, Vector3r(0,1,0),, "direction of 2D"))
 			((bool,twoDimension,false,,"bool whether 2D")),
 	);
+	// clang-format on
 
 
 	FUNCTOR2D(PotentialBlock,PotentialBlock);

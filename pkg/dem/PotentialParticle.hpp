@@ -18,6 +18,7 @@ class PotentialParticle : public Shape {
 	public:
 		virtual ~PotentialParticle ();
 
+	// clang-format off
 		YADE_CLASS_BASE_DOC_ATTRS_CTOR(PotentialParticle,Shape,"EXPERIMENTAL. Geometry of PotentialParticle.",
 			((int, id, 1,, "idNo"))
 			((bool, isBoundary, false,, "boundary"))
@@ -51,6 +52,7 @@ class PotentialParticle : public Shape {
 #endif
 
 		);
+	// clang-format on
 		//#endif
 
 		REGISTER_CLASS_INDEX(PotentialParticle,Shape);
