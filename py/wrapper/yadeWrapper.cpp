@@ -463,11 +463,12 @@ class pyInteractionIterator{
 
 class pyInteractionContainer{
 	public:
+		void checkId(long id){ if(id<0 || (size_t)id>=scene->bodies->size()){ PyErr_SetString(PyExc_IndexError, "Body id out of range."); py::throw_error_already_set(); /* never reached */ throw; } }
 		const shared_ptr<InteractionContainer> proxee;
 		const shared_ptr<Scene> scene;
 		pyInteractionContainer(const shared_ptr<InteractionContainer>& _proxee): proxee(_proxee), scene(Omega::instance().getScene()) {}
 		pyInteractionIterator pyIter(){return pyInteractionIterator(proxee);}
-		bool has(Body::id_t id1, Body::id_t id2){return proxee->found(id1,id2);}
+		bool has(Body::id_t id1, Body::id_t id2){ checkId(id1); checkId(id2); return proxee->found(id1,id2);}
 		shared_ptr<Interaction> pyGetitem(vector<Body::id_t> id12){
 			//if(!PySequence_Check(id12.ptr())) throw invalid_argument("Key must be a tuple");
 			//if(py::len(id12)!=2) throw invalid_argument("Key must be a 2-tuple: id1,id2.");
@@ -487,8 +488,8 @@ class pyInteractionContainer{
 		}
 		long len(){return proxee->size();}
 		void clear(){proxee->clear();}
-		py::list withBody(long id){ py::list ret; FOREACH(const Body::MapId2IntrT::value_type& I, Body::byId(id,scene)->intrs){ if(I.second->isReal()) ret.append(I.second);} return ret;}
-		py::list withBodyAll(long id){ py::list ret; FOREACH(const Body::MapId2IntrT::value_type& I, Body::byId(id,scene)->intrs) ret.append(I.second); return ret; }
+		py::list withBody(long id){ checkId(id); py::list ret; FOREACH(const Body::MapId2IntrT::value_type& I, Body::byId(id,scene)->intrs){ if(I.second->isReal()) ret.append(I.second);} return ret;}
+		py::list withBodyAll(long id){ checkId(id);  py::list ret; FOREACH(const Body::MapId2IntrT::value_type& I, Body::byId(id,scene)->intrs) ret.append(I.second); return ret; }
 		py::list getAll(bool onlyReal){ py::list ret; FOREACH(const shared_ptr<Interaction>& I, *proxee){
 			if(onlyReal && !I->isReal()) continue; ret.append(I);}
 			return ret;}
@@ -496,7 +497,7 @@ class pyInteractionContainer{
 		bool serializeSorted_get(){return proxee->serializeSorted;}
 		void serializeSorted_set(bool ss){proxee->serializeSorted=ss;}
 		void eraseNonReal(){ proxee->eraseNonReal(); }
-		void erase(Body::id_t id1, Body::id_t id2){ proxee->requestErase(id1,id2); }
+		void erase(Body::id_t id1, Body::id_t id2){ checkId(id1); checkId(id2);   proxee->requestErase(id1,id2); }
 };
 
 class pyForceContainer{
@@ -506,12 +507,8 @@ class pyForceContainer{
 		void checkId(long id){ if(id<0 || (size_t)id>=scene->bodies->size()){ PyErr_SetString(PyExc_IndexError, "Body id out of range."); py::throw_error_already_set(); /* never reached */ throw; } }
 		Vector3r force_get(long id, bool sync){  checkId(id); if (!sync and !scene->forces.synced) return scene->forces.getForceSingle(id); scene->forces.sync(); return scene->forces.getForce(id);}
 		Vector3r torque_get(long id, bool sync){ checkId(id); if (!sync and !scene->forces.synced) return scene->forces.getTorqueSingle(id); scene->forces.sync(); return scene->forces.getTorque(id);}
-		Vector3r move_get(long id){ checkId(id); return scene->forces.getMoveSingle(id); }
-		Vector3r rot_get(long id){ checkId(id); return scene->forces.getRotSingle(id); }
 		void force_add(long id, const Vector3r& f, bool permanent){  checkId(id); if (!permanent) scene->forces.addForce (id,f); else { LOG_WARN("O.forces.addF(...,permanent=True) is deprecated, use O.forces.setPermF(...) instead"); scene->forces.setPermForce (id,f); } }
 		void torque_add(long id, const Vector3r& t, bool permanent){ checkId(id); if (!permanent) scene->forces.addTorque(id,t); else { LOG_WARN("O.forces.addT(...,permanent=True) is deprecated, use O.forces.setPermT(...) instead"); scene->forces.setPermTorque(id,t); } }
-		void move_add(long id, const Vector3r& t){   checkId(id); scene->forces.addMove(id,t);}
-		void rot_add(long id, const Vector3r& t){    checkId(id); scene->forces.addRot(id,t);}
 		Vector3r permForce_get(long id){  checkId(id); return scene->forces.getPermForce(id);}
 		Vector3r permTorque_get(long id){  checkId(id); return scene->forces.getPermTorque(id);}
 		void permForce_set (long id, const Vector3r& f){ checkId(id); scene->forces.setPermForce (id,f); }
@@ -997,16 +994,12 @@ BOOST_PYTHON_MODULE(wrapper)
 		.def("f",&pyForceContainer::force_get,(py::arg("id"),py::arg("sync")=false),"Force applied on body. For clumps in openMP, synchronize the force container with sync=True, else the value will be wrong.")
 		.def("t",&pyForceContainer::torque_get,(py::arg("id"),py::arg("sync")=false),"Torque applied on body. For clumps in openMP, synchronize the force container with sync=True, else the value will be wrong.")
 		.def("m",&pyForceContainer::torque_get,(py::arg("id"),py::arg("sync")=false),"Deprecated alias for t (torque).")
-		.def("move",&pyForceContainer::move_get,(py::arg("id")),"Displacement applied on body.")
-		.def("rot",&pyForceContainer::rot_get,(py::arg("id")),"Rotation applied on body.")
 		.def("addF",&pyForceContainer::force_add,(py::arg("id"),py::arg("f"),py::arg("permanent")=false),"Apply force on body (accumulates). The force applies for one iteration, then it is reset by ForceResetter. \n # permanent parameter is deprecated, instead of addF(...,permanent=True) use setPermF(...).")
 		.def("addT",&pyForceContainer::torque_add,(py::arg("id"),py::arg("t"),py::arg("permanent")=false),"Apply torque on body (accumulates). The torque applies for one iteration, then it is reset by ForceResetter. \n # permanent parameter is deprecated, instead of addT(...,permanent=True) use setPermT(...).")
 		.def("permF",&pyForceContainer::permForce_get,(py::arg("id")),"read the value of permanent force on body (set with setPermF()).")
 		.def("permT",&pyForceContainer::permTorque_get,(py::arg("id")),"read the value of permanent torque on body (set with setPermT()).")
 		.def("setPermF",&pyForceContainer::permForce_set, "set the value of permanent force on body.")
 		.def("setPermT",&pyForceContainer::permTorque_set,"set the value of permanent torque on body.")
-		.def("addMove",&pyForceContainer::move_add,(py::arg("id"),py::arg("m")),"Apply displacement on body (accumulates).")
-		.def("addRot",&pyForceContainer::rot_add,(py::arg("id"),py::arg("r")),"Apply rotation on body (accumulates).")
 		.def("reset",&pyForceContainer::reset,(py::arg("resetAll")=true),"Reset the force container, including user defined permanent forces/torques. resetAll=False will keep permanent forces/torques unchanged.")
 		.def("getPermForceUsed",&pyForceContainer::getPermForceUsed,"Check wether permanent forces are present.")
 		.add_property("syncCount",&pyForceContainer::syncCount_get,&pyForceContainer::syncCount_set,"Number of synchronizations  of ForceContainer (cummulative); if significantly higher than number of steps, there might be unnecessary syncs hurting performance.")
