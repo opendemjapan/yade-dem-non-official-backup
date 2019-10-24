@@ -627,7 +627,7 @@ class pyOmega{
 		else { scene->dt=dt; }
 	}
 	bool dynDt_get(){return OMEGA.getScene()->timeStepperActive();}
-	bool dynDt_set(bool activate){if(!OMEGA.getScene()->timeStepperActivate(activate)) /* not activated*/ throw runtime_error("No TimeStepper found in O.engines."); return true;}
+	bool dynDt_set(bool activate){if(not OMEGA.getScene()->timeStepperActivate(activate) and activate) /* not activated despite passed value */ throw runtime_error("No TimeStepper found in O.engines."); return true;}
 	bool dynDtAvailable_get(){ return OMEGA.getScene()->timeStepperPresent(); }
 	long stopAtIter_get(){return OMEGA.getScene()->stopAtIter; }
 	void stopAtIter_set(long s){OMEGA.getScene()->stopAtIter=s; }
