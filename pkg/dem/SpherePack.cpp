@@ -1,18 +1,13 @@
 // © 2009 Václav Šmilauer <eudoxos@arcig.cz>
 
-#include <pkg/dem/SpherePack.hpp>
-
+#include <lib/base/AliasNamespaces.hpp>
 #include <core/Omega.hpp>
 #include <core/Scene.hpp>
+#include <core/Timing.hpp>
 #include <pkg/common/Sphere.hpp>
 #include <pkg/dem/Shop.hpp>
-
-#include <boost/random/linear_congruential.hpp>
-#include <boost/random/uniform_real.hpp>
-#include <boost/random/variate_generator.hpp>
-
-#include <lib/base/AliasNamespaces.hpp>
-#include <core/Timing.hpp>
+#include <pkg/dem/SpherePack.hpp>
+#include <random>
 
 namespace yade { // Cannot have #include directive inside.
 
@@ -20,6 +15,7 @@ namespace yade { // Cannot have #include directive inside.
 
 CREATE_LOGGER(SpherePack);
 
+void SpherePack::add(const Vector3r& c, Real r) { pack.push_back(Sph(c, r)); }
 
 void SpherePack::fromList(const py::list& l)
 {
@@ -54,31 +50,34 @@ void SpherePack::fromLists(const vector<Vector3r>& centers, const vector<Real>& 
 py::list SpherePack::toList() const
 {
 	py::list ret;
-	FOREACH(const Sph& s, pack) ret.append(s.asTuple());
+	for (const auto& s : pack) {
+		ret.append(s.asTuple());
+	}
 	return ret;
 };
 
-void SpherePack::fromFile(string file)
+void SpherePack::fromFile(const string& file)
 {
 	typedef boost::tuple<Vector3r, Real, int> tupleVector3rRealInt;
 	vector<tupleVector3rRealInt>              ss;
 	Vector3r                                  mn, mx;
 	ss = Shop::loadSpheresFromFile(file, mn, mx, &cellSize);
 	pack.clear();
-	FOREACH(const tupleVector3rRealInt& s, ss) pack.push_back(Sph(boost::get<0>(s), boost::get<1>(s), boost::get<2>(s)));
+	for (const auto& s : ss) {
+		pack.push_back(Sph(boost::get<0>(s), boost::get<1>(s), boost::get<2>(s)));
+	}
 }
 
-void SpherePack::toFile(const string fname) const
+void SpherePack::toFile(const string& fname) const
 {
 	ofstream f(fname.c_str());
-	if (!f.good())
+	if (!f.good()) {
 		throw runtime_error("Unable to open file `" + fname + "'");
+	}
 	if (cellSize != Vector3r::Zero()) {
 		f << "##PERIODIC:: " << cellSize[0] << " " << cellSize[1] << " " << cellSize[2] << endl;
 	}
-	FOREACH(const Sph& s, pack)
-	{
-		//if(s.clumpId>=0) throw std::invalid_argument("SpherePack with clumps cannot be (currently) exported to a text file.");
+	for (const Sph& s : pack) {
 		f << s.c[0] << " " << s.c[1] << " " << s.c[2] << " " << s.r << " " << s.clumpId << endl;
 	}
 	f.close();
@@ -117,11 +116,14 @@ long SpherePack::makeCloud(
         Matrix3r            hSize)
 {
 	isPeriodic = periodic;
-	static boost::minstd_rand randGen(seed != 0 ? seed : (int)TimingInfo::getNow(/* get the number even if timing is disabled globally */ true));
-	static boost::variate_generator<boost::minstd_rand&, boost::uniform_real<Real>> rnd(randGen, boost::uniform_real<Real>(0, 1));
+
+	std::random_device               rd;
+	std::mt19937                     gen(rd());
+	std::uniform_real_distribution<> dis(0.0, 1.0);
+
 	vector<Real> psdRadii; // holds plain radii (rather than diameters), scaled down in some situations to get the target number
 	vector<Real> psdCumm2; // psdCumm but dimensionally transformed to match mass distribution
-	Vector3r     size       = mx - mn;
+	const auto   size       = mx - mn;
 	bool         hSizeFound = (hSize != Matrix3r::Zero()); //is hSize passed to the function?
 	if (!hSizeFound) {
 		hSize = size.asDiagonal();
@@ -139,7 +141,7 @@ long SpherePack::makeCloud(
 			LOG_WARN("The volume of the min-max box is null, we will assume that the packing is 2D. If it is not what you want then you defined "
 			         "wrong input values; check that min and max corners are defined correctly.");
 	}
-	int  mode = -1;
+	auto mode = e_Mode::UNDEFINED;
 	bool err  = false;
 	// determine the way we generate radii
 	if (porosity <= 0 and rMean <= 0) {
@@ -148,9 +150,9 @@ long SpherePack::makeCloud(
 	}
 	//If rMean is not defined, then in will be defined in RDIST_NUM
 	if (rMean > 0)
-		mode = RDIST_RMEAN;
+		mode = e_Mode::RDIST_RMEAN;
 	else if (num > 0 && psdSizes.size() == 0) {
-		mode = RDIST_NUM;
+		mode = e_Mode::RDIST_NUM;
 		// the term (1+rRelFuzz²) comes from the mean volume for uniform distribution : Vmean = 4/3*pi*Rmean*(1+rRelFuzz²)
 		if (volume)
 			rMean = pow(volume * (1 - porosity) / (Mathr::PI * (4 / 3.) * (1 + rRelFuzz * rRelFuzz) * num), 1 / 3.);
@@ -163,8 +165,8 @@ long SpherePack::makeCloud(
 	}
 	// transform sizes and cummulated fractions values in something convenient for the generation process
 	if (psdSizes.size() > 0) {
-		err  = (mode >= 0);
-		mode = RDIST_PSD;
+		err  = (mode != e_Mode::UNDEFINED);
+		mode = e_Mode::RDIST_PSD;
 		if (psdSizes.size() != psdCumm.size())
 			throw invalid_argument(("SpherePack.makeCloud: psdSizes and psdCumm must have same dimensions ("
 			                        + boost::lexical_cast<string>(psdSizes.size()) + "!=" + boost::lexical_cast<string>(psdCumm.size()))
@@ -218,7 +220,7 @@ long SpherePack::makeCloud(
 			for (size_t i = 1; i < psdSizes.size(); i++)
 				psdCumm2[i] /= psdCumm2[psdSizes.size() - 1];
 	}
-	if (err || mode < 0)
+	if (err || mode == e_Mode::UNDEFINED)
 		throw invalid_argument("SpherePack.makeCloud: at least one of rMean, porosity, psdSizes & psdCumm arguments must be specified. rMean can't be "
 		                       "combined with psdSizes.");
 	// adjust uniform distribution parameters with distributeMass; rMean has the meaning (dimensionally) of _volume_
@@ -232,19 +234,23 @@ long SpherePack::makeCloud(
 		if (num > 0)
 			rand = ((Real)num - (Real)i + 0.5) / ((Real)num + 1.);
 		else
-			rand = rnd();
+			rand = dis(gen);
 		int t;
 		switch (mode) {
-			case RDIST_RMEAN:
+			case e_Mode::UNDEFINED:
+				throw invalid_argument(
+				        "SpherePack.makeCloud: at least one of rMean, porosity, psdSizes & psdCumm arguments must be specified. rMean can't be "
+				        "combined with psdSizes.");
+			case e_Mode::RDIST_RMEAN:
 			//FIXME : r is never defined, it will be zero at first iteration, but it will have values in the next ones.
 			//I don't understand why it apparently works. Some magic?
-			case RDIST_NUM:
+			case e_Mode::RDIST_NUM:
 				if (distributeMass)
 					r = pow3Interp(rand, rMean * (1 - rRelFuzz), rMean * (1 + rRelFuzz));
 				else
 					r = rMean * (2 * (rand - .5) * rRelFuzz + 1); // uniform distribution in rMean*(1±rRelFuzz)
 				break;
-			case RDIST_PSD:
+			case e_Mode::RDIST_PSD:
 				if (distributeMass) {
 					int piece = psdGetPiece(rand, psdCumm2, norm);
 					r         = pow3Interp(norm, psdRadii[piece], psdRadii[piece + 1]);
@@ -259,11 +265,11 @@ long SpherePack::makeCloud(
 			if (!periodic) {
 				//we handle 2D with the special case size[axis]==0
 				for (int axis = 0; axis < 3; axis++) {
-					c[axis] = mn[axis] + (size[axis] ? (size[axis] - 2 * r) * rnd() + r : 0);
+					c[axis] = mn[axis] + (size[axis] ? (size[axis] - 2 * r) * dis(gen) + r : 0);
 				}
 			} else {
 				for (int axis = 0; axis < 3; axis++) {
-					c[axis] = rnd(); //coordinates in [0,1]
+					c[axis] = dis(gen); //coordinates in [0,1]
 				}
 				c = hSize * c + mn; //coordinates in reference frame (inside the base cell)
 			}
@@ -313,7 +319,7 @@ long SpherePack::makeCloud(
 		}
 		if (t == maxTry) {
 			if (num > 0) {
-				if (mode != RDIST_RMEAN) {
+				if (mode != e_Mode::RDIST_RMEAN) {
 					//if rMean is not imposed, then we call makeCloud recursively,
 					//scaling the PSD down until the target num is obtained
 					Real nextPoro = porosity + (1 - porosity) / 10.;
@@ -384,7 +390,9 @@ void SpherePack::cellRepeat(Vector3i count)
 	cellSize = Vector3r(cellSize[0] * count[0], cellSize[1] * count[1], cellSize[2] * count[2]);
 }
 
-int SpherePack::psdGetPiece(Real x, const vector<Real>& cumm, Real& norm)
+Real SpherePack::pow3Interp(Real x, Real a, Real b) const { return pow(x * (pow(b, -2) - pow(a, -2)) + pow(a, -2), -1. / 2); }
+
+int SpherePack::psdGetPiece(Real x, const vector<Real>& cumm, Real& norm) const
 {
 	int sz = cumm.size();
 	int i  = 0;
@@ -411,8 +419,7 @@ py::tuple SpherePack::psd(int bins, bool mass) const
 	// volume, but divided by π*4/3
 	Real vol = 0;
 	long N   = pack.size();
-	FOREACH(const Sph& s, pack)
-	{
+	for (const auto& s : pack) {
 		maxD = max(2 * s.r, maxD);
 		minD = min(2 * s.r, minD);
 		vol += pow(s.r, 3);
@@ -429,8 +436,7 @@ py::tuple SpherePack::psd(int bins, bool mass) const
 		edges[i] = minD + i * (maxD - minD) / bins;
 	}
 	// weight each grain by its "volume" relative to overall "volume"
-	FOREACH(const Sph& s, pack)
-	{
+	for (const Sph& s : pack) {
 		int bin = int(bins * (2 * s.r - minD) / (maxD - minD));
 		bin     = min(bin, bins - 1); // to make sure
 		if (mass)
@@ -443,46 +449,48 @@ py::tuple SpherePack::psd(int bins, bool mass) const
 	return py::make_tuple(edges, cumm);
 }
 
-long SpherePack::makeClumpCloud(const Vector3r& mn, const Vector3r& mx, const vector<shared_ptr<SpherePack>>& _clumps, bool periodic, int num, int seed)
+long SpherePack::makeClumpCloud(const Vector3r& mn, const Vector3r& mx, const vector<shared_ptr<SpherePack>>& _clumps, bool periodic, int num)
 {
 	// recenter given clumps and compute their margins
 	vector<SpherePack> clumps; /* vector<Vector3r> margins; */
-	Vector3r           boxMargins(Vector3r::Zero());
 	Real               maxR = 0;
 	vector<Real>       boundRad; // squared radii of bounding sphere for each clump
-	FOREACH(const shared_ptr<SpherePack>& c, _clumps)
-	{
+	for (const shared_ptr<SpherePack>& c : _clumps) {
 		SpherePack c2(*c);
 		c2.translate(c2.midPt()); //recenter
 		clumps.push_back(c2);
-		Real r                           = 0;
-		FOREACH(const Sph& s, c2.pack) r = max(r, s.c.norm() + s.r);
+		Real r = 0;
+		for (const auto& s : c2.pack) {
+			r = max(r, s.c.norm() + s.r); // find bounds of the pack
+		}
 		boundRad.push_back(r);
 		Vector3r cMn, cMx;
 		c2.aabb(cMn, cMx); // centered at zero now, this gives margin
-		//margins.push_back(periodic?cMx:Vector3r::Zero());
-		//boxMargins=boxMargins.cwise().max(cMx);
-		FOREACH(const Sph& s, c2.pack) maxR = max(maxR, s.r); // keep track of maximum sphere radius
+		for (const auto& s : c2.pack) {
+			maxR = max(maxR, s.r); // keep track of maximum sphere radius
+		}
 	}
 	std::list<ClumpInfo> clumpInfos;
-	Vector3r             size = mx - mn;
-	if (periodic)
-		(cellSize = size);
-	const int maxTry = 200;
-	int       nGen   = 0; // number of clumps generated
-	// random point coordinate generator, with non-zero margins if aperiodic
-	static boost::minstd_rand randGen(seed != 0 ? seed : (int)TimingInfo::getNow(/* get the number even if timing is disabled globally */ true));
-	static boost::variate_generator<boost::minstd_rand&, boost::uniform_real<Real>> rnd(randGen, boost::uniform_real<Real>(0, 1));
+	const auto           sizePack = mx - mn;
+	if (periodic) {
+		cellSize = sizePack;
+	}
+	const auto                       maxTry = 200;
+	int                              nGen   = 0; // number of clumps generated
+	std::random_device               rd;
+	std::mt19937                     gen(rd());
+	std::uniform_real_distribution<> dis(0.0, 1.0);
 	while (nGen < num || num < 0) {
-		int clumpChoice = (int)(rnd() * (clumps.size() - 1e-20));
+		int clumpChoice = (int)(dis(gen) * (clumps.size() - 1e-20));
 		int tries       = 0;
 		while (true) { // check for tries at the end
 			Vector3r pos(0., 0., 0.);
 			for (int i = 0; i < 3; i++) {
-				pos[i] = rnd() * (mx[i] - mn[i]) + mn[i];
+				pos[i] = dis(gen) * (mx[i] - mn[i]) + mn[i];
 			}
 			// TODO: check this random orientation is homogeneously distributed
-			Quaternionr ori(rnd(), rnd(), rnd(), rnd());
+			// Note: I've seen some proofs it is not. Chosing uniformly distributed orientation needs more work / Janek
+			Quaternionr ori(dis(gen), dis(gen), dis(gen), dis(gen));
 			ori.normalize();
 			// copy the packing and rotate
 			SpherePack C(clumps[clumpChoice]);
@@ -496,85 +504,71 @@ long SpherePack::makeClumpCloud(const Vector3r& mn, const Vector3r& mx, const ve
 			if (!periodic) {
 				// check overlap with box margins first
 				if ((pos + rad * Vector3r::Ones()).cwiseMax(mx) != mx || (pos - rad * Vector3r::Ones()).cwiseMin(mn) != mn) {
-					FOREACH(const Sph& s, C.pack)
-					if ((s.c + s.r * Vector3r::Ones()).cwiseMax(mx) != mx
-					    || (s.c - s.r * Vector3r::Ones()).cwiseMin(mn) != mn) goto overlap;
+					for (const auto& s : C.pack) {
+						if ((s.c + s.r * Vector3r::Ones()).cwiseMax(mx) != mx || (s.c - s.r * Vector3r::Ones()).cwiseMin(mn) != mn) {
+							goto overlap;
+						}
+					}
 				}
 				// check overlaps with bounding spheres of other clumps
-				FOREACH(const ClumpInfo& cInfo, clumpInfos)
-				{
+				for (const ClumpInfo& cInfo : clumpInfos) {
 					bool detailedCheck = false;
 					// check overlaps between individual spheres and bounding sphere of the other clump
 					if ((pos - cInfo.center).squaredNorm() < pow(rad + cInfo.rad, 2)) {
-						FOREACH(const Sph& s, C.pack) if (pow(s.r + cInfo.rad, 2) > (s.c - cInfo.center).squaredNorm())
-						{
-							detailedCheck = true;
-							break;
+						for (const auto& s : C.pack) {
+							if (pow(s.r + cInfo.rad, 2) > (s.c - cInfo.center).squaredNorm()) {
+								detailedCheck = true;
+								break;
+							}
 						}
 					}
 					// check sphere-by-sphere, since bounding spheres did overlap
 					if (detailedCheck) {
-						FOREACH(const Sph& s, C.pack)
-						for (int id = cInfo.minId; id <= cInfo.maxId;
-						     id++) if ((s.c - pack[id].c).squaredNorm() < pow(s.r + pack[id].r, 2)) goto overlap;
+						for (const auto& s : C.pack) {
+							for (int id = cInfo.minId; id <= cInfo.maxId; id++) {
+								if ((s.c - pack[id].c).squaredNorm() < pow(s.r + pack[id].r, 2)) {
+									goto overlap;
+								}
+							}
+						}
 					}
 				}
 			} else {
-				FOREACH(const ClumpInfo& cInfo, clumpInfos)
-				{
+				for (const ClumpInfo& cInfo : clumpInfos) {
 					// bounding spheres overlap (in the periodic space)
 					if (periPtDistSq(pos, cInfo.center) < pow(rad + cInfo.rad, 2)) {
 						bool detailedCheck = false;
 						// check spheres with bounding sphere of the other clump
-						FOREACH(const Sph& s, C.pack) if (pow(s.r + cInfo.rad, 2) > periPtDistSq(s.c, cInfo.center))
-						{
-							detailedCheck = true;
-							break;
+						for (const auto& s : C.pack) {
+							if (pow(s.r + cInfo.rad, 2) > periPtDistSq(s.c, cInfo.center)) {
+								detailedCheck = true;
+								break;
+							}
 						}
 						// check sphere-by-sphere
 						if (detailedCheck) {
-							FOREACH(const Sph& s, C.pack)
-							for (int id = cInfo.minId; id <= cInfo.maxId;
-							     id++) if (periPtDistSq(s.c, pack[id].c) < pow(s.r + pack[id].r, 2)) goto overlap;
+							for (const auto& s : C.pack) {
+								for (int id = cInfo.minId; id <= cInfo.maxId; id++) {
+									if (periPtDistSq(s.c, pack[id].c) < pow(s.r + pack[id].r, 2)) {
+										goto overlap;
+									}
+								}
+							}
 						}
 					}
 				}
 			}
 
-#if 0
-			// crude algorithm: check all spheres against all other spheres (slow!!)
-			// use vtkPointLocator, add all existing points and check distance of r+maxRadius, then refine
-			// for periodicity, duplicate points close than boxMargins to the respective boundary
-			if(!periodic){
-				for(size_t i=0; i<C.pack.size(); i++){
-					for(size_t j=0; j<pack.size(); j++){
-						const Vector3r& c(C.pack[i].c); const Real& r(C.pack[i].r);
-						if(pow(r+pack[j].r,2)>=(c-pack[j].c).squaredNorm()) goto overlap;
-						// check that we are not over the box boundary
-						// this could be handled by adjusting the position random interval (by taking off the smallest radius in the clump)
-						// but usually the margin band is relatively small and this does not make the code as hairy 
-						if((c+r*Vector3r::Ones()).cwise().max(mx)!=mx || (c-r*Vector3r::Ones()).cwise().min(mn)!=mn) goto overlap; 
-					}
-				}
-			}else{
-				for(size_t i=0; i<C.pack.size(); i++){
-					for(size_t j=0; j<pack.size(); j++){
-						const Vector3r& c(C.pack[i].c); const Real& r(C.pack[i].r);
-						Vector3r dr;
-						for(int axis=0; axis<3; axis++) dr[axis]=min(cellWrapRel(c[axis],pack[j].c[axis],pack[j].c[axis]+size[axis]),cellWrapRel(pack[j].c[axis],c[axis],c[axis]+size[axis]));
-						if(pow(pack[j].r+r,2)>= dr.squaredNorm()) goto overlap;
-					}
-				}
-			}
-#endif
-
 			// add the clump, if no collisions
-			/*number clumps consecutively*/ ci.clumpId = nGen;
-			ci.center                                  = pos;
-			ci.rad                                     = rad;
-			ci.minId                                   = pack.size();
-			ci.maxId                                   = pack.size() + C.pack.size() - 1;
-			FOREACH(const Sph& s, C.pack) { pack.push_back(Sph(s.c, s.r, ci.clumpId)); }
+			/*number clumps consecutively*/
+			ci.clumpId = nGen;
+			ci.center  = pos;
+			ci.rad     = rad;
+			ci.minId   = pack.size();
+			ci.maxId   = pack.size() + C.pack.size() - 1;
+			for (const auto& s : C.pack) {
+				pack.push_back(Sph(s.c, s.r, ci.clumpId));
+			}
 			clumpInfos.push_back(ci);
 			nGen++;
 			//cerr<<"O";
@@ -596,8 +590,7 @@ long SpherePack::makeClumpCloud(const Vector3r& mn, const Vector3r& mx, const ve
 
 bool SpherePack::hasClumps() const
 {
-	FOREACH(const Sph& s, pack)
-	{
+	for (const auto& s : pack) {
 		if (s.clumpId >= 0)
 			return true;
 	}
@@ -618,10 +611,140 @@ py::tuple SpherePack::getClumps() const
 			clumps[s.clumpId] = py::list();
 		clumps[s.clumpId].append(i);
 	}
-	py::list                         clumpList;
-	typedef std::pair<int, py::list> intListPair;
-	FOREACH(const intListPair& c, clumps) clumpList.append(c.second);
+	py::list clumpList;
+	for (const auto& c : clumps) {
+		clumpList.append(c.second);
+	}
 	return py::make_tuple(standalone, clumpList);
 }
 
+Real SpherePack::cellWrapRel(const Real x, const Real x0, const Real x1) const
+{
+	const auto xNorm = (x - x0) / (x1 - x0);
+	return (xNorm - floor(xNorm)) * (x1 - x0);
+}
+
+Real SpherePack::periPtDistSq(const Vector3r& p1, const Vector3r& p2) const
+{
+	Vector3r dr;
+	for (int ax = 0; ax < 3; ax++)
+		dr[ax] = min(cellWrapRel(p1[ax], p2[ax], p2[ax] + cellSize[ax]), cellWrapRel(p2[ax], p1[ax], p1[ax] + cellSize[ax]));
+	return dr.squaredNorm();
+}
+Vector3r SpherePack::dim() const
+{
+	Vector3r mn, mx;
+	aabb(mn, mx);
+	return mx - mn;
+}
+
+boost::python::tuple SpherePack::aabb_py() const
+{
+	Vector3r mn, mx;
+	aabb(mn, mx);
+	return boost::python::make_tuple(mn, mx);
+}
+
+void SpherePack::aabb(Vector3r& mn, Vector3r& mx) const
+{
+	Real inf = std::numeric_limits<Real>::infinity();
+	mn       = Vector3r(inf, inf, inf);
+	mx       = Vector3r(-inf, -inf, -inf);
+	for (const auto& s : pack) {
+		Vector3r r(s.r, s.r, s.r);
+		mn = mn.cwiseMin(s.c - r);
+		mx = mx.cwiseMax(s.c + r);
+	}
+}
+
+Vector3r SpherePack::midPt() const
+{
+	Vector3r mn, mx;
+	aabb(mn, mx);
+	return .5 * (mn + mx);
+}
+
+Real SpherePack::relDensity() const
+{
+	Real     sphVol = 0;
+	Vector3r dd     = dim();
+	for (const Sph& s : pack) {
+		sphVol += pow(s.r, 3);
+	}
+	sphVol *= (4 / 3.) * Mathr::PI;
+	return sphVol / (dd[0] * dd[1] * dd[2]);
+}
+
+void SpherePack::translate(const Vector3r& shift)
+{
+	for (auto& s : pack) {
+		s.c += shift;
+	}
+}
+
+void SpherePack::rotate(const Vector3r& axis, Real angle)
+{
+	if (cellSize != Vector3r::Zero()) {
+		LOG_WARN("Periodicity reset when rotating periodic packing (non-zero cellSize=" << cellSize << ")");
+		cellSize = Vector3r::Zero();
+	}
+	Vector3r    mid = midPt();
+	Quaternionr q(AngleAxisr(angle, axis));
+	for (auto& s : pack) {
+		s.c = q * (s.c - mid) + mid;
+	}
+}
+
+void SpherePack::rotateAroundOrigin(const Quaternionr& rot)
+{
+	if (cellSize != Vector3r::Zero()) {
+		LOG_WARN("Periodicity reset when rotating periodic packing (non-zero cellSize=" << cellSize << ")");
+		cellSize = Vector3r::Zero();
+	}
+	for (auto& s : pack) {
+		s.c = rot * s.c;
+	}
+}
+
+void SpherePack::scale(Real scale)
+{
+	Vector3r mid = midPt();
+	cellSize *= scale;
+	for (auto& s : pack) {
+		s.c = scale * (s.c - mid) + mid;
+		s.r *= std::abs(scale);
+	}
+}
+
+size_t SpherePack::len() const { return pack.size(); }
+
+boost::python::tuple SpherePack::getitem(size_t idx) const
+{
+	if (idx >= pack.size())
+		throw runtime_error("Index " + boost::lexical_cast<string>(idx) + " out of range 0.." + boost::lexical_cast<string>(pack.size() - 1));
+	return pack[idx].asTuple();
+}
+
+
+SpherePack::_iterator SpherePack::getIterator() const { return SpherePack::_iterator(*this); };
+
+SpherePack::_iterator SpherePack::_iterator::iter() { return *this; }
+boost::python::tuple  SpherePack::_iterator::next()
+{
+	if (pos == sPack.pack.size()) {
+		PyErr_SetNone(PyExc_StopIteration);
+		boost::python::throw_error_already_set();
+	}
+	return sPack.pack[pos++].asTupleNoClump();
+}
+
+boost::python::tuple SpherePack::Sph::asTuple() const
+{
+	if (clumpId < 0)
+		return boost::python::make_tuple(c, r);
+	return boost::python::make_tuple(c, r, clumpId);
+}
+
+
+boost::python::tuple SpherePack::Sph::asTupleNoClump() const { return boost::python::make_tuple(c, r); }
 } // namespace yade
