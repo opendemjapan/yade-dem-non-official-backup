@@ -97,6 +97,6 @@ make_asan:
   <<: *artifacts_definition
   before_script:
     # there can be only one before_script:, so the line below cannot be in a separate template
-    - export EXTRA_CMAKE_ARGS="-DCMAKE_CXX_FLAGS=\"-O1 -g -fsanitize=address -fno-omit-frame-pointer\" $EXTRA_CMAKE_ARGS"
+    - export EXTRA_CMAKE_ARGS="-DENABLE_USEFUL_ERRORS=0 -DENABLE_ASAN=1 $EXTRA_CMAKE_ARGS"
     - echo $EXTRA_CMAKE_ARGS
   image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
