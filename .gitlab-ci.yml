@@ -94,9 +94,10 @@ stages:
 
 make_asan:
   <<: *make_definition
-  <<: *artifacts_definition
   before_script:
     # there can be only one before_script:, so the line below cannot be in a separate template
     - export EXTRA_CMAKE_ARGS="-DENABLE_USEFUL_ERRORS=0 -DENABLE_ASAN=1 $EXTRA_CMAKE_ARGS"
     - echo $EXTRA_CMAKE_ARGS
+  after_script:
+    - install/bin/yade-ci --test
   image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
