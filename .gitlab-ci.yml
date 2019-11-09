@@ -99,6 +99,6 @@ make_asan:
     - export EXTRA_CMAKE_ARGS="-DENABLE_USEFUL_ERRORS=0 -DENABLE_ASAN=1 $EXTRA_CMAKE_ARGS"
     - echo $EXTRA_CMAKE_ARGS
   after_script:
-    - LD_PRELOAD=/lib/x86_64-linux-gnu/libasan.so.5 ASAN_OPTIONS=detect_leaks=0 install/bin/yade-ci --test
-    - LD_PRELOAD=/lib/x86_64-linux-gnu/libasan.so.5 ASAN_OPTIONS=detect_leaks=0 install/bin/yade-ci --check
+    - LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libasan.so.5 ASAN_OPTIONS=detect_leaks=0 install/bin/yade-ci --test
+    - LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libasan.so.5 ASAN_OPTIONS=detect_leaks=0 install/bin/yade-ci --check
   image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
