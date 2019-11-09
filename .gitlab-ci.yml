@@ -100,7 +100,7 @@ make_asan:
     # there can be only one before_script:, so the line below cannot be in a separate template
     - export EXTRA_CMAKE_ARGS="-DENABLE_USEFUL_ERRORS=0 -DENABLE_ASAN=1 $EXTRA_CMAKE_ARGS"
     - echo $EXTRA_CMAKE_ARGS
-    - export ASAN_OPTIONS=detect_leaks=0:log_path=stdout:verify_asan_link_order=false
+    - export ASAN_OPTIONS=detect_leaks=0:verify_asan_link_order=false
 
   image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
   tags:
