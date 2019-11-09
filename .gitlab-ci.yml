@@ -99,9 +99,8 @@ make_asan:
     - export EXTRA_CMAKE_ARGS="-DENABLE_USEFUL_ERRORS=0 -DENABLE_ASAN=1 $EXTRA_CMAKE_ARGS"
     - echo $EXTRA_CMAKE_ARGS
   after_script:
-    - export ASAN_OPTIONS=detect_leaks=0:log_path=stdout:verify_asan_link_order=false
-    - install/bin/yade-ci --test
-    - install/bin/yade-ci --check
+    - ASAN_OPTIONS=detect_leaks=0:log_path=stdout:verify_asan_link_order=false install/bin/yade-ci --test
+    - ASAN_OPTIONS=detect_leaks=0:log_path=stdout:verify_asan_link_order=false install/bin/yade-ci --check
   image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
   tags:
     - debug
