@@ -83,7 +83,7 @@ stages:
     - if [[ ${SKIP_TEST} == "SKIP_TEST" ]] ; then echo -e "\n\e[93m===\nSkipping this build, because it's a WIP merge request.\n===\e[0m\n"; else make install -j $JOBSNUM; fi
     - make clean
     - ccache -s
-    - ASAN_OPTIONS=detect_leaks=0:log_path=stdout:verify_asan_link_order=false install/bin/yade-ci --check > check.log 2>&1
+    - ASAN_OPTIONS=detect_leaks=0:log_path=stdout:verify_asan_link_order=false install/bin/yade-ci --check
     - ls -l check* && cat check.log && rm check.log
   tags:
     - fast
