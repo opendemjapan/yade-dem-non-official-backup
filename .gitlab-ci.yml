@@ -102,3 +102,5 @@ make_asan:
     - LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libasan.so.5 ASAN_OPTIONS=detect_leaks=0 install/bin/yade-ci --test
     - LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libasan.so.5 ASAN_OPTIONS=detect_leaks=0 install/bin/yade-ci --check
   image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
+  tags:
+    - debug
