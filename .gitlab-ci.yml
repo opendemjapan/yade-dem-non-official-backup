@@ -100,9 +100,10 @@ make_asan:
     - echo $EXTRA_CMAKE_ARGS
   after_script:
     - export LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libasan.so.5
+    - ls -la ${LD_PRELOAD}
     - export ASAN_OPTIONS=detect_leaks=0:log_path=stdout
     - install/bin/yade-ci --test
     - install/bin/yade-ci --check
   image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
-  tags:
-    - debug
+#  tags:
+#    - debug
