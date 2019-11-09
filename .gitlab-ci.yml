@@ -57,8 +57,8 @@ stages:
     - export LINK_GOLD=$(case    $CI_PIPELINE_SOURCE in "merge_request_event") echo "20" ;; *) echo "10";; esac)
     - export LINK_REGULAR=$(case $CI_PIPELINE_SOURCE in "merge_request_event") echo "10" ;; *) echo "20";; esac)
     - ld --version
-    - update-alternatives --install "/usr/bin/ld" "ld" "/usr/bin/ld.gold" $LINK_GOLD
-    - update-alternatives --install "/usr/bin/ld" "ld" "/usr/bin/ld.bfd" $LINK_REGULAR
+    - update-alternatives --install "/usr/bin/ld" "ld" "/usr/bin/ld.gold" 5
+    - update-alternatives --install "/usr/bin/ld" "ld" "/usr/bin/ld.bfd"  100
     - ld --version
     # 4pak has 64cores 256GB RAM, and has concurrent = 5 ← amount of simultaneous gitlab jobs
     # 6pak has 48cores 128GB RAM, and has concurrent = 3 , but 6pak must have a little smaller load than the maximum
@@ -105,5 +105,5 @@ make_asan:
     - install/bin/yade-ci --test
     - install/bin/yade-ci --check
   image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
-#  tags:
-#    - debug
+  tags:
+    - debug
