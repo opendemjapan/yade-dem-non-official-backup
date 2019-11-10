@@ -83,7 +83,9 @@ stages:
     - if [[ ${SKIP_TEST} == "SKIP_TEST" ]] ; then echo -e "\n\e[93m===\nSkipping this build, because it's a WIP merge request.\n===\e[0m\n"; else make install -j $JOBSNUM; fi
     - make clean
     - ccache -s
-  tags:
+    - /builds/yade-dev/trunk/install/bin/yade-ci --test
+    - /builds/yade-dev/trunk/install/bin/yade-ci --check
+    tags:
     - fast
 
 .artifacts_template: &artifacts_definition
@@ -100,8 +102,6 @@ make_asan:
     - echo $EXTRA_CMAKE_ARGS
   after_script:
     - export ASAN_OPTIONS=detect_leaks=0:log_path=/builds/yade-dev/trunk/install/asan.log:verify_asan_link_order=false
-    - /builds/yade-dev/trunk/install/bin/yade-ci --test
-    - /builds/yade-dev/trunk/install/bin/yade-ci --check
   image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
   tags:
     - debug
