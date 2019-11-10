@@ -83,6 +83,8 @@ stages:
     - if [[ ${SKIP_TEST} == "SKIP_TEST" ]] ; then echo -e "\n\e[93m===\nSkipping this build, because it's a WIP merge request.\n===\e[0m\n"; else make install -j $JOBSNUM; fi
     - make clean
     - ccache -s
+    - cd ..
+    - if [[ ${TEST_ASAN} == "TEST_ASAN" ]] ; then xvfb-run -a -s "-screen 0 1600x1200x16" scripts/checks-and-tests/gui/testGui.sh; fi
     - if [[ ${TEST_ASAN} == "TEST_ASAN" ]] ; then install/bin/yade-ci --test ; fi
     - if [[ ${TEST_ASAN} == "TEST_ASAN" ]] ; then install/bin/yade-ci --check; fi
   tags:
@@ -159,6 +161,10 @@ make_asan:
   image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
   tags:
     - debug
+  artifacts:
+    when: always
+    paths:
+      - screenshots
 
 make_minimal:
   <<: *make_definition
