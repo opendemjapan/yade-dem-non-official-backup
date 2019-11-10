@@ -144,12 +144,14 @@ ENDIF()
 
 FIND_PACKAGE(Eigen3 REQUIRED)
 
+#===========================================================
 # AddressSanitizer build
 IF(ENABLE_ASAN)
   SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O1 -g -fsanitize=address -fno-omit-frame-pointer")
   SET(CMAKE_BUILD_TYPE Debug)
   SET(CMAKE_VERBOSE_MAKEFILE 1)
 ENDIF(ENABLE_ASAN)
+#===========================================================
 
 IF(DEBUG)
   SET(CMAKE_VERBOSE_MAKEFILE 1)
@@ -744,12 +746,6 @@ IF(ENABLE_POTENTIAL_BLOCKS)
 ELSE(ENABLE_POTENTIAL_BLOCKS)
   SET(DISABLED_FEATS "${DISABLED_FEATS} PotentialBlocks")
 ENDIF(ENABLE_POTENTIAL_BLOCKS)
-#===========================================================
-
-IF(ENABLE_ASAN)
-  SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O1 -g -fsanitize=address -fno-omit-frame-pointer")
-ENDIF(ENABLE_ASAN)
-
 #===========================================================
 #= Forced detection of library versions for libVersions ====
 #===========================================================
