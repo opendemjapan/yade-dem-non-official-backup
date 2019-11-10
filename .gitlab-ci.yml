@@ -157,7 +157,9 @@ make_asan:
   after_script:
     - if [[ ${CI_MERGE_REQUEST_TITLE:0:4} == "WIP:" ]] ; then export SKIP_TEST="SKIP_TEST"; else echo "non-WIP merge request detected"; fi
     - export ASAN_OPTIONS=detect_leaks=0:log_path=stdout:verify_asan_link_order=false
+    - echo "yade-ci --check"
     - if [[ ${SKIP_TEST} == "SKIP_TEST" ]] ; then echo -e "\n\e[93m=\nSkipping ASAN in a WIP MR.\n==\e[0m\n"; else /builds/yade-dev/trunk/install/bin/yade-ci --check; fi
+    - echo "yade-ci --test"
     - if [[ ${SKIP_TEST} == "SKIP_TEST" ]] ; then echo -e "\n\e[93m=\nSkipping ASAN in a WIP MR.\n==\e[0m\n"; else /builds/yade-dev/trunk/install/bin/yade-ci --test ; fi
   image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
   tags:
