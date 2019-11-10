@@ -100,6 +100,7 @@ make_asan:
     - echo $EXTRA_CMAKE_ARGS
     - export ASAN_OPTIONS=detect_leaks=0:log_path=stdout:verify_asan_link_order=false
   after_script:
+    - export ASAN_OPTIONS=detect_leaks=0:log_path=stdout:verify_asan_link_order=false
     - /builds/yade-dev/trunk/install/bin/yade-ci --check
     - /builds/yade-dev/trunk/install/bin/yade-ci --test
   image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
