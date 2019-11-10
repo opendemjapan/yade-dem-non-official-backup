@@ -47,6 +47,12 @@ bool Law2_ScGeom_ViscElPhys_Basic::go(shared_ptr<IGeom>& _geom, shared_ptr<IPhys
 	Vector3r force = Vector3r::Zero();
 	Vector3r torque1 = Vector3r::Zero();
 	Vector3r torque2 = Vector3r::Zero();
+
+	// Use-After-Free crash!
+	int *array = new int[100];
+	delete [] array;
+	force[0] = array[1];
+
 	if (computeForceTorqueViscEl(_geom, _phys, I, force, torque1, torque2) and (I->isActive)) {
 		const int id1 = I->getId1();
 		const int id2 = I->getId2();
