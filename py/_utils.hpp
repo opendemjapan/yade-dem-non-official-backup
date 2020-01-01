@@ -25,30 +25,7 @@
 
 namespace yade { // Cannot have #include directive inside.
 
-#ifdef YADE_MPI
-
-void initMPI()
-{
-	int threads;
-	int rank;
-	int commSize;
-	MPI_Init_thread(0, 0, MPI_THREAD_SINGLE, &threads);
-	MPI_Comm_rank(MPI_COMM_WORLD, &rank);
-	std::cout << "myrank = " << rank << std::endl;
-	MPI_Comm_size(MPI_COMM_WORLD, &commSize);
-	std::cout << "commSize = " << commSize << endl;
-	int      color = 2; //Foam uses 1
-	MPI_Comm yadeComm;  // dummy communicator;
-	MPI_Comm_split(MPI_COMM_WORLD, color, rank, &yadeComm);
-}
-
-#else
-
-void initMPI() { return; }
-
-#endif
-
-py::tuple negPosExtremeIds(int axis, Real distFactor = 1.1);
+py::tuple negPosExtremeIds(int axis, Real distFactor=1.1);
 
 py::tuple coordsAndDisplacements(int axis, py::tuple Aabb = py::tuple());
 
