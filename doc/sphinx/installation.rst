@@ -258,7 +258,7 @@ As of Yade version git-2315bd8 (or 2018.02b release), the following options are 
 	* DEBUG: compile in debug-mode (OFF by default)
 	* ENABLE_LOGGER: use `boost::log <https://www.boost.org/doc/libs/release/libs/log/>`_ library for logging separately for each class (ON by default)
 	* MAX_LOG_LEVEL: :ref:`set maximum level <maximum-log-level>` for LOG_* macros compiled with ENABLE_LOGGER, (default is 5)
-	* ENABLE_USEFUL_ERRORS: enable useful compiler errors which help a lot in error-free development.
+	* ENABLE_USEFUL_ERRORS: enable useful compiler errors which help a lot in error-free development (ON by default)
 	* CMAKE_VERBOSE_MAKEFILE: output additional information during compiling (OFF by default)
 	* SUFFIX: suffix, added after binary-names (version number by default)
 	* NOSUFFIX: do not add a suffix after binary-name (OFF by default)
@@ -478,10 +478,12 @@ To compile Yade with this type of sanitizer, use ENABLE_ASAN option::
 The compilation time, memory consumption during build and the size of build-files are much higher than during the normall build.
 Monitor RAM and disk usage during compilation to prevent out-of-RAM problems.
 
-To find the proper libasan library in your particular distribution, use the "find" command.
+To find the proper libasan library in your particular distribution, use ``locate`` or ``find /usr -iname "libasan*so"`` command. Then, launch your yade executable in connection with that libasan library, e.g.::
+
+    LD_PRELOAD=/some/path/to/libasan.so yade
 
 By default the leak detector is enabled in the asan build. Yade is producing a lot of leak warnings at the moment.
-To mute those warnings and concentrate on other memory errors, one can use detect_leaks=0 option. The full command
+To mute those warnings and concentrate on other memory errors, one can use detect_leaks=0 option. Accounting for the latter, the full command
 to run tests with the AddressSanitized-Yade on Debian 10 Buster is::
 
 	ASAN_OPTIONS=detect_leaks=0:verify_asan_link_order=false yade --test
