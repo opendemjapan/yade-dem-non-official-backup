@@ -14,8 +14,16 @@
 namespace yade { // Cannot have #include directive inside.
 
 // make sure that (void*)&vec[0]==(void*)&vec
+// we could use some `constexpr auto vectorSize=3; …… =4; depending on #ifdef EIGEN_DONT_ALIGN, then only have a single line here:
+// BOOST_STATIC_ASSERT(sizeof(Vector3r)==vectorSize*sizeof(Real));
+#ifdef EIGEN_DONT_ALIGN
 BOOST_STATIC_ASSERT(sizeof(Vector3r)==3*sizeof(Real));
-
+#else
+// For start let's try SSE vectorization without AlignedVector3.
+// Later we will use this line, where AlignedVector3 has size of four (last one unused, but still SEE potentially could give three-times speedup).
+//BOOST_STATIC_ASSERT(sizeof(Vector3r)==4*sizeof(Real));
+BOOST_STATIC_ASSERT(sizeof(Vector3r)==3*sizeof(Real));
+#endif
 
 /*! Container for Body External Variables (forces), typically forces and torques from interactions.
  * Values should be reset at every iteration by calling ForceContainer::reset();

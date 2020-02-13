@@ -166,6 +166,15 @@ def getAllVersionsCmake():
 		addVer("mpi4py", mpi4vertab[0] , mpi4vertab[1] , mpi4vertab[2] , mpi4ver )
 	except:
 		pass
+	# 23. MPFR
+	addVer("mpfr",'${MPFR_MAJOR_VERSION}','${MPFR_MINOR_VERSION}','${MPFR_PATCHLEVEL_VERSION}','${MPFR_VERSION}')
+	# 24. mpmath
+	# a simple check of mpmath is a following python command:
+	# import mpmath ; mpmath.mp.dps=50 ; mpmath.acos(0)
+	try:
+		addVer("mpmath",'${MPMATH_VERSION}'.split('.')[0],'${MPMATH_VERSION}'.split('.')[1],'${MPMATH_VERSION}'.split('.')[2],'${MPMATH_VERSION}')
+	except:
+		pass
 
 	return ret
 
@@ -247,7 +256,8 @@ def printAllVersions(rstFormat=False):
 		confD = "~/"+os.path.relpath(yade.config.confDir,os.environ['HOME'])
 	except Exception as e:
 		pass
-	print("Yade config dir:",confD)
+	print("Yade config dir: ",confD)
+	print("Yade precision :  "+str(yade.config.highPrecisionBits)+" bits, "+str(yade.config.highPrecisionDecimalPlaces)+" decimal places, with"+("" if yade.config.highPrecisionMpmath else "out")+" mpmath")
 	if(rstFormat==False): print("```")
 	print("\nLibraries used :\n")
 	print(lines)

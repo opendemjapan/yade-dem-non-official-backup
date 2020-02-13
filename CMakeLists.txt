@@ -30,6 +30,8 @@
 #  ENABLE_FEMLIKE: enable meshed solids (FEM-like)
 #  ENABLE_OAR: generate a script for oar-based task scheduler (OFF by default)
 #  ENABLE_ASAN: AddressSanitizer build, please see documentation (OFF by default)
+#  ENABLE_MPFR: use https://www.mpfr.org/ library, can be used for higher precision calculations or for CGAL exact predicates (OFF by default)
+#  REAL_PRECISION_BITS , REAL_DECIMAL_PLACES: specify either of them to use a custom calculation precision. By default double (64 bits, 15 decimal places) precision is used.
 #  runtimePREFIX: used for packaging, when install directory is not the same is runtime directory (/usr/local by default)
 #  CHUNKSIZE: set >1, if you want several sources to be compiled at once. Increases compilation speed and RAM-consumption during it (1 by default)
 #  VECTORIZE: enables vectorization and alignment in Eigen3 library, experimental (OFF by default)
@@ -81,6 +83,7 @@ OPTION(ENABLE_MASK_ARBITRARY "Enable arbitrary precision of bitmask variables (o
 OPTION(ENABLE_PROFILING "Enable profiling, e.g. shows some more metrics, which can define bottlenecks of the code (OFF by default)" OFF)
 OPTION(ENABLE_POTENTIAL_PARTICLES "Enable potential particles" ON)
 OPTION(ENABLE_OAR "Generate script for oar-based task scheduler" OFF)
+OPTION(ENABLE_MPFR "Use mpfr library (higher precision calculations or CGAL exact predicates)" OFF)
 OPTION(USE_QT5 "USE Qt5 for GUI" ON)
 OPTION(ENABLE_POTENTIAL_BLOCKS "Enable PotentialBlocks" ON)
 OPTION(ENABLE_DEFORM "Enable Deformation Engine" OFF)
@@ -328,6 +331,252 @@ MESSAGE(STATUS   "${Esc}[36mChosen compiler flags are: CMAKE_CXX_FLAGS = ${CMAKE
 #====== ** END Compiler flags ** ======
 #======================================
 
+#======================================
+#====== **** Real precision **** ======
+#======================================
+#
+# This section accepts either one of these two input parameters:
+#  * REAL_PRECISION_BITS
+#  * REAL_DECIMAL_PLACES
+# Additionally:
+#  * ENABLE_MPFR - optional: if more precision than float128 is required then either MPFR or boost::multiprecision::cpp_bin_float type is used.
+#
+# A hardware-accelerated numerical type is used when available, otherwise mpfr library (or boost cpp_bin_float.hpp) is used for arbitrary precision. The supported types are following:
+#     type                   bits     decimal places
+#     float,float32_t        32       6                      hardware accelerated
+#     double,float64_t       64       15                     hardware accelerated
+#     long double,float80_t  80       18                     hardware accelerated
+#     float128_t             128      33                     depending on processor type it can be hardware accelerated
+#     mpfr                   Nbit     Nbit/(log(2)/log(10))
+#     boost::cpp_bin_float   Nbit     Nbit/(log(2)/log(10))
+#
+# This section does following things:
+#  * set REAL_PRECISION_BITS as one of: 32,64,80,128 or higher
+#  * set REAL_DECIMAL_PLACES as one of:  6,15,18, 33 or higher
+#  * set REAL_USE_ARBITRARY  as one of: --- "OFF" -- or "MPFR" or "BOOST_BIN_FLOAT"
+#  * set REAL_USE_MPMATH     as one of: -OFF-,------ON--------
+#  * set REAL_PREC_NAME      as one of: "PrecisionFloat" "PrecisionDouble", "PrecisionLongDouble", "PrecisionFloat128", "PrecisionMpfr" or "PrecisionBoostBinFloat"
+#  * set CONFIGURED_FEATS    ${REAL_PREC_NAME} ${REAL_USE_MPMATH}
+#  * #define YADE_REAL_BIT  REAL_PRECISION_BITS
+#  * #define YADE_REAL_DEC  REAL_DECIMAL_PLACES
+#  * #define YADE_REAL_MPFR    // defined when Real is expressed using mpfr (requires mpfr)
+#  * #define YADE_REAL_BBFLOAT // defined when Real is expressed using boost::multiprecision::cpp_bin_float
+#  * #define YADE_MPFR         // defined when yade links with optional mpfr library, for example to use with CGAL exact predicates. Unrelated about whether Real uses arbitrary precision.
+#
+# Some useful links:
+# https://www.boost.org/doc/libs/1_71_0/libs/multiprecision/doc/html/boost_multiprecision/tut/floats/float128.html
+# https://www.boost.org/doc/libs/1_71_0/libs/multiprecision/doc/html/boost_multiprecision/intro.html
+# https://www.boost.org/doc/libs/1_71_0/libs/multiprecision/doc/html/boost_multiprecision/tut/floats/mpfr_float.html
+# http://charette.no-ip.com:81/programming/doxygen/boost/classstd_1_1numeric__limits_3_01boost_1_1multiprecision_1_1number_3_01boost_1_1multiprecision_1_1aef0fd61e32c5f58e49aeed0766e135.html
+# http://christian-seiler.de/projekte/fpmath/
+
+MESSAGE(STATUS "Determining preferred precision of Real numbers")
+
+SET(REAL_USE_ARBITRARY "OFF") # this line later might need some extra IF() if someone will want to use CGAL exact predicates, see lib/base/AliasCGAL.hpp 'CGAL definitions - does not work with another kernel'
+
+IF( (    REAL_DECIMAL_PLACES) AND (    REAL_PRECISION_BITS))
+  MESSAGE(FATAL_ERROR "Cannot specify both REAL_DECIMAL_PLACES and REAL_PRECISION_BITS")
+ENDIF()
+
+IF( (NOT REAL_DECIMAL_PLACES) AND (NOT REAL_PRECISION_BITS))
+  SET(REAL_PRECISION_BITS "64")
+  SET(REAL_DECIMAL_PLACES "15")
+  SET(REAL_PREC_NAME "PrecisionDouble")
+ENDIF()
+
+function(floatexprToInt expr output)
+    # If "%f" was instead of "%i" in this place  ↓↓ then it would return a floating point value
+    execute_process(COMMAND awk "BEGIN {printf \"%i\",${expr}}" OUTPUT_VARIABLE __output)
+    set(${output} ${__output} PARENT_SCOPE)
+endfunction()
+
+IF( (    REAL_DECIMAL_PLACES) AND (NOT REAL_PRECISION_BITS))
+  IF(${REAL_DECIMAL_PLACES} LESS 7)
+    SET(REAL_PRECISION_BITS "32")
+    SET(REAL_DECIMAL_PLACES "6")
+    SET(REAL_PREC_NAME "PrecisionFloat")
+  ELSEIF(${REAL_DECIMAL_PLACES} LESS 16)
+    SET(REAL_PRECISION_BITS "64")
+    SET(REAL_DECIMAL_PLACES "15")
+    SET(REAL_PREC_NAME "PrecisionDouble")
+  ELSEIF(${REAL_DECIMAL_PLACES} LESS 19)
+    SET(REAL_PRECISION_BITS "80")
+    SET(REAL_DECIMAL_PLACES "18")
+    SET(REAL_PREC_NAME "PrecisionLongDouble")
+    SET(REAL_USE_MPMATH "ON")
+  ELSEIF(${REAL_DECIMAL_PLACES} LESS 34)
+    SET(REAL_PRECISION_BITS "128")
+    SET(REAL_DECIMAL_PLACES "33")
+    SET(REAL_PREC_NAME "PrecisionFloat128")
+    SET(REAL_USE_MPMATH "ON")
+  ELSEIF(${REAL_DECIMAL_PLACES} LESS 39)
+    MESSAGE(STATUS "${Esc}[36mNote: decimal places between 34 and 39 make it unclear if you want mpfr or float128, defaulting to float128. It is because some bits are used by the exponent.${Esc}[0m")
+    SET(REAL_PRECISION_BITS "128")
+    SET(REAL_DECIMAL_PLACES "33")
+    SET(REAL_PREC_NAME "PrecisionFloat128")
+    SET(REAL_USE_MPMATH "ON")
+  ELSE()
+    # calculate Nbits as Ndecimal/((log(2)/log(10)))
+    floatexprToInt("(${REAL_DECIMAL_PLACES}/0.30102999566398119521)" REAL_PRECISION_BITS)
+    #MATH(EXPR REAL_PRECISION_BITS "(${REAL_DECIMAL_PLACES}/0.30102999566398119521)") # ← doesn't work with floats
+    SET(REAL_USE_ARBITRARY "ON") # we know it has to be arbitrary, but we don't know yet if mpfr is available
+    SET(REAL_USE_MPMATH "ON")
+  ENDIF()
+ENDIF()
+
+IF( (NOT REAL_DECIMAL_PLACES) AND (    REAL_PRECISION_BITS))
+  IF(${REAL_PRECISION_BITS} LESS 33)
+    SET(REAL_PRECISION_BITS "32")
+    SET(REAL_DECIMAL_PLACES "6")
+    SET(REAL_PREC_NAME "PrecisionFloat")
+  ELSEIF(${REAL_PRECISION_BITS} LESS 65)
+    SET(REAL_PRECISION_BITS "64")
+    SET(REAL_DECIMAL_PLACES "15")
+    SET(REAL_PREC_NAME "PrecisionDouble")
+  ELSEIF(${REAL_PRECISION_BITS} LESS 81)
+    SET(REAL_PRECISION_BITS "80")
+    SET(REAL_DECIMAL_PLACES "18")
+    SET(REAL_PREC_NAME "PrecisionLongDouble")
+    SET(REAL_USE_MPMATH "ON")
+  ELSEIF(${REAL_PRECISION_BITS} LESS 129)
+    SET(REAL_PRECISION_BITS "128")
+    SET(REAL_DECIMAL_PLACES "33")
+    SET(REAL_PREC_NAME "PrecisionFloat128")
+    SET(REAL_USE_MPMATH "ON")
+  ELSE()
+    # calculate Ndecimal as Nbits*((log(2)/log(10)))
+    floatexprToInt("(${REAL_PRECISION_BITS}*0.30102999566398119521)" REAL_DECIMAL_PLACES)
+    SET(REAL_USE_ARBITRARY "ON") # we know it has to be arbitrary, but we don't know yet if mpfr is available
+    SET(REAL_USE_MPMATH "ON")
+  ENDIF()
+ENDIF()
+
+IF(REAL_USE_ARBITRARY)
+  IF(NOT ENABLE_MPFR)
+    SET(REAL_PREC_NAME "PrecisionBoostBinFloat${REAL_DECIMAL_PLACES}")
+    SET(REAL_USE_ARBITRARY "BOOST_BIN_FLOAT")
+    ADD_DEFINITIONS("-DYADE_REAL_BBFLOAT")
+    MESSAGE(STATUS "To use faster higher precision use -DENABLE_MPFR=ON cmake option. Currently a simple type boost::multiprecision::cpp_bin_float will be used.")
+  ELSE()
+    SET(REAL_PREC_NAME "PrecisionMpfr${REAL_DECIMAL_PLACES}")
+    SET(REAL_USE_ARBITRARY "MPFR")
+    ADD_DEFINITIONS("-DYADE_REAL_MPFR")
+    MESSAGE(STATUS "Real type will use mpfr precision.")
+  ENDIF()
+ENDIF()
+
+IF(REAL_USE_MPMATH)
+  FIND_PACKAGE(Mpmath REQUIRED)
+  IF(MPMATH_FOUND)
+    MESSAGE(STATUS "python-mpmath found, version: ${MPMATH_VERSION}")
+    SET(CONFIGURED_FEATS "${CONFIGURED_FEATS} mpmath")
+    SET(MPMATH_IS_USED "True")
+  ELSE()
+    MESSAGE(FATAL_ERROR "Cannot find python-mpmath or python3-mpmath package http://mpmath.org to use high precision in python, but it is necessary for selected Real precision.")
+  ENDIF()
+ELSE()
+  SET(DISABLED_FEATS "${DISABLED_FEATS} mpmath")
+  SET(MPMATH_IS_USED "False")
+ENDIF()
+
+IF(NOT ((${REAL_PRECISION_BITS} EQUAL 64)))
+# This means that new high-precision capabilities will be used. To make this work we need a patched version of /usr/include/miniegen
+  ADD_DEFINITIONS("-DMINIEIGEN_OVERRIDE")
+  FIND_PACKAGE(MiniEigenOverride REQUIRED)
+  IF(NOT MINIEIGENOVERRIDE_FOUND)
+    MESSAGE(FATAL_ERROR "Cannot find python3-minieigen version in /usr/include/miniegen which supports #ifndef MINIEIGEN_OVERRIDE")
+  ENDIF()
+
+  MESSAGE(STATUS "Checking compiler version for ${REAL_PREC_NAME}")
+  IF(NOT ALLOW_CRASHES)
+    IF(REAL_USE_ARBITRARY AND ENABLE_MPFR)
+      IF(CMAKE_CXX_COMPILER_VERSION VERSION_LESS 8.3.0 )
+        MESSAGE(FATAL_ERROR "MPFR works since g++ version around 8.3.0. For possible supported platforms see https://gitlab.com/cosurgi/minieigen-real/pipelines/104924921 you can use -DALLOW_CRASHES=ON to override.")
+      ENDIF()
+    ELSE()
+      IF(CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9.2.1 )
+        MESSAGE(FATAL_ERROR "High precision '${REAL_PREC_NAME}' works since g++ version around 9.2.1. For possible supported platforms see https://gitlab.com/cosurgi/minieigen-real/pipelines/104924921 you can use -DALLOW_CRASHES=ON to override.")
+      ENDIF()
+    ENDIF()
+  ELSE()
+    MESSAGE(STATUS "${Esc}[31mSkipping this check, ALLOW_CRASHES=ON${Esc}[0m")
+  ENDIF()
+ENDIF()
+
+ADD_DEFINITIONS("-DYADE_REAL_BIT=${REAL_PRECISION_BITS}")
+ADD_DEFINITIONS("-DYADE_REAL_DEC=${REAL_DECIMAL_PLACES}")
+
+SET(CONFIGURED_FEATS "${CONFIGURED_FEATS} ${REAL_PREC_NAME}")
+
+IF(ENABLE_MPFR)
+  FIND_PACKAGE(MPFR REQUIRED)
+  FIND_PACKAGE(MPFRCPP REQUIRED)
+  IF(MPFR_FOUND AND MPFRCPP_FOUND)
+    SET(CONFIGURED_FEATS "${CONFIGURED_FEATS} MPFR")
+    MESSAGE(STATUS "MPFR enabled, version: ${MPFR_VERSION}, linking with ${MPFR_LIBRARIES}")
+    ADD_DEFINITIONS("-DYADE_MPFR")
+  ELSE()
+    MESSAGE(FATAL_ERROR "Cannot find MPFR library https://www.mpfr.org, two debian packages libmpfr-dev libmpfrc++-dev")
+  ENDIF()
+ELSE()
+  SET(DISABLED_FEATS "${DISABLED_FEATS} MPFR")
+  MESSAGE(STATUS "mpfr disabled")
+ENDIF()
+
+IF(REAL_USE_ARBITRARY EQUAL "ON")
+  MESSAGE(FATAL_ERROR " there's an error in CMakeLists.txt, REAL_USE_ARBITRARY == ${REAL_USE_ARBITRARY}, but should be OFF,MPFR,BOOST_BIN_FLOAT")
+ENDIF()
+
+MESSAGE(STATUS "Will use ${Esc}[93m${REAL_PREC_NAME}${Esc}[0m as Real type with ${Esc}[36m${REAL_DECIMAL_PLACES}${Esc}[0m decimal places precision and use ${Esc}[36m${REAL_PRECISION_BITS}${Esc}[0m bits of storage.")
+#======================================
+#====== * Unsupported features * ======
+#======================================
+# non-double Real precision does not work with extarnal library cholmod.
+IF(NOT (${REAL_PRECISION_BITS} EQUAL 64))
+  IF(ENABLE_TWOPHASEFLOW OR ENABLE_LINSOLV OR ENABLE_PFVFLOW)
+     MESSAGE(STATUS "ENABLE_TWOPHASEFLOW OR ENABLE_LINSOLV OR ENABLE_PFVFLOW were disabled automatically because they use double precision external library: cholesky linear solver. It can be replaced with native Eigen solvers, then it will work.")
+     SET(ENABLE_TWOPHASEFLOW OFF)
+     SET(ENABLE_LINSOLV OFF)
+     SET(ENABLE_PFVFLOW OFF)
+  ENDIF(ENABLE_TWOPHASEFLOW OR ENABLE_LINSOLV OR ENABLE_PFVFLOW)
+  IF(ENABLE_TWOPHASEFLOW OR ENABLE_LINSOLV OR ENABLE_PFVFLOW)
+    MESSAGE(FATAL_ERROR "Cannot (yet) use ENABLE_TWOPHASEFLOW OR ENABLE_LINSOLV OR ENABLE_PFVFLOW with high precision.")
+  ENDIF(ENABLE_TWOPHASEFLOW OR ENABLE_LINSOLV OR ENABLE_PFVFLOW)
+  IF(ENABLE_POTENTIAL_BLOCKS)
+     MESSAGE(STATUS "ENABLE_POTENTIAL_BLOCKS was disabled because external library coinor can only work with double type.")
+     SET(ENABLE_POTENTIAL_BLOCKS OFF)
+  ENDIF(ENABLE_POTENTIAL_BLOCKS)
+  IF(ENABLE_POTENTIAL_BLOCKS)
+    MESSAGE(FATAL_ERROR "Cannot (yet) use ENABLE_POTENTIAL_BLOCKS with high precision.")
+  ENDIF(ENABLE_POTENTIAL_BLOCKS)
+  IF(ENABLE_MPI)
+     MESSAGE(STATUS "ENABLE_MPI was disabled because it hasn't been tested. It is possible that a pure python-only library will correctly send mpmath.mpf(…) high precision Real type over network, but this was not tested.")
+     SET(ENABLE_MPI OFF)
+  ENDIF(ENABLE_MPI)
+  IF(ENABLE_MPI)
+    MESSAGE(FATAL_ERROR "Cannot (yet) use ENABLE_MPI with high precision.")
+  ENDIF(ENABLE_MPI)
+ENDIF(NOT (${REAL_PRECISION_BITS} EQUAL 64))
+
+IF(${REAL_PRECISION_BITS} GREATER 128)
+  IF(ENABLE_OPENMP)
+     MESSAGE(STATUS "OpenMP was disabled automatically because memcpy(…) in OpenMPAccumulator does not work correctly with precision different than 'double', 'long double' or 'float128'.")
+     SET(ENABLE_OPENMP OFF)
+  ENDIF(ENABLE_OPENMP)
+  IF(ENABLE_OPENMP)
+    MESSAGE(FATAL_ERROR "Cannot (yet) use ENABLE_OPENMP with precision higher than 128 bits")
+  ENDIF(ENABLE_OPENMP)
+ENDIF(${REAL_PRECISION_BITS} GREATER 128)
+
+# This is for testing compilation with Real as float. Only useful to have wider testing coverage, not for real world use.
+IF(${REAL_PRECISION_BITS} EQUAL 32)
+  SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-error=float-conversion -Wno-error=narrowing")
+ENDIF()
+
+#======================================
+#====== ** END Real precision ** ======
+#======================================
+
 #===========================================================
 
 FIND_PACKAGE(BZip2 REQUIRED)
@@ -348,7 +597,11 @@ IF (EIGEN3_FOUND)
     MESSAGE(STATUS "Disable vectorization")
     ADD_DEFINITIONS("-DEIGEN_DONT_VECTORIZE -DEIGEN_DONT_ALIGN -DEIGEN_DISABLE_UNALIGNED_ARRAY_ASSERT")
   ELSE (NOT VECTORIZE)
+    IF(CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9.2.1 )
+      MESSAGE(FATAL_ERROR "SSE vectorization works since g++ version around 9.2.1.")
+    ENDIF()
     MESSAGE(STATUS "Enable vectorization")
+    SET(CONFIGURED_FEATS "${CONFIGURED_FEATS} VECTORIZE")
   ENDIF (NOT VECTORIZE)
 
 ENDIF(EIGEN3_FOUND)
@@ -845,6 +1098,15 @@ TARGET_LINK_LIBRARIES(yade ${Boost_LIBRARIES} ${PYTHON_LIBRARIES} ${LINKLIBS} -l
 SET_TARGET_PROPERTIES(yade  PROPERTIES LINK_FLAGS "-Wl,--as-needed" )
 TARGET_LINK_LIBRARIES(boot yade)
 
+IF(ENABLE_MPFR)
+  TARGET_LINK_LIBRARIES(yade ${MPFR_LIBRARIES})
+ENDIF()
+
+IF(REAL_PRECISION_BITS EQUAL 128)
+  # the quadmath library is a part of g++ package, no need to check if it is installed.
+  TARGET_LINK_LIBRARIES(yade -lquadmath)
+ENDIF()
+
 IF(ENABLE_VTK)
   IF(${VTK_MAJOR_VERSION} GREATER 5)
     TARGET_LINK_LIBRARIES(yade ${VTK_LIBRARIES})
@@ -912,6 +1174,8 @@ FILE(GLOB filesGUItestHelper "${CMAKE_CURRENT_SOURCE_DIR}/scripts/checks-and-tes
 INSTALL(FILES ${filesGUItestHelper} DESTINATION ${YADE_PY_PATH}/yade)
 INSTALL(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/scripts/checks-and-tests/checks/data/" DESTINATION ${YADE_PY_PATH}/yade/tests/checks/data)
 INSTALL(FILES "${CMAKE_CURRENT_SOURCE_DIR}/doc/yade-logo-note.png" DESTINATION "${YADE_DOC_PATH}/img")
+FILE(GLOB filesHP "${CMAKE_CURRENT_SOURCE_DIR}/py/high-precision/*.py" "${CMAKE_CURRENT_SOURCE_DIR}/py/tests/testMathHelper.py")
+INSTALL(FILES ${filesHP} DESTINATION ${YADE_PY_PATH}/yade)
 
 INSTALL(TARGETS boot DESTINATION "${YADE_PY_PATH}/yade/")
 INSTALL(TARGETS yade DESTINATION ${YADE_LIB_PATH})

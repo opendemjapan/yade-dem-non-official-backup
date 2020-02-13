@@ -1,15 +1,15 @@
-// © 2010 Václav Šmilauer <eudoxos@arcig.cz>
-//   2012 Anton Gladky
-//   2019 Janek Kozicki
+/*************************************************************************
+*  2010 Václav Šmilauer                                                  *
+*  2012 Anton Gladky                                                     *
+*  2019 Janek Kozicki                                                    *
+*                                                                        *
+*  This program is free software; it is licensed under the terms of the  *
+*  GNU General Public License v2 or later. See file LICENSE for details. *
+*************************************************************************/
 
 #pragma once
 
-#ifdef QUAD_PRECISION
-	using quad = long double;
-	using Real = quad;
-#else
-	using Real = double;
-#endif
+#include <lib/high-precision/Real.hpp>
 
 #include <cassert>
 #include <iostream>
@@ -49,8 +49,6 @@
 	#define YADE_PTR_DYN_CAST ::boost::dynamic_pointer_cast
 #endif
 
-#define EIGEN_DONT_PARALLELIZE
-
 #ifdef YADE_MASK_ARBITRARY
 	#include <bitset>
 #endif
@@ -62,27 +60,12 @@
 #include<boost/serialization/nvp.hpp>
 #include<boost/serialization/is_bitwise_serializable.hpp>
 
-// This is temporary - before finalizing high precision Real merge.
-namespace yade {
-using Real    = ::Real;
-using Complex = ::std::complex<Real>; // complex is by default enabled in minieigen, this is needed for full interoperability.
-namespace math {
-	using Real           = ::yade::Real;
-	using UnderlyingReal = ::yade::Real;
-}
-}
-
-// The functions will now appear in yade::math namespace. So all of the other code can be transitioned from using ::std:: to using ::yade::math::
-// After transition to high precision this define YADE_REAL_MATH_NAMESPACE will depend on the type of the UnderlyingReal used
-// see https://gitlab.com/yade-dev/trunk/blob/highPrecisionReal/lib/high-precision/Real.hpp
-// It can be ::std or ::boost::multiprecision, also ::mpfr works but is not used (crrently)
-#define YADE_REAL_MATH_NAMESPACE ::std
-#include <lib/high-precision/MathFunctions.hpp>
-#undef YADE_REAL_MATH_NAMESPACE
-
 // https://en.cppreference.com/w/cpp/language/unqualified_lookup
 // https://en.cppreference.com/w/cpp/language/qualified_lookup
 // https://en.cppreference.com/w/cpp/language/namespace
+
+using Real=::yade::Real; // FIXME - remove this line
+
 namespace yade { // Cannot have #include directive inside.
 
 
@@ -104,41 +87,6 @@ using std::swap;
 using std::type_info;
 using std::vector;
 using boost::shared_ptr;
-
-template<typename Scalar> using Vector2 = Eigen::Matrix<Scalar,2,1>;
-using Vector2i = Vector2<int>;
-using Vector2r = Vector2<Real>;
-
-template <typename Scalar> using Vector4 = Eigen::Matrix<Scalar, 4, 1>;
-using Vector4r  = Vector4<Real>;
-using Vector4i = Vector4<int>;
-
-template<typename Scalar> using Vector3 = Eigen::Matrix<Scalar,3,1>;
-using Vector3i = Vector3<int>;
-using Vector3r = Vector3<Real>;
-
-template<typename Scalar> using Vector6 = Eigen::Matrix<Scalar,6,1>;
-using Vector6i = Vector6<int>;
-using Vector6r = Vector6<Real>;
-
-template<typename Scalar> using Matrix3 = Eigen::Matrix<Scalar,3,3>;
-using Matrix3i = Matrix3<int>;
-using Matrix3r = Matrix3<Real>;
-
-template<typename Scalar> using Matrix6 = Eigen::Matrix<Scalar,6,6>;
-using Matrix6i = Matrix6<int>;
-using Matrix6r = Matrix6<Real>;
-
-using VectorXr  = Eigen::Matrix<Real, Eigen::Dynamic, 1>; // It's only for this double → Real merge request to work. In !366 it is moved to lib/high-precision/MathEigenTypes.hpp
-using MatrixXr = Eigen::Matrix<Real, Eigen::Dynamic, Eigen::Dynamic>;
-
-using Quaternionr = Eigen::Quaternion<Real>;
-using AngleAxisr  = Eigen::AngleAxis<Real>;
-using AlignedBox2r = Eigen::AlignedBox<Real,2>;
-using AlignedBox3r = Eigen::AlignedBox<Real,3>;
-
-using Eigen::AngleAxis;
-using Eigen::Quaternion;
 
 // in some cases, we want to initialize types that have no default constructor (OpenMPAccumulator, for instance)
 // template specialization will help us here
@@ -177,10 +125,9 @@ struct Math{
 	static const Scalar RAD_TO_DEG;
 	static const Scalar EPSILON;
 	static const Scalar ZERO_TOLERANCE;
-	static Scalar Sign(Scalar f){ if(f<0) return -1; if(f>0) return 1; return 0; }
-
-	static Scalar UnitRandom(){ return ((double)rand()/((double)(RAND_MAX))); }
-	static Scalar SymmetricRandom(){ return 2.*(((double)rand())/((double)(RAND_MAX)))-1.; }
+	static Scalar Sign(Scalar f){ return ::yade::math::sign(f); }// { if(f<0) return -1; if(f>0) return 1; return 0; }
+	static Scalar UnitRandom(){ return ::yade::math::unitRandom(); } //((double)rand()/((double)(RAND_MAX)))
+	static Scalar SymmetricRandom(){ return ::yade::math::random(); } //2.*(((double)rand())/((double)(RAND_MAX)))-1.
 	static Scalar FastInvCos0(Scalar fValue) {
 	  Scalar fRoot = sqrt(((Scalar)1.0)-fValue);
 	  Scalar fResult = -(Scalar)0.0187293;
@@ -231,10 +178,13 @@ Vector6<Scalar> tensor_toVoigt(const Matrix3<Scalar>& m, bool strain=false){
 	Vector6<Scalar> ret; ret<<m(0,0),m(1,1),m(2,2),k*.5*(m(1,2)+m(2,1)),k*.5*(m(2,0)+m(0,2)),k*.5*(m(0,1)+m(1,0)); return ret;
 }
 
-const Real NaN(std::numeric_limits<Real>::signaling_NaN());
+const Real
+        NaN(std::numeric_limits<Real>::has_signaling_NaN
+                    ? std::numeric_limits<Real>::signaling_NaN()
+                    : (std::numeric_limits<Real>::has_quiet_NaN ? std::numeric_limits<Real>::quiet_NaN() : math::abs(Real(0) / Real(0))));
 
 // void quaternionToEulerAngles (const Quaternionr& q, Vector3r& eulerAngles,Real threshold=1e-6f);
-template<typename Scalar> void quaterniontoGLMatrix(const Quaternion<Scalar>& q, Scalar m[16]){
+template<typename Scalar> void quaterniontoGLMatrix(const Eigen::Quaternion<Scalar>& q, Scalar m[16]){
 	Scalar w2=2.*q.w(), x2=2.*q.x(), y2=2.*q.y(), z2=2.*q.z();
 	Scalar x2w=w2*q.w(), y2w=y2*q.w(), z2w=z2*q.w();
 	Scalar x2x=x2*q.x(), y2x=y2*q.x(), z2x=z2*q.x();
@@ -245,27 +195,6 @@ template<typename Scalar> void quaterniontoGLMatrix(const Quaternion<Scalar>& q,
 	m[2]=z2x-y2w;      m[6]=z2y+x2w;      m[10]=1.-(x2x+y2y); m[14]=0;
 	m[3]=0.;           m[7]=0.;           m[11]=0.;           m[15]=1.;
 }
-
-// se3
-template <class Scalar>
-class Se3
-{
-	public :
-		Vector3<Scalar>	position;
-		Quaternion<Scalar>	orientation;
-		Se3(){};
-		Se3(Vector3<Scalar> rkP, Quaternion<Scalar> qR){ position = rkP; orientation = qR; }
-		Se3(const Se3<Scalar>& s){position = s.position;orientation = s.orientation;}
-		Se3(Se3<Scalar>& a,Se3<Scalar>& b){
-			position  = b.orientation.inverse()*(a.position - b.position);  
-			orientation = b.orientation.inverse()*a.orientation;
-		}
-		Se3<Scalar> inverse(){ return Se3(-(orientation.inverse()*position), orientation.inverse());}
-		void toGLMatrix(float m[16]){ orientation.toGLMatrix(m); m[12] = position[0]; m[13] = position[1]; m[14] = position[2];}
-		Vector3<Scalar> operator * (const Vector3<Scalar>& b ){return orientation*b+position;}
-		Se3<Scalar> operator * (const Quaternion<Scalar>& b ){return Se3<Scalar>(position , orientation*b);}
-		Se3<Scalar> operator * (const Se3<Scalar>& b ){return Se3<Scalar>(orientation*b.position+position,orientation*b.orientation);}
-};
 
 // functions
 template<typename Scalar> Scalar unitVectorsAngle(const Vector3<Scalar>& a, const Vector3<Scalar>& b){ return acos(a.dot(b)); }
@@ -293,114 +222,8 @@ bool operator&&(bool b, const mask_t& g);
 using mask_t = int;
 #endif
 
-using Se3r = Se3<Real>;
 
 } // namespace yade
 
-/*
- * Serialization of math classes
- */
-
-// fast serialization (no version info and no tracking) for basic math types
-// http://www.boost.org/doc/libs/1_42_0/libs/serialization/doc/traits.html#bitwise
-BOOST_IS_BITWISE_SERIALIZABLE(yade::Vector2r);
-BOOST_IS_BITWISE_SERIALIZABLE(yade::Vector2i);
-BOOST_IS_BITWISE_SERIALIZABLE(yade::Vector3r);
-BOOST_IS_BITWISE_SERIALIZABLE(yade::Vector3i);
-BOOST_IS_BITWISE_SERIALIZABLE(yade::Vector6r);
-BOOST_IS_BITWISE_SERIALIZABLE(yade::Vector6i);
-BOOST_IS_BITWISE_SERIALIZABLE(yade::Quaternionr);
-BOOST_IS_BITWISE_SERIALIZABLE(yade::Se3r);
-BOOST_IS_BITWISE_SERIALIZABLE(yade::Matrix3r);
-BOOST_IS_BITWISE_SERIALIZABLE(yade::Matrix6r);
-
-
-namespace boost {
-namespace serialization {
-
-template<class Archive>
-void serialize(Archive & ar, yade::Vector2r & g, const unsigned int /*version*/){
-	Real &x=g[0], &y=g[1];
-	ar & BOOST_SERIALIZATION_NVP(x) & BOOST_SERIALIZATION_NVP(y);
-}
-
-template<class Archive>
-void serialize(Archive & ar, yade::Vector2i & g, const unsigned int /*version*/){
-	int &x=g[0], &y=g[1];
-	ar & BOOST_SERIALIZATION_NVP(x) & BOOST_SERIALIZATION_NVP(y);
-}
-
-template<class Archive>
-void serialize(Archive & ar, yade::Vector3r & g, const unsigned int /*version*/)
-{
-	Real &x=g[0], &y=g[1], &z=g[2];
-	ar & BOOST_SERIALIZATION_NVP(x) & BOOST_SERIALIZATION_NVP(y) & BOOST_SERIALIZATION_NVP(z);
-}
-
-template<class Archive>
-void serialize(Archive & ar, yade::Vector3i & g, const unsigned int /*version*/){
-	int &x=g[0], &y=g[1], &z=g[2];
-	ar & BOOST_SERIALIZATION_NVP(x) & BOOST_SERIALIZATION_NVP(y) & BOOST_SERIALIZATION_NVP(z);
-}
-
-template<class Archive>
-void serialize(Archive & ar, yade::Vector6r & g, const unsigned int /*version*/){
-	Real &v0=g[0], &v1=g[1], &v2=g[2], &v3=g[3], &v4=g[4], &v5=g[5];
-	ar & BOOST_SERIALIZATION_NVP(v0) & BOOST_SERIALIZATION_NVP(v1) & BOOST_SERIALIZATION_NVP(v2) & BOOST_SERIALIZATION_NVP(v3) & BOOST_SERIALIZATION_NVP(v4) & BOOST_SERIALIZATION_NVP(v5);
-}
-
-template<class Archive>
-void serialize(Archive & ar, yade::Vector6i & g, const unsigned int /*version*/){
-	int &v0=g[0], &v1=g[1], &v2=g[2], &v3=g[3], &v4=g[4], &v5=g[5];
-	ar & BOOST_SERIALIZATION_NVP(v0) & BOOST_SERIALIZATION_NVP(v1) & BOOST_SERIALIZATION_NVP(v2) & BOOST_SERIALIZATION_NVP(v3) & BOOST_SERIALIZATION_NVP(v4) & BOOST_SERIALIZATION_NVP(v5);
-}
-
-template<class Archive>
-void serialize(Archive & ar, yade::Quaternionr & g, const unsigned int /*version*/)
-{
-	Real &w=g.w(), &x=g.x(), &y=g.y(), &z=g.z();
-	ar & BOOST_SERIALIZATION_NVP(w) & BOOST_SERIALIZATION_NVP(x) & BOOST_SERIALIZATION_NVP(y) & BOOST_SERIALIZATION_NVP(z);
-}
-
-template<class Archive>
-void serialize(Archive & ar, yade::Se3r & g, const unsigned int /*version*/){
-	yade::Vector3r& position=g.position; yade::Quaternionr& orientation=g.orientation;
-	ar & BOOST_SERIALIZATION_NVP(position) & BOOST_SERIALIZATION_NVP(orientation);
-}
-
-template<class Archive>
-void serialize(Archive & ar, yade::Matrix3r & m, const unsigned int /*version*/){
-	Real &m00=m(0,0), &m01=m(0,1), &m02=m(0,2), &m10=m(1,0), &m11=m(1,1), &m12=m(1,2), &m20=m(2,0), &m21=m(2,1), &m22=m(2,2);
-	ar & BOOST_SERIALIZATION_NVP(m00) & BOOST_SERIALIZATION_NVP(m01) & BOOST_SERIALIZATION_NVP(m02) &
-		BOOST_SERIALIZATION_NVP(m10) & BOOST_SERIALIZATION_NVP(m11) & BOOST_SERIALIZATION_NVP(m12) &
-		BOOST_SERIALIZATION_NVP(m20) & BOOST_SERIALIZATION_NVP(m21) & BOOST_SERIALIZATION_NVP(m22);
-}
-
-template<class Archive>
-void serialize(Archive & ar, yade::Matrix6r & m, const unsigned int /*version*/){
-	Real &m00=m(0,0), &m01=m(0,1), &m02=m(0,2), &m03=m(0,3), &m04=m(0,4), &m05=m(0,5);
-	Real &m10=m(1,0), &m11=m(1,1), &m12=m(1,2), &m13=m(1,3), &m14=m(1,4), &m15=m(1,5);
-	Real &m20=m(2,0), &m21=m(2,1), &m22=m(2,2), &m23=m(2,3), &m24=m(2,4), &m25=m(2,5);
-	Real &m30=m(3,0), &m31=m(3,1), &m32=m(3,2), &m33=m(3,3), &m34=m(3,4), &m35=m(3,5);
-	Real &m40=m(4,0), &m41=m(4,1), &m42=m(4,2), &m43=m(4,3), &m44=m(4,4), &m45=m(4,5);
-	Real &m50=m(5,0), &m51=m(5,1), &m52=m(5,2), &m53=m(5,3), &m54=m(5,4), &m55=m(5,5);
-	ar & BOOST_SERIALIZATION_NVP(m00) & BOOST_SERIALIZATION_NVP(m01) & BOOST_SERIALIZATION_NVP(m02) & BOOST_SERIALIZATION_NVP(m03) & BOOST_SERIALIZATION_NVP(m04) & BOOST_SERIALIZATION_NVP(m05) &
-	   BOOST_SERIALIZATION_NVP(m10) & BOOST_SERIALIZATION_NVP(m11) & BOOST_SERIALIZATION_NVP(m12) & BOOST_SERIALIZATION_NVP(m13) & BOOST_SERIALIZATION_NVP(m14) & BOOST_SERIALIZATION_NVP(m15) &
-	   BOOST_SERIALIZATION_NVP(m20) & BOOST_SERIALIZATION_NVP(m21) & BOOST_SERIALIZATION_NVP(m22) & BOOST_SERIALIZATION_NVP(m23) & BOOST_SERIALIZATION_NVP(m24) & BOOST_SERIALIZATION_NVP(m25) &
-	   BOOST_SERIALIZATION_NVP(m30) & BOOST_SERIALIZATION_NVP(m31) & BOOST_SERIALIZATION_NVP(m32) & BOOST_SERIALIZATION_NVP(m33) & BOOST_SERIALIZATION_NVP(m34) & BOOST_SERIALIZATION_NVP(m35) &
-	   BOOST_SERIALIZATION_NVP(m40) & BOOST_SERIALIZATION_NVP(m41) & BOOST_SERIALIZATION_NVP(m42) & BOOST_SERIALIZATION_NVP(m43) & BOOST_SERIALIZATION_NVP(m44) & BOOST_SERIALIZATION_NVP(m45) &
-	   BOOST_SERIALIZATION_NVP(m50) & BOOST_SERIALIZATION_NVP(m51) & BOOST_SERIALIZATION_NVP(m52) & BOOST_SERIALIZATION_NVP(m53) & BOOST_SERIALIZATION_NVP(m54) & BOOST_SERIALIZATION_NVP(m55);
-}
-
-#ifdef YADE_MASK_ARBITRARY
-template<class Archive>
-void serialize(Archive & ar, yade::mask_t& v, const unsigned int /*version*/){
-	std::string str = v.to_string();
-	ar & BOOST_SERIALIZATION_NVP(str);
-	v = yade::mask_t(str);
-}
-#endif
-
-} // namespace serialization
-} // namespace boost
+#include <lib/high-precision/MathSerialization.hpp>
 

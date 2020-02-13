@@ -1,10 +1,22 @@
-// 2009 © Václav Šmilauer <eudoxos@arcig.cz>
+/*************************************************************************
+*  2009 Václav Šmilauer                                                  *
+*  2010 Bruno Chareyre                                                   *
+*  2010 Chiara Modenese                                                  *
+*  2014 Anton Gladky                                                     *
+*  2014 Jan Stránský                                                     *
+*  2019 François Kneib                                                   *
+*  2019 Janek Kozicki                                                    *
+*                                                                        *
+*  This program is free software; it is licensed under the terms of the  *
+*  GNU General Public License v2 or later. See file LICENSE for details. *
+*************************************************************************/
 
 // for some reading about these conversions, see e.g. https://misspent.wordpress.com/2009/09/27/how-to-write-boost-python-converters/ (except the latter advocates using some "borrowed()" in the from-Python construc(), which is not done here)
 
 #include <lib/base/Logging.hpp>
 #include <lib/base/Math.hpp>
 #include <lib/base/openmp-accu.hpp>
+#include <lib/high-precision/ToFromPythonConverter.hpp>
 #include <core/Engine.hpp>
 #include <pkg/common/Callbacks.hpp>
 #include <pkg/common/Dispatching.hpp>
@@ -68,15 +80,23 @@ struct custom_Se3r_from_seq {
 
 
 struct custom_OpenMPAccumulator_to_float {
+#if (YADE_REAL_BIT <= 64)
 	static PyObject* convert(const OpenMPAccumulator<Real>& acc) { return boost::python::incref(PyFloat_FromDouble(acc.get())); }
+#else
+	static PyObject* convert(const OpenMPAccumulator<Real>& acc) { return ArbitraryReal_to_python<Real>::convert(acc.get()); }
+#endif
 };
 struct custom_OpenMPAccumulator_from_float {
 	custom_OpenMPAccumulator_from_float()
 	{
 		boost::python::converter::registry::push_back(&convertible, &construct, boost::python::type_id<OpenMPAccumulator<Real>>());
 	}
+#if (YADE_REAL_BIT <= 64)
 	static void* convertible(PyObject* obj_ptr) { return PyFloat_Check(obj_ptr) ? obj_ptr : 0; }
-	static void  construct(PyObject* obj_ptr, boost::python::converter::rvalue_from_python_stage1_data* data)
+#else
+	static void*     convertible(PyObject* obj_ptr) { return ArbitraryReal_from_python<Real>::convertible(obj_ptr); }
+#endif
+	static void construct(PyObject* obj_ptr, boost::python::converter::rvalue_from_python_stage1_data* data)
 	{
 		void* storage = ((boost::python::converter::rvalue_from_python_storage<OpenMPAccumulator<Real>>*)(data))->storage.bytes;
 		new (storage) OpenMPAccumulator<Real>;
