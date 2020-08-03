@@ -15,13 +15,18 @@ if ('VTK' in features):
 #	tmpSaveDir='.' # Uncomment to run this script locally.
 	vtkSaveDir = tmpSaveDir+'/potentialVTKRecorders/'
 	def checkVTK(prefix):
+		vtkVer=yade.libVersions.getVersion('vtk')
+		if(vtkVer[0]==8 and vtkVer[1]==2):
+			extraPath = 'ver8.2/'
+		else:
+			extraPath = 'ver6-8.1/'
 		toSkip=[] # Here we can put sections to ignore, if too sensitive
 		section=""
 		skippedLines=0
 		fileList=[prefix+'contactPoint.10.vtu',prefix+'Id.10.vtu',prefix+'-pb.10.vtp',prefix+'vel.10.vtu']
 		for fname in fileList:
 			print("checking file: ",vtkSaveDir+fname)
-			referenceFile = open( checksPath+'/data/potentialVTKRecorders/'+fname, "r" )
+			referenceFile = open( checksPath+'/data/potentialVTKRecorders/'+extraPath+fname, "r" )
 			testedFile    = open( vtkSaveDir+fname, "r" )
 			lineCount=0
 			for line1, line2 in zip(referenceFile, testedFile):
@@ -48,7 +53,7 @@ if ('VTK' in features):
 							raise YadeCheckError("checkPotentialVTKRecorders failed in file "+fname+" line: "+str(lineCount)+", because the lines have different elements:\n"+line1+"\nvs.\n"+line2)
 						for s1, s2 in zip(sp1,sp2):
 							try:
-								if( abs( float(s1) - float(s2) ) > 1e-6 ):
+								if( abs( float(s1) - float(s2) ) > 5e-6 ):
 									raise YadeCheckError("checkPotentialVTKRecorders failed float comparison in file "+fname+" line: "+str(lineCount)+" with inputs: '"+str(s1)+ "' vs. '"+str(s2)+"'")
 							except ValueError:
 								if(s1=='>' and s2=='/>'):
