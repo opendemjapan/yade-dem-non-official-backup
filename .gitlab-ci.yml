@@ -10,6 +10,10 @@
 # image: registry.gitlab.com/yade-dev/docker-yade:debian-buster
 # image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
 # image: registry.gitlab.com/yade-dev/docker-yade:suse15
+# image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye-i386
+# image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye-mips64el # crashes, as predicted by warnings -Wcast-align
+# image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye-ppc64el
+# image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye-arm64
 #
 # Useful link to validator: https://gitlab.com/yade-dev/trunk/-/ci/lint
 
@@ -126,22 +130,24 @@ stages:
     # So let's assume that JOBSUM*concurrent < 1.3*cores and examine how this works out.
     # Current measurements indicate that non-ccached recompilation full CI job is 34 minutes, while ccached one can be as low as 10 minutes.
     - export JOBSNUM=$(case $CI_RUNNER_DESCRIPTION in
-        "y4pak") echo "17" ;;
-        "c4pak") echo "17" ;;
-        "y6pak") echo "19" ;;
-        "c6pak") echo "19" ;;
-        "y7pak") echo "16" ;;
-        "c7pak") echo "16" ;;
+        "y4pak") echo "12" ;;
+        "c4pak") echo "12" ;;
+        "y6pak") echo "7" ;;
+        "c6pak") echo "7" ;;
+        "y7pak") echo "7" ;;
+        "c7pak") echo "7" ;;
         "y8pak") echo "5"  ;;
         "c8pak") echo "5"  ;;
         "y9pak") echo "5"  ;;
         "c9pak") echo "5"  ;;
+        "atak0") echo "2"  ;;
         "yade-runner") echo "12" ;;
         "yade-runner-01") echo "1" ;;
-        *) echo "8";;
+        *) echo "5";;
         esac)
     - echo $JOBSNUM
     - if [[ ${CI_RUNNER_DESCRIPTION} == "y8pak" || ${CI_RUNNER_DESCRIPTION} == "c8pak" || ${CI_RUNNER_DESCRIPTION} == "y9pak" || ${CI_RUNNER_DESCRIPTION} == "c9pak" ]] ; then export MAX_CCACHE="500.0G"; else export MAX_CCACHE="200.0G"; fi
+    - if [[ ${CI_RUNNER_DESCRIPTION} == "atak0" ]] ; then export MAX_CCACHE="100.0G"; fi
     - echo "max_size = ${MAX_CCACHE}" > ~/.ccache/ccache.conf
     - ccache -s
     - echo $SKIP_TEST
@@ -203,13 +209,48 @@ make_bullseye:
   <<: *artifacts_definition
   image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
 
-make_32bit_bullseye:
+mk_bll_i386:
   <<: *make_definition
   <<: *artifacts_definition
   before_script:
-    # there can be only one before_script:, so the line below cannot be in a separate template
     - if [[ ${CI_MERGE_REQUEST_TITLE:0:4} == "WIP:" ]] ; then export SKIP_TEST="SKIP_TEST"; else echo "non-WIP merge request detected"; fi
-  image: registry.gitlab.com/yade-dev/docker-yade:debian-32bit-bullseye
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye-i386
+  tags:
+    - fast
+    - qemu
+
+#mk_bll_mips64el:
+#  <<: *make_definition
+#  <<: *artifacts_definition
+#  before_script:
+#    - if [[ ${CI_MERGE_REQUEST_TITLE:0:4} == "WIP:" ]] ; then export SKIP_TEST="SKIP_TEST"; else export TESTS_AFTER_MAKE="TESTS_AFTER_MAKE"; fi
+#### OR THIS
+#  before_script:
+#    - if [[ ${CI_MERGE_REQUEST_TITLE:0:4} == "WIP:" ]] ; then export SKIP_TEST="SKIP_TEST"; else echo "non-WIP merge request detected"; fi
+#  image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye-mips64el
+#  tags:
+#    - fast
+#    - qemu
+
+mk_bll_ppc64el:
+  <<: *make_definition
+  <<: *artifacts_definition
+  before_script:
+    - if [[ ${CI_MERGE_REQUEST_TITLE:0:4} == "WIP:" ]] ; then export SKIP_TEST="SKIP_TEST"; else echo "non-WIP merge request detected"; fi
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye-ppc64el
+  tags:
+    - fast
+    - qemu
+
+mk_bll_arm64:
+  <<: *make_definition
+  <<: *artifacts_definition
+  before_script:
+    - if [[ ${CI_MERGE_REQUEST_TITLE:0:4} == "WIP:" ]] ; then export SKIP_TEST="SKIP_TEST"; else echo "non-WIP merge request detected"; fi
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye-arm64
+  tags:
+    - fast
+    - qemu
 
 make_no_mpi:
   <<: *make_definition
@@ -467,13 +508,38 @@ test_bullseye:
     - make_bullseye
   needs: ["make_bullseye"]
 
-test_32bit_bullseye:
+tst_bll_i386:
   <<: *test_definition
   <<: *skip_wip_test_definition
-  image: registry.gitlab.com/yade-dev/docker-yade:debian-32bit-bullseye
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye-i386
   dependencies:
-    - make_32bit_bullseye
-  needs: ["make_32bit_bullseye"]
+    - mk_bll_i386
+  needs: ["mk_bll_i386"]
+  tags:
+    - qemu
+  timeout: 2 hours
+
+tst_bll_ppc64el:
+  <<: *test_definition
+  <<: *skip_wip_test_definition
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye-ppc64el
+  dependencies:
+    - mk_bll_ppc64el
+  needs: ["mk_bll_ppc64el"]
+  tags:
+    - qemu
+  timeout: 2 hours
+
+tst_bll_arm64:
+  <<: *test_definition
+  <<: *skip_wip_test_definition
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye-arm64
+  dependencies:
+    - mk_bll_arm64
+  needs: ["mk_bll_arm64"]
+  tags:
+    - qemu
+  timeout: 2 hours
 
 test_no_mpi:
   <<: *test_definition
@@ -662,13 +728,38 @@ check_bullseye:
     - make_bullseye
   needs: ["make_bullseye"]
 
-check_32bit_bullseye:
+ck_bll_i386:
   <<: *check_definition
   <<: *skip_wip_test_definition
-  image: registry.gitlab.com/yade-dev/docker-yade:debian-32bit-bullseye
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye-i386
   dependencies:
-    - make_32bit_bullseye
-  needs: ["make_32bit_bullseye"]
+    - mk_bll_i386
+  needs: ["mk_bll_i386"]
+  tags:
+    - qemu
+  timeout: 2 hours
+
+ck_bll_ppc64el:
+  <<: *check_definition
+  <<: *skip_wip_test_definition
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye-ppc64el
+  dependencies:
+    - mk_bll_ppc64el
+  needs: ["mk_bll_ppc64el"]
+  tags:
+    - qemu
+  timeout: 2 hours
+
+ck_bll_arm64:
+  <<: *check_definition
+  <<: *skip_wip_test_definition
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye-arm64
+  dependencies:
+    - mk_bll_arm64
+  needs: ["mk_bll_arm64"]
+  tags:
+    - qemu
+  timeout: 2 hours
 
 check_no_mpi:
   <<: *check_definition
