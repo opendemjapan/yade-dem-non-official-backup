@@ -291,6 +291,16 @@ void NewtonIntegrator::leapfrogTranslate(State* state, const Real& dt)
 		Vector3r dVel = dVelGrad * state->pos;
 		state->vel += dVel;
 	}
+	
+	if ( (state->blockedDOFs & State::DOF_X) == State::DOF_X)
+		state->vel[0] = 0.0;
+	
+	if ( (state->blockedDOFs & State::DOF_Y) == State::DOF_Y)
+		state->vel[1] = 0.0;
+	
+	if ( (state->blockedDOFs & State::DOF_Z) == State::DOF_Z)
+		state->vel[2] = 0.0;
+	
 	state->pos += state->vel * dt;
 }
 

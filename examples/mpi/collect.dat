@@ -25,3 +25,13 @@ numThreads mpi omp Nspheres N M runtime
 4 4 1 270000 300 300 144692767096
 4 None 1 270000 300 300 378365947574
 4 None 4 270000 300 300 177121066145
+numThreads mpi omp Nspheres runtime force
+3 4 1 7086 0 0.0
+numThreads mpi omp Nspheres runtime force
+3 4 1 7086 0 0.0
+numThreads mpi omp Nspheres runtime force
+3 4 1 7086 0 0.0
+numThreads mpi omp Nspheres runtime force
+3 None 1 7086 27601942962 -247986064.59674186
+numThreads mpi omp Nspheres runtime force
+3 None 1 7086 30600522291 -247986064.59674186
