@@ -31,6 +31,7 @@
 
 
 
+namespace yade { // Cannot have #include directive inside.
 
 
 typedef CGAL::Exact_predicates_inexact_constructions_kernel		K;
@@ -83,7 +84,7 @@ typedef enum DrawType
 }																Draw_Type;
 
 
-
+} // end of namespace YADE
 
 #endif /* CGAL_SHALE_HPP */
 

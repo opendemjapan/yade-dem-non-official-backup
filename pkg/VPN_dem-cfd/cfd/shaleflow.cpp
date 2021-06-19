@@ -23,6 +23,7 @@
 
 namespace yade { // Cannot have #include directive inside.
 
+
 YADE_PLUGIN((shaleflow));
 CREATE_LOGGER(shaleflow);
 
@@ -550,12 +551,12 @@ Real shaleflow::getOldPoresVolumeInPore(int psNo, int pcNo)
  * false    - if no error occured,
  * true     - if error occured.
  */
-bool shaleflow::setPoreToPoreConnection(int psNo, int pcNo, int pcUPc, int pcDOWNc, Real pcWidth, Real pcLen, bool duct2Spheres, Real cForce, Real cStress)
+bool shaleflow::setPoreToPoreConnection(int psNo, int pcNo, int pcUPc, int pcDOWNc, Real pcWidth, Real pcLen, bool duct2Spheres, Real cForce, Real cStress, Real cArea)
 {
     bool err = false;
 
     if (psNo < _maxPoresysNo)
-           simFlowPoresys.porecracksys._poresysList[psNo].setPoreToPoreConnectionData(pcNo,pcUPc,pcDOWNc,pcWidth,pcLen,duct2Spheres, cForce, cStress);
+           simFlowPoresys.porecracksys._poresysList[psNo].setPoreToPoreConnectionData(pcNo,pcUPc,pcDOWNc,pcWidth,pcLen,duct2Spheres, cForce, cStress, cArea);
     else
         err = true;
 
@@ -577,12 +578,12 @@ bool shaleflow::setPoreToPoreConnection(int psNo, int pcNo, int pcUPc, int pcDOW
  * false    - if no error occured,
  * true     - if error occured.
  */
-bool shaleflow::setPoreToPoreConnection(int psNo, int pcNo, int pcUPc, int pcDOWNc, Real pcWidth, Real pcLen, Eigen::Vector3d sPoint, Eigen::Vector3d ePoint, bool duct2Spheres, Real cForce, Real cStress)
+bool shaleflow::setPoreToPoreConnection(int psNo, int pcNo, int pcUPc, int pcDOWNc, Real pcWidth, Real pcLen, Eigen::Vector3d sPoint, Eigen::Vector3d ePoint, bool duct2Spheres, Real cForce, Real cStress, Real cArea)
 {
     bool err = false;
 
     if (psNo < _maxPoresysNo)
-           simFlowPoresys.porecracksys._poresysList[psNo].setPoreToPoreConnectionData(pcNo,pcUPc,pcDOWNc,pcWidth,pcLen,sPoint,ePoint,duct2Spheres, cForce, cStress);
+           simFlowPoresys.porecracksys._poresysList[psNo].setPoreToPoreConnectionData(pcNo,pcUPc,pcDOWNc,pcWidth,pcLen,sPoint,ePoint,duct2Spheres, cForce, cStress, cArea);
     else
         err = true;
 
@@ -602,12 +603,12 @@ bool shaleflow::setPoreToPoreConnection(int psNo, int pcNo, int pcUPc, int pcDOW
  * false    - if no error occured,
  * true     - if error occured.
  */
-bool shaleflow::updatePoreToPoreConnection(int psNo, int pcNo, Real pcWidth, Real cForce, Real cStress)
+bool shaleflow::updatePoreToPoreConnection(int psNo, int pcNo, Real pcWidth, Real cForce, Real cStress, Real cArea)
 {
     bool err = false;
 
     if (psNo < _maxPoresysNo)
-           simFlowPoresys.porecracksys._poresysList[psNo].updatePoreToPoreConnectionData(pcNo, pcWidth, cForce, cStress);
+           simFlowPoresys.porecracksys._poresysList[psNo].updatePoreToPoreConnectionData(pcNo, pcWidth, cForce, cStress, cArea);
     else
         err = true;
 
@@ -951,6 +952,19 @@ bool shaleflow::isSimulInitiated()
 
 
 /*
+ * Function returns status of simulation initialization.
+ * 
+ * Function returns:
+ * TRUE		- simulation is initiated,
+ * FALSE	- simulation isn't initiated.
+ */
+void shaleflow::setSimulUnInitiated()
+{
+	_isSimulInitiated = false;;
+}
+
+
+/*
  * Function initiate pore system with initial conditions.
  * Initial conditions mast be uniform.
  * 
@@ -1006,7 +1020,7 @@ bool shaleflow::initSimulation(Real initFluidPressure, Real initFluidTemperature
  * false    - if no error occured,
  * true     - if error occured.
  */
-std::pair<bool, Real> shaleflow::runSimulation(Real tInc, Real dT_CFD, bool skipTransformation, Real specimenMaxSize)
+std::pair<bool, Real> shaleflow::runSimulation(Real prev_tInc, Real tInc, Real dT_CFD, bool skipTransformation, Real specimenMaxSize)
 {
     std::pair<bool, Real> errCode;
 	errmess errM;
@@ -1020,7 +1034,7 @@ std::pair<bool, Real> shaleflow::runSimulation(Real tInc, Real dT_CFD, bool skip
 
 	_dTime = tInc;
 
-	errCode = simFlowPoresys.runSimulation(tInc, dT_CFD, skipTransformation, specimenMaxSize);
+	errCode = simFlowPoresys.runSimulation(prev_tInc, tInc, dT_CFD, skipTransformation, specimenMaxSize);
 
 
     return errCode;
@@ -1358,6 +1372,10 @@ Real shaleflow::getMAXtimestep(int psNo)
 		
 		if (maxVelocity < fabs(simFlowPoresys.maxVelT2T_Qphase))
 			maxVelocity = fabs(simFlowPoresys.maxVelT2T_Qphase);
+		
+		
+		if (maxVelocity < fabs(simFlowPoresys.maxPoreVelocity))
+			maxVelocity = fabs(simFlowPoresys.maxPoreVelocity);
 
 		
 		if (maxVelocity == 0.0)
@@ -1515,6 +1533,12 @@ void shaleflow::setWriteFilePath(std::string fpath)
 }
 
 
+void shaleflow::setWriteCrackPathFinderResultsTofile(bool cWrite)
+{
+	simFlowPoresys.writeCrackPathFinderResultsTofile = cWrite;
+}
+
+
 /*
  * Function sets a number of iterations to skip during writing results to file:
  * itSkip = no. 0f iterations to skip.
@@ -1632,18 +1656,6 @@ void shaleflow::setVelocityWeightValue(Real incCoeff)
 void shaleflow::setChannelT2TapertureCoeff(Real coeff)
 {
 	simFlowPoresys.channelT2TapertureCoeff = coeff;
-}
-
-
-/*
- * Function sets sets whether pore radius must be computed from real geometry:
- * realGeom	= true - if pore radius must be computed from real geometry, otherwise = false.
- * 
- * Function returns nothing.
-*/
-void shaleflow::setRealGeomForCapillaryFlow(bool realGeom)
-{
-	simFlowPoresys.realGeomForCapillaryFlow = realGeom;
 }
 
 
@@ -2012,6 +2024,18 @@ void shaleflow::setPathfinderCriterion_global_local(bool isGlobal)
 }
 
 
+void shaleflow::setPathFinder_bottom_circle_coeff(Real pCoeff)
+{
+	simFlowPoresys.pathFinder_bottom_circle_coeff = pCoeff;
+}
+
+
+void shaleflow::setPathFinder_vertical_limits(bool vLimits)
+{
+	simFlowPoresys.pathFinder_vertical_limits = vLimits;
+}
+
+
 void shaleflow::setPathFinder_circle_coeff(Real pCoeff)
 {
 	simFlowPoresys.pathFinder_circle_coeff = pCoeff;
@@ -2023,8 +2047,39 @@ void shaleflow::setUse_SNAP_OFF_model(bool snapModel)
 	simFlowPoresys.use_SNAP_OFF_model = snapModel;
 }
 
+
+void shaleflow::setHeatCorrectCoeff(Real cCoeff)
+{
+	simFlowPoresys.heatCorrectCoeff = cCoeff;
+}
+
+
+void shaleflow::setHeatBCinPoreVolume(bool pBCvolume)
+{
+	simFlowPoresys.heatBCinPoreVolume = pBCvolume;
+}
+
+
+void shaleflow::setHeatEnergyMatPropCurrent(bool heMatProp)
+{
+	simFlowPoresys.heatEnergyMatPropCurrent = heMatProp;
+}
+
+
+void shaleflow::setRunge_Kutta_correction(bool cRK)
+{
+	simFlowPoresys.Runge_Kutta_correction = cRK;
+}
+
+
+void shaleflow::setRun_in_DEM_THM_mode(bool run)
+{
+	simFlowPoresys.run_in_DEM_THM_mode = run;
+}
+
 /* END OF Members defining model, e.g. fluid properties ****************** */
 /* *********************************************************************** */
+
 
 } // end of namespace YADE
 

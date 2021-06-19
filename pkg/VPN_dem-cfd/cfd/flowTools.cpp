@@ -43,7 +43,6 @@
 #include <CGAL/centroid.h>
 
 
-
 namespace yade { // Cannot have #include directive inside.
 
 YADE_PLUGIN((flowTools));
@@ -73,12 +72,13 @@ flowTools::~flowTools()
  * 
  * Function returns density.
  */
-Real flowTools::getGasPhaseDensity(Real pressP)
+Real flowTools::getGasPhaseDensity(Real r_pressP)
 {
-	Real	ro = 0.0;
-	Real	ro_min = 1e-8;
+	long double pressP = (long double)r_pressP;
+	long double	ro = 0.0;
+	long double	ro_min = 1e-8;
 	
-	ro = pressP * gasMolecularWeight / (gasCompressFactor * gasConstant * operatingTemperature);
+	ro = pressP * (long double)gasMolecularWeight / ((long double)gasCompressFactor * (long double)gasConstant * (long double)operatingTemperature);
 	if (ro < ro_min)
 	{
 		std::cerr << "\nCRITICAL ERROR:   In flow tools, computing density failed for ideal gas EOS (gas).\n";
@@ -86,7 +86,7 @@ Real flowTools::getGasPhaseDensity(Real pressP)
 		exit(1);
 	}
 
-	return ro;
+	return (Real)ro;
 }
 
 
@@ -99,23 +99,25 @@ Real flowTools::getGasPhaseDensity(Real pressP)
  * 
  * Function returns density.
  */
-Real flowTools::getGasPhaseDensity_RealGas_full(Real pressure, Real temperature)
+Real flowTools::getGasPhaseDensity_RealGas_full(Real r_pressure, Real r_temperature)
 {
-	Real ro			= 0.0;
-	Real ro_limit	= 1e-8;
-	Real ro_max		= -1e20;
-	Real ro_temp	= 0.0;
-	Real bp			= 0.07780 * gasConstant * gasCriticalTemperature / gasCriticalPressure;
-	Real ap0		= 0.457247 * pow(gasConstant, 2.0) * pow(gasCriticalTemperature, 2.0) / gasCriticalPressure;
-	Real np			= 0.37464 + 1.54226 * gasAcentricCoefficient - 0.26992 * pow(gasAcentricCoefficient, 2.0);
-	Real ap			= ap0 * pow(1 + np * (1 - sqrt(temperature/gasCriticalTemperature)), 2.0);
-	Real c1			= pressure;
-	Real c2			= bp*pressure - gasConstant*temperature;
-	Real c3			= ap - 2*bp*gasConstant*temperature - 3.0*pow(bp, 2.0)*pressure;
-	Real c4			= pow(bp, 3.0)*pressure + pow(bp, 2.0)*gasConstant*temperature - bp*ap;
+	long double pressure	= (long double)r_pressure;
+	long double temperature = (long double)r_temperature;
+	long double ro			= 0.0;
+	long double ro_limit	= 1e-8;
+	long double ro_max		= -1e20;
+	long double ro_temp		= 0.0;
+	long double bp			= 0.07780 * (long double)gasConstant * (long double)gasCriticalTemperature / (long double)gasCriticalPressure;
+	long double ap0			= 0.457247 * pow((long double)gasConstant, 2.0) * pow((long double)gasCriticalTemperature, 2.0) / (long double)gasCriticalPressure;
+	long double np			= 0.37464 + 1.54226 * (long double)gasAcentricCoefficient - 0.26992 * pow((long double)gasAcentricCoefficient, 2.0);
+	long double ap			= ap0 * pow(1 + np * (1 - sqrt(temperature/(long double)gasCriticalTemperature)), 2.0);
+	long double c1			= pressure;
+	long double c2			= bp*pressure - (long double)gasConstant*temperature;
+	long double c3			= ap - 2*bp*(long double)gasConstant*temperature - 3.0*pow(bp, 2.0)*pressure;
+	long double c4			= pow(bp, 3.0)*pressure + pow(bp, 2.0)*(long double)gasConstant*temperature - bp*ap;
 	
 
-	Eigen::Matrix<Real,4,1>	polynomial;
+	Eigen::Matrix<long double,4,1>	polynomial;
 
 	// fill A and b;
 	polynomial[0] = c4;
@@ -125,7 +127,7 @@ Real flowTools::getGasPhaseDensity_RealGas_full(Real pressure, Real temperature)
 
 	
 	/* Solving  equation */
-	Eigen::PolynomialSolver<Real,3> psolve( polynomial );
+	Eigen::PolynomialSolver<long double,3> psolve( polynomial );
 
 	for (int i = 0; i < 3; ++i )
 	{
@@ -137,7 +139,7 @@ Real flowTools::getGasPhaseDensity_RealGas_full(Real pressure, Real temperature)
 	}
 
 	
-	ro = gasMolecularWeight / ro_max;
+	ro = (long double)gasMolecularWeight / ro_max;
 
 	if (ro < ro_limit)
 	{
@@ -146,7 +148,7 @@ Real flowTools::getGasPhaseDensity_RealGas_full(Real pressure, Real temperature)
 		exit(1);
 	}
 	
-	return ro;
+	return (Real)ro;
 }
 
 
@@ -159,28 +161,31 @@ Real flowTools::getGasPhaseDensity_RealGas_full(Real pressure, Real temperature)
  * 
  * Function returns density.
  */
-Real flowTools::getLiquidPhaseDensity_RealGas_full(Real pressure, Real temperature)
+Real flowTools::getLiquidPhaseDensity_RealGas_full(Real r_pressure, Real r_temperature)
 {
-	Real ro			= 0.0;
-	Real ro_limit	= 1e-8;
-	Real ro_min		= 1e20;
-	Real ro_temp	= 0.0;
-	Real bq			= 0.07780 * gasConstant * liquidCriticalTemperature / liquidCriticalPressure;
-	Real aq0		= 0.457247 * pow(gasConstant, 2.0) * pow(liquidCriticalTemperature, 2.0) / liquidCriticalPressure;
-	Real nq			= 0.37464 + 1.54226 * liquidAcentricCoefficient - 0.26992 * pow(liquidAcentricCoefficient, 2.0);
+	long double pressure	= (long double)r_pressure;
+	long double temperature = (long double)r_temperature;
 	
-	Real vq			= 0.0;
-	Real vq_corr	= 0.0;
-	Real s			= -3.4 * 1e-3;
+	long double ro			= 0.0;
+	long double ro_limit	= 1e-8;
+	long double ro_min		= 1e20;
+	long double ro_temp		= 0.0;
+	long double bq			= 0.07780 * (long double)gasConstant * (long double)liquidCriticalTemperature / (long double)liquidCriticalPressure;
+	long double aq0			= 0.457247 * pow((long double)gasConstant, 2.0) * pow((long double)liquidCriticalTemperature, 2.0) / (long double)liquidCriticalPressure;
+	long double nq			= 0.37464 + 1.54226 * (long double)liquidAcentricCoefficient - 0.26992 * pow((long double)liquidAcentricCoefficient, 2.0);
+	
+	long double vq			= 0.0;
+	long double vq_corr		= 0.0;
+	long double s			= -3.4 * 1e-3;
 	
 	
-	Real aq			= aq0 * pow(1 + nq * (1 - sqrt(temperature/liquidCriticalTemperature)), 2.0);
-	Real c1			= pressure;
-	Real c2			= bq*pressure - gasConstant*temperature;
-	Real c3			= aq - 2*bq*gasConstant*temperature - 3.0*pow(bq, 2.0)*pressure;
-	Real c4			= pow(bq, 3.0)*pressure + pow(bq, 2.0)*gasConstant*temperature - bq*aq;
+	long double aq			= aq0 * pow(1 + nq * (1 - sqrt(temperature/(long double)liquidCriticalTemperature)), 2.0);
+	long double c1			= pressure;
+	long double c2			= bq*pressure - (long double)gasConstant*temperature;
+	long double c3			= aq - 2*bq*(long double)gasConstant*temperature - 3.0*pow(bq, 2.0)*pressure;
+	long double c4			= pow(bq, 3.0)*pressure + pow(bq, 2.0)*(long double)gasConstant*temperature - bq*aq;
 	
-	Eigen::Matrix<Real,4,1>		polynomial;
+	Eigen::Matrix<long double,4,1>		polynomial;
 
 	// fill A and b;
 	polynomial[0] = c4;
@@ -190,7 +195,7 @@ Real flowTools::getLiquidPhaseDensity_RealGas_full(Real pressure, Real temperatu
 
 	
 	/* Solving  equation */
-	Eigen::PolynomialSolver<Real,3> psolve( polynomial );
+	Eigen::PolynomialSolver<long double,3> psolve( polynomial );
 
 	for (int i = 0; i < 3; ++i )
 	{
@@ -204,7 +209,7 @@ Real flowTools::getLiquidPhaseDensity_RealGas_full(Real pressure, Real temperatu
 	vq = ro_min;
 	vq_corr = vq + s;
 	
-	ro = liquidMolecularWeight / vq_corr;
+	ro = (long double)liquidMolecularWeight / vq_corr;
 
 	if (ro < ro_limit)
 	{
@@ -213,7 +218,7 @@ Real flowTools::getLiquidPhaseDensity_RealGas_full(Real pressure, Real temperatu
 		exit(1);
 	}
 	
-	return ro;
+	return (Real)ro;
 }
 
 
@@ -225,10 +230,11 @@ Real flowTools::getLiquidPhaseDensity_RealGas_full(Real pressure, Real temperatu
  * 
  * Function returns density.
  */
-Real flowTools::getLiquidPhaseDensity(Real pressP)
+Real flowTools::getLiquidPhaseDensity(Real r_pressP)
 {
-	Real	ro = 0.0;
-	Real	ro_min = 1e-8;
+	long double pressP = (long double)r_pressP;
+	long double	ro = 0.0;
+	long double	ro_min = 1e-8;
 	
 	ro = ((pressP - P_ref)*liquidRo_ref + liquidKf*liquidRo_ref) / liquidKf;
 	if (ro < ro_min)
@@ -238,7 +244,7 @@ Real flowTools::getLiquidPhaseDensity(Real pressP)
 		exit(1);
 	}
 	
-	return ro;
+	return (Real)ro;
 }
 
 
@@ -251,10 +257,12 @@ Real flowTools::getLiquidPhaseDensity(Real pressP)
  * 
  * Function returns density.
  */
-Real flowTools::getLiquidPhaseDensity_RealGas(Real pressure, Real temperature)
+Real flowTools::getLiquidPhaseDensity_RealGas(Real r_pressure, Real r_temperature)
 {
-	Real	ro = 0.0;
-	Real	ro_min = 1e-8;
+	long double pressure = (long double)r_pressure;
+	long double temperature = (long double)r_temperature;
+	long double	ro = 0.0;
+	long double	ro_min = 1e-8;
 	
 	ro = ((pressure - P_ref)*liquidRo_ref + liquidKf*liquidRo_ref) / liquidKf;
 	if (ro < ro_min)
@@ -264,7 +272,7 @@ Real flowTools::getLiquidPhaseDensity_RealGas(Real pressure, Real temperature)
 		exit(1);
 	}
 	
-	return ro;
+	return (Real)ro;
 }
 
 /* END OF COMPUTING DENSITY **************************************************** */
@@ -284,10 +292,11 @@ Real flowTools::getLiquidPhaseDensity_RealGas(Real pressure, Real temperature)
  * 
  * Function returns alfaQ after rounding.
  */
-Real flowTools::roundAlfaQ(Real oldAlfaQ)
+Real flowTools::roundAlfaQ(Real r_oldAlfaQ)
 {
-	Real	newAlfaQ = 0.0;
-	Real	roundCoeff = 0.0;
+	long double oldAlfaQ = (long double)r_oldAlfaQ;
+	long double	newAlfaQ = 0.0;
+	long double	roundCoeff = 0.0;
 	
 	
 
@@ -301,7 +310,7 @@ Real flowTools::roundAlfaQ(Real oldAlfaQ)
 			newAlfaQ = oldAlfaQ;
 		else
 		{
-			roundCoeff = (Real)fractRoundOrder;
+			roundCoeff = (long double)fractRoundOrder;
 			
 			newAlfaQ = oldAlfaQ * roundCoeff;
 			newAlfaQ = (Real)std::round(newAlfaQ);
@@ -309,7 +318,7 @@ Real flowTools::roundAlfaQ(Real oldAlfaQ)
 		}
 	}
 	
-	return newAlfaQ;
+	return (Real)newAlfaQ;
 }
 
 
@@ -328,21 +337,21 @@ Real flowTools::roundAlfaQ(Real oldAlfaQ)
  * 
  * Function returns new value of alfa P.
  */
-Real flowTools::polynomialNewtonSolver_alfaQ(alfaQprocessType processType, Real op, Real F, Real J, Real G, Real ap, Real bp, Real alfaP)
+long double flowTools::polynomialNewtonSolver_alfaQ(alfaQprocessType processType, long double op, long double F, long double J, long double G, long double ap, long double bp, long double alfaP)
 {
-	Real			alfa_P = 0.0;
-	Real			delta_alfaP = 0.0;
-	Real			alfaP_temp = 0.0;
-	Real			delta_MIN = 1e20;
-	Real			min_alfaP = 0.0;
+	long double			alfa_P = 0.0;
+	long double			delta_alfaP = 0.0;
+	long double			alfaP_temp = 0.0;
+	long double			delta_MIN = 1e20;
+	long double			min_alfaP = 0.0;
 	
-	Real			c1 = -F*pow(op, 3.0);
-	Real			c2 = F*pow(op, 3.0) - pow(op, 2.0)*G - pow(op, 2.0)*F*bp - pow(op, 3.0)*J;
-	Real			c3 = pow(op, 2.0)*G + pow(op, 2.0)*F*bp - 2*op*bp*G + op*ap + 3*op*F*pow(bp, 2.0) - pow(op, 2.0)*J*bp;
-	Real			c4 = 2*op*bp*G - op*ap - 3*op*F*pow(bp, 2.0) + G*pow(bp, 2.0) - ap*bp - F*pow(bp, 3.0) + 3*op*J*pow(bp, 2.0);
-	Real			c5 = ap*bp - G*pow(bp, 2.0) + F*pow(bp, 3.0) - J*pow(bp, 3.0);
+	long double			c1 = -F*pow(op, 3.0);
+	long double			c2 = F*pow(op, 3.0) - pow(op, 2.0)*G - pow(op, 2.0)*F*bp - pow(op, 3.0)*J;
+	long double			c3 = pow(op, 2.0)*G + pow(op, 2.0)*F*bp - 2*op*bp*G + op*ap + 3*op*F*pow(bp, 2.0) - pow(op, 2.0)*J*bp;
+	long double			c4 = 2*op*bp*G - op*ap - 3*op*F*pow(bp, 2.0) + G*pow(bp, 2.0) - ap*bp - F*pow(bp, 3.0) + 3*op*J*pow(bp, 2.0);
+	long double			c5 = ap*bp - G*pow(bp, 2.0) + F*pow(bp, 3.0) - J*pow(bp, 3.0);
 
-	Eigen::Matrix<Real,5,1>	polynomial;
+	Eigen::Matrix<long double,5,1>	polynomial;
 
 	
 	
@@ -356,7 +365,7 @@ Real flowTools::polynomialNewtonSolver_alfaQ(alfaQprocessType processType, Real 
 	
 	
 	/* Solving  equation */
-	Eigen::PolynomialSolver<Real,4> psolve( polynomial );
+	Eigen::PolynomialSolver<long double,4> psolve( polynomial );
 
 	// Chosing the root
 	for (int i = 0; i < 4; ++i )
@@ -407,94 +416,94 @@ Real flowTools::polynomialNewtonSolver_alfaQ(alfaQprocessType processType, Real 
  * 
  * Function returns new value of alfa P.
  */
-Real flowTools::polynomialNewtonSolver_alfaQ_full(alfaQprocessType processType, Real op, Real oq, Real J, Real ap, Real bp, Real alfaP, Real aq, Real bq, Real s)
+long double flowTools::polynomialNewtonSolver_alfaQ_full(alfaQprocessType processType, long double op, long double oq, long double J, long double ap, long double bp, long double alfaP, long double aq, long double bq, long double s)
 {
-	Real	alfa_Q = 0.0;
-	Real	delta_alfaQ = 0.0;
-	Real	alfaQ_temp = 0.0;
-	Real	delta_MIN = 1e20;
-	Real	min_alfaQ = 0.0;
+	long double	alfa_Q = 0.0;
+	long double	delta_alfaQ = 0.0;
+	long double	alfaQ_temp = 0.0;
+	long double	delta_MIN = 1e20;
+	long double	min_alfaQ = 0.0;
 	
 
 
 
-	Real	r1 = pow(op, 2.0);
-	Real	r2 = -2.0 * pow(op, 2.0) - 2.0 * bp * op;
-	Real	r3 = pow(op, 2.0) + 2.0 * bp * op - pow(bp, 2.0);
-	Real	r4 = oq;
-	Real	r5 = -s - bq;
-	Real	r6 = pow(oq, 2.0);
-	Real	r7 = -2.0 * oq * s + 2.0 * bq * oq;
-	Real	r8 = pow(s, 2.0) - 2.0 * bq * s - pow(bq, 2.0);
+	long double	r1 = pow(op, 2.0);
+	long double	r2 = -2.0 * pow(op, 2.0) - 2.0 * bp * op;
+	long double	r3 = pow(op, 2.0) + 2.0 * bp * op - pow(bp, 2.0);
+	long double	r4 = oq;
+	long double	r5 = -s - bq;
+	long double	r6 = pow(oq, 2.0);
+	long double	r7 = -2.0 * oq * s + 2.0 * bq * oq;
+	long double	r8 = pow(s, 2.0) - 2.0 * bq * s - pow(bq, 2.0);
 	
-	Real	j5 = J * (r1 * r4 * r6);
-	Real	j4 = J * (r1 * r5 * r6 + r2 * r4 * r6 + r1 * r4 * r7);
-	Real	j3 = J * (r2 * r5 * r6 + r3 * r4 * r6 + r1 * r5 * r7 + r2 * r4 * r7 + r1 * r4 * r8);
-	Real	j2 = J * (r3 * r5 * r6 + r2 * r5 * r7 + r3 * r4 * r7 + r1 * r5 * r8 + r2 * r4 * r8);
-	Real	j1 = J * (r3 * r5 * r7 + r2 * r5 * r8 + r3 * r4 * r8);
-	Real	j0 = J *(r3 * r5 * r8);
-	
-	
-	
-	Real	p1 = -op;
-	Real	p2 = op - bp;
-	Real	p3 = oq;
-	Real	p4 = -s - bq;
-	Real	p5 = pow(oq, 2.0);
-	Real	p6 = -2.0 * oq * s + 2.0 * bq * oq;
-	Real	p7 = pow(s, 2.0) - 2.0 * bq * s - pow(bq, 2.0);
-	
-	Real	k4 = ap * (p1 * p3 * p5);
-	Real	k3 = ap * (p1 * p4 * p5 + p2 * p3 * p5 + p1 * p3 * p6);
-	Real	k2 = ap * (p2 * p4 * p5 + p1 * p4 * p6 + p2 * p3 * p6 + p1 * p3 * p7);
-	Real	k1 = ap * (p2 * p4 * p6 + p1 * p4 * p7 + p2 * p3 * p7);
-	Real	k0 = ap * (p2 * p4 * p7);
+	long double	j5 = J * (r1 * r4 * r6);
+	long double	j4 = J * (r1 * r5 * r6 + r2 * r4 * r6 + r1 * r4 * r7);
+	long double	j3 = J * (r2 * r5 * r6 + r3 * r4 * r6 + r1 * r5 * r7 + r2 * r4 * r7 + r1 * r4 * r8);
+	long double	j2 = J * (r3 * r5 * r6 + r2 * r5 * r7 + r3 * r4 * r7 + r1 * r5 * r8 + r2 * r4 * r8);
+	long double	j1 = J * (r3 * r5 * r7 + r2 * r5 * r8 + r3 * r4 * r8);
+	long double	j0 = J *(r3 * r5 * r8);
 	
 	
 	
-	Real	q1 = pow(op, 2.0);
-	Real	q2 = -2.0 * pow(op, 2.0) - 2.0 * bp * op;
-	Real	q3 = pow(op, 2.0) + 2.0 * bp * op - pow(bp, 2.0);
-	Real	q4 = -op;
-	Real	q5 = op - bp;
-	Real	q6 = pow(oq, 2.0);
-	Real	q7 = -2.0 * oq * s + 2.0 * bq * oq;
-	Real	q8 = pow(s, 2.0) - 2.0 * bq * s - pow(bq, 2.0);
+	long double	p1 = -op;
+	long double	p2 = op - bp;
+	long double	p3 = oq;
+	long double	p4 = -s - bq;
+	long double	p5 = pow(oq, 2.0);
+	long double	p6 = -2.0 * oq * s + 2.0 * bq * oq;
+	long double	p7 = pow(s, 2.0) - 2.0 * bq * s - pow(bq, 2.0);
 	
-	Real	l5 = J * (q1 * q4 * q6);
-	Real	l4 = J * (q2 * q4 * q6 + q1 * q5 * q6 + q1 * q4 * q7);
-	Real	l3 = J * (q3 * q4 * q6 + q2 * q5 * q6 + q2 * q4 * q7 + q1 * q5 * q7 + q1 * q4 * q8);
-	Real	l2 = J * (q3 * q5 * q6 + q3 * q4 * q7 + q2 * q5 * q7 + q2 * q4 * q8 + q1 * q5 * q8);
-	Real	l1 = J * (q3 * q5 * q7 + q3 * q4 * q8 + q2 * q5 * q8);
-	Real	l0 = J * (q3 * q5 * q8);
+	long double	k4 = ap * (p1 * p3 * p5);
+	long double	k3 = ap * (p1 * p4 * p5 + p2 * p3 * p5 + p1 * p3 * p6);
+	long double	k2 = ap * (p2 * p4 * p5 + p1 * p4 * p6 + p2 * p3 * p6 + p1 * p3 * p7);
+	long double	k1 = ap * (p2 * p4 * p6 + p1 * p4 * p7 + p2 * p3 * p7);
+	long double	k0 = ap * (p2 * p4 * p7);
 	
 	
 	
-	Real	v1 = pow(op, 2.0);
-	Real	v2 = -2.0 * pow(op, 2.0) - 2.0 * bp * op;
-	Real	v3 = pow(op, 2.0) + 2.0 * bp * op - pow(bp, 2.0);
-	Real	v4 = oq;
-	Real	v5 = -s - bq;
-	Real	v6 = -op;
-	Real	v7 = op - bp;
+	long double	q1 = pow(op, 2.0);
+	long double	q2 = -2.0 * pow(op, 2.0) - 2.0 * bp * op;
+	long double	q3 = pow(op, 2.0) + 2.0 * bp * op - pow(bp, 2.0);
+	long double	q4 = -op;
+	long double	q5 = op - bp;
+	long double	q6 = pow(oq, 2.0);
+	long double	q7 = -2.0 * oq * s + 2.0 * bq * oq;
+	long double	q8 = pow(s, 2.0) - 2.0 * bq * s - pow(bq, 2.0);
 	
-	Real	m4 = aq * (v1 * v4 * v6);
-	Real	m3 = aq * (v2 * v4 * v6 + v1 * v5 * v6 + v1 * v4 * v7);
-	Real	m2 = aq * (v3 * v4 * v6 + v2 * v5 * v6 + v2 * v4 * v7 + v1 * v5 * v7);
-	Real	m1 = aq * (v3 * v5 * v6 + v3 * v4 * v7 + v2 * v5 * v7);
-	Real	m0 = aq * (v3 * v5 * v7);
-	
-	
-	
-	Real	c5 = j5 - l5;
-	Real	c4 = j4 - k4 - l4 + m4;
-	Real	c3 = j3 - k3 - l3 + m3;
-	Real	c2 = j2 - k2 - l2 + m2;
-	Real	c1 = j1 - k1 - l1 + m1;
-	Real	c0 = j0 - k0 - l0 + m0;
+	long double	l5 = J * (q1 * q4 * q6);
+	long double	l4 = J * (q2 * q4 * q6 + q1 * q5 * q6 + q1 * q4 * q7);
+	long double	l3 = J * (q3 * q4 * q6 + q2 * q5 * q6 + q2 * q4 * q7 + q1 * q5 * q7 + q1 * q4 * q8);
+	long double	l2 = J * (q3 * q5 * q6 + q3 * q4 * q7 + q2 * q5 * q7 + q2 * q4 * q8 + q1 * q5 * q8);
+	long double	l1 = J * (q3 * q5 * q7 + q3 * q4 * q8 + q2 * q5 * q8);
+	long double	l0 = J * (q3 * q5 * q8);
 	
 	
-	Eigen::Matrix<Real,6,1>	polynomial;
+	
+	long double	v1 = pow(op, 2.0);
+	long double	v2 = -2.0 * pow(op, 2.0) - 2.0 * bp * op;
+	long double	v3 = pow(op, 2.0) + 2.0 * bp * op - pow(bp, 2.0);
+	long double	v4 = oq;
+	long double	v5 = -s - bq;
+	long double	v6 = -op;
+	long double	v7 = op - bp;
+	
+	long double	m4 = aq * (v1 * v4 * v6);
+	long double	m3 = aq * (v2 * v4 * v6 + v1 * v5 * v6 + v1 * v4 * v7);
+	long double	m2 = aq * (v3 * v4 * v6 + v2 * v5 * v6 + v2 * v4 * v7 + v1 * v5 * v7);
+	long double	m1 = aq * (v3 * v5 * v6 + v3 * v4 * v7 + v2 * v5 * v7);
+	long double	m0 = aq * (v3 * v5 * v7);
+	
+	
+	
+	long double	c5 = j5 - l5;
+	long double	c4 = j4 - k4 - l4 + m4;
+	long double	c3 = j3 - k3 - l3 + m3;
+	long double	c2 = j2 - k2 - l2 + m2;
+	long double	c1 = j1 - k1 - l1 + m1;
+	long double	c0 = j0 - k0 - l0 + m0;
+	
+	
+	Eigen::Matrix<long double,6,1>	polynomial;
 		
 	// fill coefficients;
 	polynomial[0] = c0;
@@ -507,7 +516,7 @@ Real flowTools::polynomialNewtonSolver_alfaQ_full(alfaQprocessType processType, 
 
 
 	/* Solving  equation */
-	Eigen::PolynomialSolver<Real,5> psolve( polynomial );
+	Eigen::PolynomialSolver<long double,5> psolve( polynomial );
 
 	
 	// Chosing the root
@@ -555,18 +564,28 @@ Real flowTools::polynomialNewtonSolver_alfaQ_full(alfaQprocessType processType, 
  * 
  * Function returns pair of error status and new liquid phase fraction.
  */
-std::pair<bool, Real> flowTools::compAlfaQ(int noPoreI, Real roIQ, Real roIP, Real poreOldVol, Real poreNewVol, Real alfaQ, Real alfaP, Real massRateQ, Real massRateP, std::ofstream& _errorFile, Real _dTime)
+std::pair<bool, Real> flowTools::compAlfaQ(int noPoreI, Real r_roIQ, Real r_roIP, Real r_poreOldVol, Real r_poreNewVol, Real r_alfaQ, Real r_alfaP, Real r_massRateQ, Real r_massRateP, std::ofstream& _errorFile, Real r_dTime)
 {
-	Real						_s1 = 0.0;
-	Real						_s2 = 0.0;
-	Real						_a = 0.0;
-	Real						_b = 0.0;
-	Real						_c = 0.0;
-	Real						_delta = 0.0;
-	Real						_sol1 = 0.0;
-	Real						_sol2 = 0.0;
+	long double roIQ = (long double)r_roIQ;
+	long double roIP = (long double)r_roIP;
+	long double poreOldVol = (long double)r_poreOldVol;
+	long double poreNewVol = (long double)r_poreNewVol;
+	long double alfaQ = (long double)r_alfaQ;
+	long double alfaP = (long double)r_alfaP;
+	long double massRateQ = (long double)r_massRateQ;
+	long double massRateP = (long double)r_massRateP;
+	long double _dTime = (long double)r_dTime;
+	
+	long double					_s1 = 0.0;
+	long double					_s2 = 0.0;
+	long double					_a = 0.0;
+	long double					_b = 0.0;
+	long double					_c = 0.0;
+	long double					_delta = 0.0;
+	long double					_sol1 = 0.0;
+	long double					_sol2 = 0.0;
 	bool						err = false;
-	Real						newAlfaQ = 0.0;
+	long double					newAlfaQ = 0.0;
 	std::pair< bool, Real >		returnRes;
 	
 
@@ -587,7 +606,7 @@ std::pair<bool, Real> flowTools::compAlfaQ(int noPoreI, Real roIQ, Real roIP, Re
 
 	if ( (_a == 0.0) || (_delta < 0.0) )
 	{
-		snprintf(errBuffor, 240, "Can't solve equation in explicit solver (_a = 0.0) or (_delta < 0.0): _a = %15.6f   _delta = %15.6f.", _a, _delta);
+		snprintf(errBuffor, 240, "Can't solve equation in explicit solver (_a = 0.0) or (_delta < 0.0): _a = %15.6Lf   _delta = %15.6Lf.", _a, _delta);
 		writeToErrorFile(errBuffor, _errorFile);
 
 		if (!isQuietMode)
@@ -608,8 +627,8 @@ std::pair<bool, Real> flowTools::compAlfaQ(int noPoreI, Real roIQ, Real roIP, Re
 		
 		if ( (_sol1 < 1.0) && (_sol2 < 1.0) )
 		{
-			Real diff_1 = fabs(_sol1 - alfaQ);
-			Real diff_2 = fabs(_sol2 - alfaQ);
+			long double diff_1 = fabs(_sol1 - alfaQ);
+			long double diff_2 = fabs(_sol2 - alfaQ);
 			
 			if (diff_1 < diff_2)
 				newAlfaQ = _sol1;
@@ -626,12 +645,12 @@ std::pair<bool, Real> flowTools::compAlfaQ(int noPoreI, Real roIQ, Real roIP, Re
 	
 	if ( (_sol2 < 1.0) || (_sol1 > 1.0000000001) || (_sol1 < 0.0) || (_sol2 < 0.0) )
 	{
-		snprintf(errBuffor, 240, "STRANGE VALUES IN SOLUTION:    Old alfa Q = %15.12f,   solution 1 = %20.18f,   solution 2 = %20.18f. New alfa Q = %20.18f.", alfaQ, _sol1, _sol2, newAlfaQ);
+		snprintf(errBuffor, 240, "STRANGE VALUES IN SOLUTION:    Old alfa Q = %15.12Lf,   solution 1 = %20.18Lf,   solution 2 = %20.18Lf. New alfa Q = %20.18Lf.", alfaQ, _sol1, _sol2, newAlfaQ);
 		writeToErrorFile(errBuffor, _errorFile);
 	}
 
 
-	returnRes = std::pair< bool, Real >(err, newAlfaQ);
+	returnRes = std::pair< bool, Real >(err, (Real)newAlfaQ);
 	
 	
 	return returnRes;
@@ -654,18 +673,23 @@ std::pair<bool, Real> flowTools::compAlfaQ(int noPoreI, Real roIQ, Real roIP, Re
  * 
  * Function returns pair of error status and new liquid phase fraction.
  */
-std::pair<bool, Real> flowTools::compTransAlfaQ(int noPoreI, Real avgAlfaQ, Real poreNewVol, Real massRateQ, Real massRateP, std::ofstream& _errorFile)
+std::pair<bool, Real> flowTools::compTransAlfaQ(int noPoreI, Real r_avgAlfaQ, Real r_poreNewVol, Real r_massRateQ, Real r_massRateP, std::ofstream& _errorFile)
 {
-	Real						_s1 = 0.0;
-	Real						_s2 = 0.0;
-	Real						_a = 0.0;
-	Real						_b = 0.0;
-	Real						_c = 0.0;
-	Real						_delta = 0.0;
-	Real						_sol1 = 0.0;
-	Real						_sol2 = 0.0;
+	long double avgAlfaQ		= (long double)r_avgAlfaQ;
+	long double poreNewVol		= (long double)r_poreNewVol;
+	long double massRateQ		= (long double)r_massRateQ;
+	long double massRateP		= (long double)r_massRateP;
+	
+	long double					_s1 = 0.0;
+	long double					_s2 = 0.0;
+	long double					_a = 0.0;
+	long double					_b = 0.0;
+	long double					_c = 0.0;
+	long double					_delta = 0.0;
+	long double					_sol1 = 0.0;
+	long double					_sol2 = 0.0;
 	bool						err = false;
-	Real						newAlfaQ = 0.0;
+	long double					newAlfaQ = 0.0;
 	std::pair< bool, Real >		returnRes;
 	
 	
@@ -675,18 +699,18 @@ std::pair<bool, Real> flowTools::compTransAlfaQ(int noPoreI, Real avgAlfaQ, Real
 		return returnRes;
 	}
 	
-	_s1 = (liquidKf / liquidRo_ref) * (massRateQ / poreNewVol);
-	_s2 = (massRateP / poreNewVol) * (gasCompressFactor * gasConstant * operatingTemperature / gasMolecularWeight);
+	_s1 = ((long double)liquidKf / (long double)liquidRo_ref) * (massRateQ / poreNewVol);
+	_s2 = (massRateP / poreNewVol) * ((long double)gasCompressFactor * (long double)gasConstant * (long double)operatingTemperature / (long double)gasMolecularWeight);
 
-	_a = liquidKf - P_ref;
-	_b = P_ref - liquidKf - _s1 - _s2;
+	_a = (long double)liquidKf - (long double)P_ref;
+	_b = (long double)P_ref - (long double)liquidKf - _s1 - _s2;
 	_c = _s1;
 
 	_delta = pow( _b, 2.0 ) - 4.0 * _a * _c;
 
 	if ( (_a == 0.0) || (_delta < 0.0) )
 	{
-		snprintf(errBuffor, 240, "Can't solve equation in explicit solver (_a = 0.0) or (_delta < 0.0): _a = %15.6f   _delta = %15.6f.", _a, _delta);
+		snprintf(errBuffor, 240, "Can't solve equation in explicit solver (_a = 0.0) or (_delta < 0.0): _a = %15.6Lf   _delta = %15.6Lf.", _a, _delta);
 		writeToErrorFile(errBuffor, _errorFile);
 		
 		if (!isQuietMode)
@@ -707,8 +731,8 @@ std::pair<bool, Real> flowTools::compTransAlfaQ(int noPoreI, Real avgAlfaQ, Real
 
 		if ( (_sol1 < 1.0) && (_sol2 < 1.0) )
 		{
-			Real diff_1 = fabs(_sol1 - avgAlfaQ);
-			Real diff_2 = fabs(_sol2 - avgAlfaQ);
+			long double diff_1 = fabs(_sol1 - avgAlfaQ);
+			long double diff_2 = fabs(_sol2 - avgAlfaQ);
 			
 			if (diff_1 < diff_2)
 				newAlfaQ = _sol1;
@@ -726,12 +750,12 @@ std::pair<bool, Real> flowTools::compTransAlfaQ(int noPoreI, Real avgAlfaQ, Real
 	
 	if ( (_sol2 < 1.0) || (_sol1 > 1.0000000001) || (_sol1 < 0.0) || (_sol2 < 0.0) )
 	{
-		snprintf(errBuffor, 240, "STRANGE VALUES IN SOLUTION:    Old alfa Q = %15.12f,   solution 1 = %20.18f,   solution 2 = %20.18f. New alfa Q = %20.18f.", avgAlfaQ, _sol1, _sol2, newAlfaQ);
+		snprintf(errBuffor, 240, "STRANGE VALUES IN SOLUTION:    Old alfa Q = %15.12Lf,   solution 1 = %20.18Lf,   solution 2 = %20.18Lf. New alfa Q = %20.18Lf.", avgAlfaQ, _sol1, _sol2, newAlfaQ);
 		writeToErrorFile(errBuffor, _errorFile);
 	}
 	
 	
-	returnRes = std::pair< bool, Real >(err, newAlfaQ);
+	returnRes = std::pair< bool, Real >(err, (Real)newAlfaQ);
 	
 	
 	return returnRes;
@@ -754,20 +778,31 @@ std::pair<bool, Real> flowTools::compTransAlfaQ(int noPoreI, Real avgAlfaQ, Real
  * 
  * Function returns pair of error status and new liquid phase fraction.
  */
-std::pair<bool, Real> flowTools::compAlfaQ_RealGas(alfaQprocessType processType, pore aPore, Real temperature, Real roIQ, Real roIP, Real poreOldVol, Real poreNewVol, Real alfaQ, Real alfaP, Real massRateQ, Real massRateP, Real _dTime)
+std::pair<bool, Real> flowTools::compAlfaQ_RealGas(alfaQprocessType processType, pore aPore, Real r_temperature, Real r_roIQ, Real r_roIP, Real r_poreOldVol, Real r_poreNewVol, Real r_alfaQ, Real r_alfaP, Real r_massRateQ, Real r_massRateP, Real r_dTime)
 {
+	long double temperature = (long double)r_temperature;
+	long double roIQ = (long double)r_roIQ;
+	long double roIP = (long double)r_roIP;
+	long double poreOldVol = (long double)r_poreOldVol;
+	long double poreNewVol = (long double)r_poreNewVol;
+	long double alfaQ = (long double)r_alfaQ;
+	long double alfaP = (long double)r_alfaP;
+	long double massRateQ = (long double)r_massRateQ;
+	long double massRateP = (long double)r_massRateP;
+	long double _dTime = (long double)r_dTime;
+	
 	std::pair<bool, Real>	returnRes;
 	bool					err = false;
-	Real					newAlfaQ = 0.0;
-	Real					op = 0.0;
-	Real					oq = 0.0;
-	Real					bp = 0.07780 * gasConstant * gasCriticalTemperature / gasCriticalPressure;
-	Real					ap0	= 0.457247 * pow(gasConstant, 2.0) * pow(gasCriticalTemperature, 2.0) / gasCriticalPressure;
-	Real					np = 0.37464 + 1.54226 * gasAcentricCoefficient - 0.26992 * pow(gasAcentricCoefficient, 2.0);
-	Real					ap = ap0 * pow(1 + np * (1 - sqrt(temperature/gasCriticalTemperature)), 2.0);
-	Real					J = 0.0;
-	Real					F = 0.0;
-	Real					G = 0.0;
+	long double				newAlfaQ = 0.0;
+	long double				op = 0.0;
+	long double				oq = 0.0;
+	long double				bp = 0.07780 * gasConstant * gasCriticalTemperature / gasCriticalPressure;
+	long double				ap0	= 0.457247 * pow(gasConstant, 2.0) * pow(gasCriticalTemperature, 2.0) / gasCriticalPressure;
+	long double				np = 0.37464 + 1.54226 * gasAcentricCoefficient - 0.26992 * pow(gasAcentricCoefficient, 2.0);
+	long double				ap = ap0 * pow(1 + np * (1 - sqrt(temperature/gasCriticalTemperature)), 2.0);
+	long double				J = 0.0;
+	long double				F = 0.0;
+	long double				G = 0.0;
 	
 
 	
@@ -818,7 +853,7 @@ std::pair<bool, Real> flowTools::compAlfaQ_RealGas(alfaQprocessType processType,
 	if (newAlfaQ < 0.0) newAlfaQ = 0.0;
 
 
-	returnRes = std::pair< bool, Real >(err, newAlfaQ);
+	returnRes = std::pair< bool, Real >(err, (Real)newAlfaQ);
 	
 	
 	return returnRes;
@@ -842,30 +877,41 @@ std::pair<bool, Real> flowTools::compAlfaQ_RealGas(alfaQprocessType processType,
  * 
  * Function returns pair of error status and new liquid phase fraction.
  */
-std::pair<bool, Real> flowTools::compAlfaQ_RealGas_full(alfaQprocessType processType, pore aPore, Real temperature, Real roIQ, Real roIP, Real poreOldVol, Real poreNewVol, Real alfaQ, Real alfaP, Real massRateQ, Real massRateP, Real _dTime)
+std::pair<bool, Real> flowTools::compAlfaQ_RealGas_full(alfaQprocessType processType, pore aPore, Real r_temperature, Real r_roIQ, Real r_roIP, Real r_poreOldVol, Real r_poreNewVol, Real r_alfaQ, Real r_alfaP, Real r_massRateQ, Real r_massRateP, Real r_dTime)
 {
+	long double temperature = (long double)r_temperature;
+	long double roIQ = (long double)r_roIQ;
+	long double roIP = (long double)r_roIP;
+	long double poreOldVol = (long double)r_poreOldVol;
+	long double poreNewVol = (long double)r_poreNewVol;
+	long double alfaQ = (long double)r_alfaQ;
+	long double alfaP = (long double)r_alfaP;
+	long double massRateQ = (long double)r_massRateQ;
+	long double massRateP = (long double)r_massRateP;
+	long double _dTime = (long double)r_dTime;
+	
 	std::pair<bool, Real>	returnRes;
-	bool err				= false;
-	Real newAlfaQ			= 0.0;
-	Real op					= 0.0;
-	Real oq					= 0.0;
+	bool		err					= false;
+	long double newAlfaQ			= 0.0;
+	long double op					= 0.0;
+	long double oq					= 0.0;
 	
 	// GAS PHASE FRACTION
-	Real bp					= 0.07780 * gasConstant * gasCriticalTemperature / gasCriticalPressure;
-	Real ap0				= 0.457247 * pow(gasConstant, 2.0) * pow(gasCriticalTemperature, 2.0) / gasCriticalPressure;
-	Real np					= 0.37464 + 1.54226 * gasAcentricCoefficient - 0.26992 * pow(gasAcentricCoefficient, 2.0);
-	Real ap					= ap0 * pow(1 + np * (1 - sqrt(temperature/gasCriticalTemperature)), 2.0);
+	long double bp					= 0.07780 * gasConstant * gasCriticalTemperature / gasCriticalPressure;
+	long double ap0					= 0.457247 * pow(gasConstant, 2.0) * pow(gasCriticalTemperature, 2.0) / gasCriticalPressure;
+	long double np					= 0.37464 + 1.54226 * gasAcentricCoefficient - 0.26992 * pow(gasAcentricCoefficient, 2.0);
+	long double ap					= ap0 * pow(1 + np * (1 - sqrt(temperature/gasCriticalTemperature)), 2.0);
 	
 	// LIQUID PHASE FRACTION
-	Real bq					= (0.07780 * gasConstant * liquidCriticalTemperature) / liquidCriticalPressure;
-	Real aq0				= 0.457247 * pow(gasConstant, 2.0) * (pow(liquidCriticalTemperature, 2.0) / liquidCriticalPressure);
-	Real nq					= 0.37464 + 1.54226 * liquidAcentricCoefficient - 0.26992 * pow(liquidAcentricCoefficient, 2.0);
-	Real aq					= aq0 * pow(1.0 + nq * (1.0 - sqrt(temperature/liquidCriticalTemperature)), 2.0);
+	long double bq					= (0.07780 * gasConstant * liquidCriticalTemperature) / liquidCriticalPressure;
+	long double aq0					= 0.457247 * pow(gasConstant, 2.0) * (pow(liquidCriticalTemperature, 2.0) / liquidCriticalPressure);
+	long double nq					= 0.37464 + 1.54226 * liquidAcentricCoefficient - 0.26992 * pow(liquidAcentricCoefficient, 2.0);
+	long double aq					= aq0 * pow(1.0 + nq * (1.0 - sqrt(temperature/liquidCriticalTemperature)), 2.0);
 	
 	// PENG-ROBINSON CORRECTION
-	Real s					= -3.4 * 1e-3;
+	long double s					= -3.4 * 1e-3;
 	
-	Real J					= gasConstant * temperature;
+	long double J					= gasConstant * temperature;
 
 	
 	if (processType == flowTools::solvers)
@@ -901,7 +947,7 @@ std::pair<bool, Real> flowTools::compAlfaQ_RealGas_full(alfaQprocessType process
 	else
 	{
 		err = true;
-		returnRes = std::pair< bool, Real >(err, 0.0);
+		returnRes = std::pair< bool, long double >(err, 0.0);
 		return returnRes;
 	}
 	
@@ -909,7 +955,7 @@ std::pair<bool, Real> flowTools::compAlfaQ_RealGas_full(alfaQprocessType process
 	newAlfaQ = polynomialNewtonSolver_alfaQ_full(processType, op, oq, J, ap, bp, alfaP, aq, bq, s);
 
 	
-	returnRes = std::pair< bool, Real >(err, newAlfaQ);
+	returnRes = std::pair< bool, Real >(err, (Real)newAlfaQ);
 
 	return returnRes;
 }
@@ -924,30 +970,34 @@ std::pair<bool, Real> flowTools::compAlfaQ_RealGas_full(alfaQprocessType process
 /* ***************************************************************************** */
 /* COMPUTING PRESSURE ********************************************************** */
 
-Real flowTools::computePressure_IdealGas(fluidType fluid, Real ro, Real temperature)
+Real flowTools::computePressure_IdealGas(fluidType fluid, Real r_ro, Real r_temperature)
 {
-	Real	pressure = 0.0;
+	long double	pressure = 0.0;
+	long double ro = (long double)r_ro;
+	long double temperature = (long double)r_temperature;
 	
 	if (fluid == flowTools::gas)
 		pressure = ro * gasCompressFactor * gasConstant * temperature / gasMolecularWeight;
 	else if (fluid == flowTools::liquid)
 		pressure = (liquidKf * ro) / liquidRo_ref - liquidKf + P_ref;
 	
-	return pressure;
+	return (Real)pressure;
 }
 
 
-Real flowTools::computePressure_RealGas(fluidType fluid, Real ro, Real temperature)
+Real flowTools::computePressure_RealGas(fluidType fluid, Real r_ro, Real r_temperature)
 {
-	Real	pressure = 0.0;
+	long double	pressure = 0.0;
+	long double ro = (long double)r_ro;
+	long double temperature = (long double)r_temperature;
 	
 	if (fluid == flowTools::gas)
 	{
-		Real bp		= 0.07780 * gasConstant * gasCriticalTemperature / gasCriticalPressure;
-		Real ap0	= 0.457247 * pow(gasConstant, 2.0) * pow(gasCriticalTemperature, 2.0) / gasCriticalPressure;
-		Real np		= 0.37464 + 1.54226 * gasAcentricCoefficient - 0.26992 * pow(gasAcentricCoefficient, 2.0);
-		Real ap		= ap0 * pow(1 + np * (1 - sqrt(temperature/gasCriticalTemperature)), 2.0);
-		Real Vp		= gasMolecularWeight / ro;
+		long double bp		= 0.07780 * gasConstant * gasCriticalTemperature / gasCriticalPressure;
+		long double ap0		= 0.457247 * pow(gasConstant, 2.0) * pow(gasCriticalTemperature, 2.0) / gasCriticalPressure;
+		long double np		= 0.37464 + 1.54226 * gasAcentricCoefficient - 0.26992 * pow(gasAcentricCoefficient, 2.0);
+		long double ap		= ap0 * pow(1 + np * (1 - sqrt(temperature/gasCriticalTemperature)), 2.0);
+		long double Vp		= gasMolecularWeight / ro;
 		
 		pressure = gasConstant * temperature / (Vp - bp) - ap / (pow(Vp, 2.0) + 2*bp*Vp - pow(bp, 2.0));
 	}
@@ -956,21 +1006,23 @@ Real flowTools::computePressure_RealGas(fluidType fluid, Real ro, Real temperatu
 		pressure = liquidKf * (ro / liquidRo_ref - 1.0) + P_ref;
 	}
 	
-	return pressure;
+	return (Real)pressure;
 }
 
 
-Real flowTools::computePressure_RealGas_full(fluidType fluid, Real ro, Real temperature)
+Real flowTools::computePressure_RealGas_full(fluidType fluid, Real r_ro, Real r_temperature)
 {
-	Real	pressure = 0.0;
+	long double	pressure = 0.0;
+	long double ro = (long double)r_ro;
+	long double temperature = (long double)r_temperature;
 	
 	if (fluid == flowTools::gas)
 	{
-		Real bp		= 0.07780 * gasConstant * gasCriticalTemperature / gasCriticalPressure;
-		Real ap0	= 0.457247 * pow(gasConstant, 2.0) * pow(gasCriticalTemperature, 2.0) / gasCriticalPressure;
-		Real np		= 0.37464 + 1.54226 * gasAcentricCoefficient - 0.26992 * pow(gasAcentricCoefficient, 2.0);
-		Real ap		= ap0 * pow(1 + np * (1.0 - sqrt(temperature/gasCriticalTemperature)), 2.0);
-		Real Vp		= gasMolecularWeight / ro;
+		long double bp		= 0.07780 * gasConstant * gasCriticalTemperature / gasCriticalPressure;
+		long double ap0		= 0.457247 * pow(gasConstant, 2.0) * pow(gasCriticalTemperature, 2.0) / gasCriticalPressure;
+		long double np		= 0.37464 + 1.54226 * gasAcentricCoefficient - 0.26992 * pow(gasAcentricCoefficient, 2.0);
+		long double ap		= ap0 * pow(1 + np * (1.0 - sqrt(temperature/gasCriticalTemperature)), 2.0);
+		long double Vp		= gasMolecularWeight / ro;
 		
 		
 		
@@ -978,20 +1030,20 @@ Real flowTools::computePressure_RealGas_full(fluidType fluid, Real ro, Real temp
 	}
 	else if (fluid == flowTools::liquid)
 	{
-		Real bq					= (0.07780 * gasConstant * liquidCriticalTemperature) / liquidCriticalPressure;
-		Real aq0				= 0.457247 * pow(gasConstant, 2.0) * (pow(liquidCriticalTemperature, 2.0) / liquidCriticalPressure);	
-		Real nq					= 0.37464 + 1.54226 * liquidAcentricCoefficient - 0.26992 * pow(liquidAcentricCoefficient, 2.0);
-		Real aq					= aq0 * pow(1.0 + nq * (1.0 - sqrt(temperature/liquidCriticalTemperature)), 2.0);
+		long double bq		= (0.07780 * gasConstant * liquidCriticalTemperature) / liquidCriticalPressure;
+		long double aq0		= 0.457247 * pow(gasConstant, 2.0) * (pow(liquidCriticalTemperature, 2.0) / liquidCriticalPressure);	
+		long double nq		= 0.37464 + 1.54226 * liquidAcentricCoefficient - 0.26992 * pow(liquidAcentricCoefficient, 2.0);
+		long double aq		= aq0 * pow(1.0 + nq * (1.0 - sqrt(temperature/liquidCriticalTemperature)), 2.0);
 		
-		Real vq_corr			= liquidMolecularWeight / ro;
-		Real s					= -3.4 * 1e-3;
-		Real Vq					= vq_corr - s;
+		long double vq_corr	= liquidMolecularWeight / ro;
+		long double s		= -3.4 * 1e-3;
+		long double Vq		= vq_corr - s;
 		
 		
 		pressure = gasConstant * temperature / (Vq - bq) - aq / (pow(Vq, 2.0) + 2*bq*Vq - pow(bq, 2.0));
 	}
 	
-	return pressure;
+	return (Real)pressure;
 }
 
 
@@ -1285,12 +1337,19 @@ void flowTools::rewriteData_From_OLDGRID_Next_to_NEWGRID_Prev(fluidflowsystem& p
 		// PHASES FRACTIONS COPY
 		porecracksys._poresysList[gridStatus::newGrid].setPoreLiquidFracture_prev(i, oldPore.alfaQ_next);
 		
-		
+
 		if (includeEnegyEquation)
 		{
-			// TEMPERATURE AND ENERGY IN PORE COPY
-			porecracksys._poresysList[gridStatus::newGrid].setPoreTemperature_prev(i, oldPore.temperature_next);
+			// ENERGY IN PORE COPY
 			porecracksys._poresysList[gridStatus::newGrid].setPoreEnergy_prev(i, oldPore.next_Energy);
+			
+			// TEMPERATURE COPY
+			porecracksys._poresysList[gridStatus::newGrid].setPoreTemperature_prev(i, oldPore.temperature_next);
+		}
+		else
+		{
+			// TEMPERATURE COPY
+			porecracksys._poresysList[gridStatus::newGrid].setPoreTemperature_prev(i, operatingTemperature);
 		}
 	}
 
@@ -1314,74 +1373,6 @@ void flowTools::rewriteData_From_OLDGRID_Next_to_NEWGRID_Prev(fluidflowsystem& p
 			porecracksys._spheresysList[gridStatus::newGrid].cellsList[i].prev_Temperature = oldCell.next_Temperature;
 			porecracksys._spheresysList[gridStatus::newGrid].cellsList[i].prev_Energy = oldCell.next_Energy;
 			porecracksys._spheresysList[gridStatus::newGrid].cellsList[i].prev_VelocityVect = oldCell.next_VelocityVect;
-		}
-	}
-}
-
-
-void flowTools::rewriteDataFromNextToPrev_on_New_Grid(fluidflowsystem& porecracksys, bool updatePoreVolumes)
-{
-	for (int i = 0; i < (int)porecracksys._poresysList[gridStatus::newGrid].getPoresNo(); i++)
-	{
-		pore newPore = porecracksys._poresysList[gridStatus::newGrid].getPoreAccess(i);
-		
-
-		// AVERAGE PRESSURE IN PORE COPY
-		porecracksys._poresysList[gridStatus::newGrid].setPoreAvgPressure_prev(i, newPore.pPressure_next);
-		
-		// MAX CAPILLARY PRESSURE COPY
-		porecracksys._poresysList[gridStatus::newGrid].setCapillaryPressure_prev(i, newPore.capilPressure_next);
-		
-		// SHEAR STRESSES
-		porecracksys._poresysList[gridStatus::newGrid].setAvgShearStress_prev(i, 0.0);
-		porecracksys._poresysList[gridStatus::newGrid].setAvgShearStress_next(i, 0.0);
-		
-		
-		// DENSITY COPY
-		porecracksys._poresysList[gridStatus::newGrid].setPoreGasRo_prev(i, newPore.ro_P_next);
-		porecracksys._poresysList[gridStatus::newGrid].setPoreLiquidRo_prev(i, newPore.ro_Q_next);
-		
-		
-		// PHASES FRACTIONS COPY
-		porecracksys._poresysList[gridStatus::newGrid].setPoreLiquidFracture_prev(i, newPore.alfaQ_next);
-		
-		
-		if (updatePoreVolumes)
-		{
-			// UPDATES VOLUME CHANGES IN PORE
-			porecracksys._poresysList[gridStatus::newGrid].update_dVol(i, newPore.pVolume + newPore.dVol, newPore.dVol, newPore.vertexes);
-		}
-		
-		
-		if (includeEnegyEquation)
-		{
-			// TEMPERATURE AND ENERGY IN PORE COPY
-			porecracksys._poresysList[gridStatus::newGrid].setPoreTemperature_prev(i, newPore.temperature_next);
-			porecracksys._poresysList[gridStatus::newGrid].setPoreEnergy_prev(i, newPore.next_Energy);
-		}
-	}
-	
-	
-	if (includeEnegyEquation)
-	{
-		// REWRITE EFF_VELOCITY IN CHANNELS
-		for (int i = 0; i < (int)porecracksys._poresysList[gridStatus::newGrid].getConnectionsNo(); i++)
-		{
-			poreconnects	duct = porecracksys._poresysList[gridStatus::newGrid].getConnectionAccess(i);
-			
-			porecracksys._poresysList[gridStatus::newGrid].setChenFluidVelocity_prev(i, duct.fluidVelocity_next);
-		}
-		
-		
-		
-		for (int i = 0; i < (int)porecracksys._spheresysList[gridStatus::newGrid].cellsList.size(); i++)
-		{
-			cell newCell = porecracksys._spheresysList[gridStatus::newGrid].cellsList[i];
-			
-			// TEMPERATURE AND ENERGY IN CELL COPY
-			porecracksys._spheresysList[gridStatus::newGrid].cellsList[i].prev_Temperature = newCell.next_Temperature;
-			porecracksys._spheresysList[gridStatus::newGrid].cellsList[i].prev_Energy = newCell.next_Energy;
-			porecracksys._spheresysList[gridStatus::newGrid].cellsList[i].prev_VelocityVect = newCell.next_VelocityVect;
 		}
 	}
 }
@@ -1487,68 +1478,59 @@ bool flowTools::updateBoundCondInPoresAndCells(fluidflowsystem& porecracksys)
 	for (int i = 0; i < porecracksys._poresysList[gridStatus::newGrid].getPoresNo(); i++)
 	{
 		pore	currPore = porecracksys._poresysList[gridStatus::newGrid].getPoreAccess(i);
-		Real	cTemperature = 0.0;
-		
-		if (includeEnegyEquation)
-		{
-			if (currPore.thermBCtype == pore::temperatureBC)
-			{
-				Real	cp = currPore.alfaP_prev * currPore.gas_cp + currPore.alfaQ_prev * currPore.liquid_cp;
-				Real	energy = cp * (currPore.pBCthermalvalue - fluidRefrenceTemperature);
-
-				porecracksys._poresysList[gridStatus::newGrid].setPoreTemperature_prev(i, currPore.pBCthermalvalue);
-				porecracksys._poresysList[gridStatus::newGrid].setPoreEnergy_prev(i, energy);
-				
-				cTemperature = currPore.pBCthermalvalue;
-			}
-			else
-				cTemperature = currPore.temperature_prev;
-		}
-		else
-			cTemperature = operatingTemperature;
+		Real	newTemperature = includeEnegyEquation ? currPore.temperature_prev : operatingTemperature;
+		bool	correctBC = false;
+		Real	newPressure = currPore.pPressure_prev;
+		Real	newAlfaQ = currPore.alfaQ_prev;
 		
 
 		if (currPore.pBCtype == pore::pressureBC)
 		{
-			std::pair<Real, Real>	densities;
-			Real					newLiquidRo = 0.0;
-			Real					newGasRo = 0.0;
+			newPressure = currPore.pBCvalue;
+			newAlfaQ = currPore.pBCliquidFract;
+			
+			correctBC = true;
+		}
+		
+		if (currPore.pBCtype == pore::fluxBC)
+		{
+			newAlfaQ = currPore.pBCliquidFract;
+			
+			correctBC = true;
+		}
+		
+		if (includeEnegyEquation)
+		{
+			if (heatBCinPoreVolume && (currPore.thermBCtype == pore::temperatureBC))
+			{
+				newTemperature = currPore.pBCthermalvalue;
+				
+				correctBC = true;
+			}
+		}
+		
+		
+		if (correctBC)
+		{
+			std::pair<Real, Real>	densities = getFluidPhasesDensities(newPressure, newTemperature);
+			Real					newLiquidRo = densities.second;
+			Real					newGasRo = densities.first;
 			
 			
-			porecracksys._poresysList[gridStatus::newGrid].setPoreAvgPressure_prev(i, currPore.pBCvalue);	/* sets pore pressure equal to BC value */
-			porecracksys._poresysList[gridStatus::newGrid].setPoreLiquidFracture_prev(i, currPore.pBCliquidFract);
-			
-			densities = getFluidPhasesDensities(currPore.pBCvalue, cTemperature);
-			newGasRo = densities.first;
-			newLiquidRo = densities.second;
+			porecracksys._poresysList[gridStatus::newGrid].setPoreAvgPressure_prev(i, newPressure);	/* sets pore pressure equal to BC value */
+			porecracksys._poresysList[gridStatus::newGrid].setPoreLiquidFracture_prev(i, newAlfaQ);
+			porecracksys._poresysList[gridStatus::newGrid].setPoreTemperature_prev(i, newTemperature);
 			
 			porecracksys._poresysList[gridStatus::newGrid].setPoreGasRo_prev(i, newGasRo);
 			porecracksys._poresysList[gridStatus::newGrid].setPoreLiquidRo_prev(i, newLiquidRo);
 		}
-		else if (currPore.pBCtype == pore::fluxBC)
-			porecracksys._poresysList[gridStatus::newGrid].setPoreLiquidFracture_prev(i, 1.0);		/* sets pore fully filled with water */
 	}
 	
 	
 	/* Updating boundary conditions (time n) in cell system at PREV STEP in NEW GRID */
 	if (includeEnegyEquation)
 	{
-		cell currCell;
-		
-		for (int i = 0; i < (int)porecracksys._spheresysList[gridStatus::newGrid].cellsList.size(); i++)
-		{
-			currCell = porecracksys._spheresysList[gridStatus::newGrid].cellsList[i];
-
-			if (currCell.cBCtype == cell::temperatureBC)
-			{
-				Real cp = porecracksys._spheresysList[gridStatus::newGrid].cellsList[i].cp;
-				Real newTemperature = porecracksys._spheresysList[gridStatus::newGrid].cellsList[i].cBCvalue;
-				Real newEnergy = cp * (newTemperature - fluidRefrenceTemperature);
-				
-				porecracksys._spheresysList[gridStatus::newGrid].cellsList[i].prev_Temperature = newTemperature;
-				porecracksys._spheresysList[gridStatus::newGrid].cellsList[i].prev_Energy = newEnergy;
-			}
-		}
+		// NO ACTION IS NEEDED
 	}
 	
 
@@ -1574,61 +1556,20 @@ bool flowTools::updateMaterialProperties(fluidflowsystem& porecracksys, bool pre
 		pore	currPore = porecracksys._poresysList[gridStatus::newGrid].getPoreAccess(i);
 		Real	newGasRo = 0.0;
 		Real	newLiquidRo = 0.0;
-		Real	iniTemperature = 0.0;
-		
-		if (prev_temperature)
-			iniTemperature = includeEnegyEquation ? currPore.temperature_prev : operatingTemperature;
-		else
-			iniTemperature = includeEnegyEquation ? currPore.temperature_next : operatingTemperature;
+		Real	currTemperature = prev_temperature ? (includeEnegyEquation ? currPore.temperature_prev : operatingTemperature) : (includeEnegyEquation ? currPore.temperature_next : operatingTemperature);
 			
 		
 		// COMPUTE DENSITIES ********************************************
-		std::pair<Real, Real>	ret = getFluidPhasesDensities(currPore.pPressure_next, iniTemperature);
+		std::pair<Real, Real>	densities = getFluidPhasesDensities(currPore.pPressure_next, currTemperature);
 
-		newGasRo = ret.first;
-		newLiquidRo = ret.second;
+		newGasRo = densities.first;
+		newLiquidRo = densities.second;
 		// **************************************************************
 
 
 		porecracksys._poresysList[gridStatus::newGrid].setPoreLiquidRo_next(i, newLiquidRo);
 		porecracksys._poresysList[gridStatus::newGrid].setPoreGasRo_next(i, newGasRo);
 	}
-	
-
-	return err;
-}
-
-
-/*
- * SINGLE & MULTI PHASE FLOW
- * EXPLICIT & IMPLICIT SOLVERS
- * Function updates material properties in one pore
- * 
- * Function returns error status
- */
-bool flowTools::updatePoreMaterialProperties(fluidflowsystem& porecracksys, pore pPore)
-{
-	bool err = false;
-
-	
-	/* Updating boundary conditions (time n) in pore pPore at PREV STEP in NEW GRID */
-	Real	newGasRo = 0.0;
-	Real	newLiquidRo = 0.0;
-	Real	iniTemperature = 0.0;
-
-	iniTemperature = includeEnegyEquation ? pPore.temperature_prev : operatingTemperature;
-
-
-	// COMPUTE DENSITIES ********************************************
-	std::pair<Real, Real>	ret = getFluidPhasesDensities(pPore.pPressure_prev, iniTemperature);
-
-	newGasRo = ret.first;
-	newLiquidRo = ret.second;
-	// **************************************************************
-
-
-	porecracksys._poresysList[gridStatus::newGrid].setPoreLiquidRo_prev(pPore.pNumber, newLiquidRo);
-	porecracksys._poresysList[gridStatus::newGrid].setPoreGasRo_prev(pPore.pNumber, newGasRo);
 	
 
 	return err;
@@ -2070,10 +2011,7 @@ boost::tuple<int, Real, Real, Real, Real, Real> flowTools::getAvgVariables(pore 
 	
 	
 	if (includeEnegyEquation)
-	{
-		if (newPore.thermBCtype == pore::temperatureBC)
-			newTemper = newPore.pBCthermalvalue;
-	}
+		newTemper = newPore.temperature_prev;
 	
 	
 	
@@ -2224,7 +2162,6 @@ bool flowTools::transformOldPoresToNewPore(
 	Real					_newAlfaQ = 0.0;
 	Real					_newRoQ = 0.0;
 	Real					_newRoP = 0.0;
-	Real					_newRo = 0.0;
 	bool					isFullyFilledWithGas = true;
 	bool					isFullyFilledWithLiquid = true;
 	Real					sumOldAlfaQ = 0.0;
@@ -2244,6 +2181,7 @@ bool flowTools::transformOldPoresToNewPore(
 	Vector3r				sumFlowVect(0.0, 0.0, 0.0);
 	Vector3r				avgOldFlowVect(0.0, 0.0, 0.0);
 	Vector3r				newFlowVect(0.0, 0.0, 0.0);
+	std::pair<Real, Real>	densities;
 
 	
 	
@@ -2300,8 +2238,8 @@ bool flowTools::transformOldPoresToNewPore(
 		
 		
 		if (!correctTransVol)
+		// NEW PORE IS CREATED FROM 1 OLD PORE
 		{
-			// New pore is created from 1 old pore
 			std::multimap< int, std::pair< int, Real> >::iterator	it = poreRange.begin();
 			
 			oldPoreNo = it->second.first;
@@ -2314,11 +2252,14 @@ bool flowTools::transformOldPoresToNewPore(
 			avgOldPressure = oldPore.pPressure_next;
 			avgOldFlowVect = oldPore.velocityVector;
 			
+
 			if (includeEnegyEquation)
 			{
-				avgOldTemperature = oldPore.temperature_next;
 				avgOldEnergy = oldPore.next_Energy;
+				avgOldTemperature = oldPore.temperature_next;
 			}
+			else
+				avgOldTemperature = operatingTemperature;
 
 			if (oldPore.alfaQ_next < 1.0) isFullyFilledWithLiquid = false;
 			if (oldPore.alfaP_next < 1.0) isFullyFilledWithGas = false;
@@ -2329,14 +2270,13 @@ bool flowTools::transformOldPoresToNewPore(
 			
 			
 			// CORRECT DATA BY BOUNDARY CONDITIONS
+			newAvgTemperature = avgOldTemperature;
 			if (includeEnegyEquation)
 			{
-				if (newPore.thermBCtype == pore::temperatureBC)
-					newAvgTemperature = newPore.pBCthermalvalue;
-				else
-					newAvgTemperature = avgOldTemperature;
-				
 				newAvgEnergy = avgOldEnergy;
+				
+				if (heatBCinPoreVolume && (newPore.thermBCtype == pore::temperatureBC))
+					newAvgTemperature = newPore.pBCthermalvalue;
 			}
 			
 			if (newPore.pBCtype == pore::pressureBC)
@@ -2347,15 +2287,20 @@ bool flowTools::transformOldPoresToNewPore(
 			
 			newFlowVect = avgOldFlowVect;
 			
+			_newRoP = oldPore.ro_P_prev;
+			_newRoQ = oldPore.ro_Q_prev;
+			
 			// _newAlfaQ
 			// newAvgPressure
 			// newAvgTemperature
 			// newAvgEnergy
 			// newFlowVect
+			// _newRoQ
+			// _newRoP
 		}
 		else
+		// NEW PORE IS CREATED FROM SEVERAL OLD PORES
 		{
-			// New pore is created from several old pores
 			sumOldAlfaQ = 0.0;
 			sumPressure = 0.0;
 			sumTemperature = 0.0;
@@ -2383,11 +2328,10 @@ bool flowTools::transformOldPoresToNewPore(
 				sumPressure += oldPore.pPressure_next * oldPoreVol;
 				sumOldAlfaQ += oldPore.alfaQ_next * oldPoreVol;
 				
+				sumTemperature += oldPore.temperature_next * oldPoreVol;
+				
 				if (includeEnegyEquation)
-				{
-					sumTemperature += oldPore.temperature_next * oldPoreVol;
 					sumEnergy += oldPore.next_Energy * oldPoreVol;
-				}
 				
 				flowVect = oldPore.velocityVector;
 				sumFlowVect += oldPoreVol * flowVect;
@@ -2412,23 +2356,27 @@ bool flowTools::transformOldPoresToNewPore(
 			
 			
 
-			// AVERAGE VALUES AND NEW TEMPERATURE AND ENERGY ******************
+			// AVERAGE VALUES *************************************************
 			avgOldAlfaQ = sumOldAlfaQ / oldVol;
 			avgOldPressure = sumPressure / oldVol;
 			avgOldFlowVect = sumFlowVect / oldVol;
+			avgOldTemperature = sumTemperature / oldVol;
+			// ****************************************************************
 			
+			
+			// NEW VALUE OF TEMPERATURE ***************************************
 			if (includeEnegyEquation)
 			{
-				avgOldTemperature = sumTemperature / oldVol;
 				avgOldEnergy = sumEnergy / oldVol;
 				
-				if (newPore.thermBCtype == pore::temperatureBC)
+				if (heatBCinPoreVolume && (newPore.thermBCtype == pore::temperatureBC))
 					newAvgTemperature = newPore.pBCthermalvalue;
 				else
 					newAvgTemperature = avgOldTemperature;
 			}
 			else
 				newAvgTemperature = operatingTemperature;
+				
 			
 			// newAvgTemperature
 			// ****************************************************************
@@ -2441,80 +2389,107 @@ bool flowTools::transformOldPoresToNewPore(
 			
 			
 			
-			// COMPUTE NEW ALFA Q AND PRESSURE ********************************
+			// COMPUTE NEW ALFA Q, PRESSURE, RO Q, and RO P *******************
 			if (newPore.pBCtype == pore::pressureBC)
 			{
 				newAvgPressure = newPore.pBCvalue;
 				_newAlfaQ = newPore.pBCliquidFract;
+
+				densities = getFluidPhasesDensities(newAvgPressure, newAvgTemperature);
+				_newRoQ = densities.second;
+				_newRoP = densities.first;
+				
+				// _newAlfaQ
+				// newAvgPressure
+				// _newRoQ
+				// _newRoP
 			}
 			else if (isFullyFilledWithLiquid)
 			{
 				// FULLY FILLED WITH WATER ***************************
 				_newAlfaQ = 1.0;
-				_newRo = sumOldMass_Q / newPore.pVolume;
+				_newRoQ = sumOldMass_Q / newPore.pVolume;
 
 				if (includeEnegyEquation)
 				{
 					if (fullEOSmodel)
-						newAvgPressure = computePressure_RealGas_full(flowTools::liquid, _newRo, newAvgTemperature);
+						newAvgPressure = computePressure_RealGas_full(flowTools::liquid, _newRoQ, newAvgTemperature);
 					else
-						newAvgPressure = computePressure_RealGas(flowTools::liquid, _newRo, newAvgTemperature);
+						newAvgPressure = computePressure_RealGas(flowTools::liquid, _newRoQ, newAvgTemperature);
 				}
 				else
 				{
 					if (gasEOS_IdealGas_model)
-						newAvgPressure = computePressure_IdealGas(flowTools::liquid, _newRo, newAvgTemperature);
+						newAvgPressure = computePressure_IdealGas(flowTools::liquid, _newRoQ, newAvgTemperature);
 					else
-						newAvgPressure = computePressure_RealGas(flowTools::liquid, _newRo, newAvgTemperature);
+						newAvgPressure = computePressure_RealGas(flowTools::liquid, _newRoQ, newAvgTemperature);
 				}
+				
+				
+				densities = getFluidPhasesDensities(newAvgPressure, newAvgTemperature);
+				_newRoP = densities.first;
 				
 				// _newAlfaQ
 				// newAvgPressure
+				// _newRoQ
+				// _newRoP
 				// ***************************************************
 			}
 			else if (isFullyFilledWithGas)
 			{
 				// FULLY FILLED WITH GAS *****************************
 				_newAlfaQ = 0.0;
-				_newRo = sumOldMass_P / newPore.pVolume;
+				_newRoP = sumOldMass_P / newPore.pVolume;
 				
 				if (includeEnegyEquation)
 				{
 					if (fullEOSmodel)
-						newAvgPressure = computePressure_RealGas_full(flowTools::gas, _newRo, newAvgTemperature);
+						newAvgPressure = computePressure_RealGas_full(flowTools::gas, _newRoP, newAvgTemperature);
 					else
-						newAvgPressure = computePressure_RealGas(flowTools::gas, _newRo, newAvgTemperature);
+						newAvgPressure = computePressure_RealGas(flowTools::gas, _newRoP, newAvgTemperature);
 				}
 				else
 				{
 					if (gasEOS_IdealGas_model)
-						newAvgPressure = computePressure_IdealGas(flowTools::gas, _newRo, newAvgTemperature);
+						newAvgPressure = computePressure_IdealGas(flowTools::gas, _newRoP, newAvgTemperature);
 					else
-						newAvgPressure = computePressure_RealGas(flowTools::gas, _newRo, newAvgTemperature);
+						newAvgPressure = computePressure_RealGas(flowTools::gas, _newRoP, newAvgTemperature);
 				}
+				
+				
+				densities = getFluidPhasesDensities(newAvgPressure, newAvgTemperature);
+				_newRoQ = densities.second;
 				
 				// _newAlfaQ
 				// newAvgPressure
+				// _newRoQ
+				// _newRoP
 				// ***************************************************
 			}
 			else if ( !isFullyFilledWithLiquid && !isFullyFilledWithGas )
 			{
 				// PARTIALLY FILLED WITH WATER AND GAS ***************
-
+				_newRoQ = sumOldMass_Q / (newPore.pVolume * avgOldAlfaQ);
+				_newRoP = sumOldMass_P / (newPore.pVolume * (1.0 - avgOldAlfaQ) );
 				
 				// COMPUTE NEW ALFA Q **************************
-				if (gasEOS_IdealGas_model)
-					resAlfaQ = compTransAlfaQ(newPoreNo, avgOldAlfaQ, newPore.pVolume, sumOldMass_Q, sumOldMass_P, _errorFile);
+				if (includeEnegyEquation)
+				{
+					if (fullEOSmodel)
+						resAlfaQ = compAlfaQ_RealGas_full(flowTools::transformation, newPore, newAvgTemperature, _newRoQ, _newRoP, newPore.pVolume, newPore.pVolume, avgOldAlfaQ, 1-avgOldAlfaQ, sumOldMass_Q, sumOldMass_P, 0.0);
+					else
+						resAlfaQ = compAlfaQ_RealGas(flowTools::transformation, newPore, newAvgTemperature, _newRoQ, _newRoP, newPore.pVolume, newPore.pVolume, avgOldAlfaQ, 1-avgOldAlfaQ, sumOldMass_Q, sumOldMass_P, 0.0);
+				}
 				else
 				{
-					Real newRo_Q = sumOldMass_Q / (newPore.pVolume * avgOldAlfaQ);
-					Real newRo_P = sumOldMass_P / (newPore.pVolume * (1.0 - avgOldAlfaQ) );
-
-					if (includeEnegyEquation && fullEOSmodel)
-						resAlfaQ = compAlfaQ_RealGas_full(flowTools::transformation, newPore, newAvgTemperature, newRo_Q, newRo_P, newPore.pVolume, newPore.pVolume, avgOldAlfaQ, 1-avgOldAlfaQ, sumOldMass_Q, sumOldMass_P, 0.0);
+					if (gasEOS_IdealGas_model)
+						resAlfaQ = compTransAlfaQ(newPoreNo, avgOldAlfaQ, newPore.pVolume, sumOldMass_Q, sumOldMass_P, _errorFile);
 					else
-						resAlfaQ = compAlfaQ_RealGas(flowTools::transformation, newPore, newAvgTemperature, newRo_Q, newRo_P, newPore.pVolume, newPore.pVolume, avgOldAlfaQ, 1-avgOldAlfaQ, sumOldMass_Q, sumOldMass_P, 0.0);
+						resAlfaQ = compAlfaQ_RealGas(flowTools::transformation, newPore, newAvgTemperature, _newRoQ, _newRoP, newPore.pVolume, newPore.pVolume, avgOldAlfaQ, 1-avgOldAlfaQ, sumOldMass_Q, sumOldMass_P, 0.0);
 				}
+				
+				
+				// _newAlfaQ
 				// *********************************************
 
 				
@@ -2529,33 +2504,57 @@ bool flowTools::transformOldPoresToNewPore(
 					if (_newAlfaQ == 0.0)
 					{
 						// GAS ONLY ************************************
-						_newRo = sumOldMass_P / newPore.pVolume;
+						_newRoP = sumOldMass_P / newPore.pVolume;
 						
-						if (gasEOS_IdealGas_model)
-							newAvgPressure = computePressure_IdealGas(flowTools::gas, _newRo, newAvgTemperature);
+						if (includeEnegyEquation)
+						{
+							if (fullEOSmodel)
+								newAvgPressure = computePressure_RealGas_full(flowTools::gas, _newRoP, newAvgTemperature);
+							else
+								newAvgPressure = computePressure_RealGas(flowTools::gas, _newRoP, newAvgTemperature);
+						}
 						else
 						{
-							if (includeEnegyEquation && fullEOSmodel)
-								newAvgPressure = computePressure_RealGas_full(flowTools::gas, _newRo, newAvgTemperature);
+							if (gasEOS_IdealGas_model)
+								newAvgPressure = computePressure_IdealGas(flowTools::gas, _newRoP, newAvgTemperature);
 							else
-								newAvgPressure = computePressure_RealGas(flowTools::gas, _newRo, newAvgTemperature);
+								newAvgPressure = computePressure_RealGas(flowTools::gas, _newRoP, newAvgTemperature);
 						}
+						
+						densities = getFluidPhasesDensities(newAvgPressure, newAvgTemperature);
+						_newRoQ = densities.second;
+						
+						// newAvgPressure
+						// _newRoQ
+						// _newRoP
 						// *********************************************
 					}
 					else if (_newAlfaQ == 1.0)
 					{
 						// WATER ONLY **********************************
-						_newRo = sumOldMass_Q / newPore.pVolume;
+						_newRoQ = sumOldMass_Q / newPore.pVolume;
 						
-						if (gasEOS_IdealGas_model)
-							newAvgPressure = computePressure_IdealGas(flowTools::liquid, _newRo, newAvgTemperature);
+						if (includeEnegyEquation)
+						{
+							if (fullEOSmodel)
+								newAvgPressure = computePressure_RealGas_full(flowTools::liquid, _newRoQ, newAvgTemperature);
+							else
+								newAvgPressure = computePressure_RealGas(flowTools::liquid, _newRoQ, newAvgTemperature);
+						}
 						else
 						{
-							if (includeEnegyEquation && fullEOSmodel)
-								newAvgPressure = computePressure_RealGas_full(flowTools::liquid, _newRo, newAvgTemperature);
+							if (gasEOS_IdealGas_model)
+								newAvgPressure = computePressure_IdealGas(flowTools::liquid, _newRoQ, newAvgTemperature);
 							else
-								newAvgPressure = computePressure_RealGas(flowTools::liquid, _newRo, newAvgTemperature);
+								newAvgPressure = computePressure_RealGas(flowTools::liquid, _newRoQ, newAvgTemperature);
 						}
+						
+						densities = getFluidPhasesDensities(newAvgPressure, newAvgTemperature);
+						_newRoP = densities.first;
+						
+						// newAvgPressure
+						// _newRoQ
+						// _newRoP
 						// *********************************************
 					}
 					else
@@ -2564,34 +2563,54 @@ bool flowTools::transformOldPoresToNewPore(
 						{
 							// THERE IS GAS ENOUGH TO GET ACCURATE RESULTS *
 							// PRESSURE IS COMPUTED USING EOS FOR GAS
-							_newRo = sumOldMass_P / (newPore.pVolume * (1.0 - _newAlfaQ));
+							_newRoQ = sumOldMass_Q / (newPore.pVolume * avgOldAlfaQ);
+							_newRoP = sumOldMass_P / (newPore.pVolume * (1.0 - _newAlfaQ));
 							
-							if (gasEOS_IdealGas_model)
-								newAvgPressure = computePressure_IdealGas(flowTools::gas, _newRo, newAvgTemperature);
+							if (includeEnegyEquation)
+							{
+								if (fullEOSmodel)
+									newAvgPressure = computePressure_RealGas_full(flowTools::gas, _newRoP, newAvgTemperature);
+								else if (includeEnegyEquation && !fullEOSmodel)
+									newAvgPressure = computePressure_RealGas(flowTools::gas, _newRoP, newAvgTemperature);
+							}
 							else
 							{
-								if (includeEnegyEquation && fullEOSmodel)
-									newAvgPressure = computePressure_RealGas_full(flowTools::gas, _newRo, newAvgTemperature);
-								else if (includeEnegyEquation && !fullEOSmodel)
-									newAvgPressure = computePressure_RealGas(flowTools::gas, _newRo, newAvgTemperature);
+								if (gasEOS_IdealGas_model)
+									newAvgPressure = computePressure_IdealGas(flowTools::gas, _newRoP, newAvgTemperature);
+								else
+									newAvgPressure = computePressure_RealGas(flowTools::gas, _newRoP, newAvgTemperature);
 							}
+							
+							// newAvgPressure
+							// _newRoQ
+							// _newRoP
 							// *********************************************
 						}
 						else
 						{
 							// THERE ISN'T GAS ENOUGH TO GET ACCURATE RESULTS
 							// PRESSURE IS COMPUTED USING EOS FOR WATER
-							_newRo = sumOldMass_Q / (newPore.pVolume * _newAlfaQ);
+							_newRoQ = sumOldMass_Q / (newPore.pVolume * _newAlfaQ);
+							_newRoP = sumOldMass_P / (newPore.pVolume * (1.0 - _newAlfaQ));
 							
-							if (gasEOS_IdealGas_model)
-								newAvgPressure = computePressure_IdealGas(flowTools::liquid, _newRo, newAvgTemperature);
+							if (includeEnegyEquation)
+							{
+								if (fullEOSmodel)
+									newAvgPressure = computePressure_RealGas_full(flowTools::liquid, _newRoQ, newAvgTemperature);
+								else if (includeEnegyEquation && !fullEOSmodel)
+									newAvgPressure = computePressure_RealGas(flowTools::liquid, _newRoQ, newAvgTemperature);
+							}
 							else
 							{
-								if (includeEnegyEquation && fullEOSmodel)
-									newAvgPressure = computePressure_RealGas_full(flowTools::liquid, _newRo, newAvgTemperature);
-								else if (includeEnegyEquation && !fullEOSmodel)
-									newAvgPressure = computePressure_RealGas(flowTools::liquid, _newRo, newAvgTemperature);
+								if (gasEOS_IdealGas_model)
+									newAvgPressure = computePressure_IdealGas(flowTools::liquid, _newRoQ, newAvgTemperature);
+								else
+									newAvgPressure = computePressure_RealGas(flowTools::liquid, _newRoQ, newAvgTemperature);
 							}
+							
+							// newAvgPressure
+							// _newRoQ
+							// _newRoP
 							// *********************************************
 						}
 					}
@@ -2602,18 +2621,31 @@ bool flowTools::transformOldPoresToNewPore(
 					
 					_newAlfaQ = roundAlfaQ(avgOldAlfaQ);
 					newAvgPressure = avgOldPressure;
+					
+					densities = getFluidPhasesDensities(newAvgPressure, newAvgTemperature);
+					_newRoQ = densities.second;
+					_newRoP = densities.first;
+					
+					// newAvgPressure
+					// _newRoQ
+					// _newRoP
 				}
 				
 				// _newAlfaQ
 				// newAvgPressure
+				// _newRoQ
+				// _newRoP
 				// ***************************************************
 			}
 			
 			// _newAlfaQ
 			// newAvgPressure
+			// _newRoQ
+			// _newRoP
 			// ****************************************************************
 			
 			
+			// COMPUTE NEW ENERGY *********************************************
 			if (includeEnegyEquation)
 			{
 				// must be computed
@@ -2623,14 +2655,23 @@ bool flowTools::transformOldPoresToNewPore(
 				// newAvgEnergy
 			}
 			// ****************************************************************
+			
+			
+			// FINALLY COMPUTED :
+			// _newAlfaQ
+			// newAvgPressure
+			// newAvgTemperature
+			// newAvgEnergy
+			// newFlowVect
+			// _newRoQ
+			// _newRoP
 		}
 		
 		porecracksys._poresysList[gridStatus::newGrid].setPoreVolumeChange(newPoreNo, 0.0);
-		porecracksys._poresysList[gridStatus::newGrid].setVelocityVector(newPoreNo, avgOldFlowVect);
+		porecracksys._poresysList[gridStatus::newGrid].setVelocityVector(newPoreNo, newFlowVect);
 	}
 	/* *********************************************************** */
-	
-	
+
 	/* END OF PROCESSING TOPOLOGICAL RELATIONS ******************* */
 	/* *********************************************************** */
 		
@@ -2651,7 +2692,7 @@ bool flowTools::transformOldPoresToNewPore(
 	if (!isEvolved)
 	{
 		/* THIS IS NEW PORE */
-		Real newAvgTemperature = includeEnegyEquation ? initFluidTemperature : operatingTemperature;
+		newAvgTemperature = includeEnegyEquation ? initFluidTemperature : operatingTemperature;
 		
 		
 		// COMPUTE TEMPERATURE AND ENERGY *******************************
@@ -2669,10 +2710,10 @@ bool flowTools::transformOldPoresToNewPore(
 
 		
 		// COMPUTE DENSITIES ********************************************
-		std::pair<Real, Real>	ret = getFluidPhasesDensities(_initialPressure, newAvgTemperature);
+		densities = getFluidPhasesDensities(_initialPressure, newAvgTemperature);
 		
-		newGasRo = ret.first;
-		newLiquidRo = ret.second;
+		newGasRo = densities.first;
+		newLiquidRo = densities.second;
 		
 		porecracksys._poresysList[gridStatus::newGrid].setPoreLiquidRo_prev(newPoreNo, newLiquidRo);
 		porecracksys._poresysList[gridStatus::newGrid].setPoreGasRo_prev(newPoreNo, newGasRo);
@@ -2731,7 +2772,7 @@ bool flowTools::transformOldPoresToNewPore(
 	
 	
 	/* RULE Number II */
-	if ( ( (isFullyFilledWithLiquid) || (newPore.pBCtype == pore::fluxBC) ) && (!transFinished) )
+	if ( (newPore.pBCtype == pore::fluxBC) && (!transFinished) )
 	{
 		/* NEW PORE IS FULLY FILLED WITH LIQUID PHASE  OR */
 		/* THIS PORE HAS PRESCRIBED VOLUMETRIC FLOW RATE BOUNDARY CONDITION */
@@ -2750,21 +2791,28 @@ bool flowTools::transformOldPoresToNewPore(
 	
 	
 	/* RULE Number III */
-	if ( (isFullyFilledWithGas) && (!transFinished) )
+	if ( (isFullyFilledWithLiquid) && (!transFinished) )
 	{
 		/* NEW PORE IS FULLY FILLED WITH GAS PHASE */
-		_newAlfaQ = 0.0;
-
 		transFinished = true;
 		ruleNo = 3;
 	}
-
+	
 	
 	/* RULE Number IV */
+	if ( (isFullyFilledWithGas) && (!transFinished) )
+	{
+		/* NEW PORE IS FULLY FILLED WITH GAS PHASE */
+		transFinished = true;
+		ruleNo = 4;
+	}
+
+	
+	/* RULE Number V */
 	if (!transFinished)
 	{
 		/* NEW PORE IS PARTIALLY FILLED WITH WATER AND GAS PHASE */
-		ruleNo = 4;
+		ruleNo = 5;
 		transFinished = true;
 	}
 	/* ********************************************************************* */
@@ -2775,13 +2823,11 @@ bool flowTools::transformOldPoresToNewPore(
 	
 	// SET FINALL DATA *************************************************************************
 	if (includeEnegyEquation)
-	{
-		// SET NEW TEMPERATURE
-		porecracksys._poresysList[gridStatus::newGrid].setPoreTemperature_prev(newPoreNo, newAvgTemperature);
-		
 		// SET NEW ENERGY
 		porecracksys._poresysList[gridStatus::newGrid].setPoreEnergy_prev(newPoreNo, newAvgEnergy);
-	}
+	
+	// SET NEW TEMPERATURE
+	porecracksys._poresysList[gridStatus::newGrid].setPoreTemperature_prev(newPoreNo, newAvgTemperature);
 
 	// SET NEW ALFA Q AND P
 	porecracksys._poresysList[gridStatus::newGrid].setPoreLiquidFracture_prev(newPoreNo, _newAlfaQ);
@@ -2790,12 +2836,7 @@ bool flowTools::transformOldPoresToNewPore(
 	porecracksys._poresysList[gridStatus::newGrid].setPoreAvgPressure_prev(newPoreNo, newAvgPressure);
 
 
-	// COMPUTE DENSITIES ********************************************
-	std::pair<Real, Real>	ret = getFluidPhasesDensities(newAvgPressure, newAvgTemperature);
-
-	_newRoP = ret.first;
-	_newRoQ = ret.second;
-
+	// SET NEW DENSITIES ********************************************
 	porecracksys._poresysList[gridStatus::newGrid].setPoreLiquidRo_prev(newPoreNo, _newRoQ);
 	porecracksys._poresysList[gridStatus::newGrid].setPoreGasRo_prev(newPoreNo, _newRoP);
 	// **************************************************************
@@ -2842,7 +2883,7 @@ bool flowTools::transformOldPoresToNewPore(
 		sprintf(buffor, "              Old alfa Q     : %1.20e [-]\n", avgOldAlfaQ); _debugFile << buffor;
 		sprintf(buffor, "              Mass trans. Q  : %1.20e kg\n", sumOldMass_Q); _debugFile << buffor;
 		sprintf(buffor, "              Mass trans. P  : %1.20e kg\n", sumOldMass_P); _debugFile << buffor;
-		sprintf(buffor, "              New temp. dens.: %1.20e kg\n", _newRo); _debugFile << buffor;
+		sprintf(buffor, "              New density P  : %1.20e kg\n", _newRoP); _debugFile << buffor;
 		sprintf(buffor, "              New density Q  : %1.20e kg\n", _newRoQ); _debugFile << buffor;
 		
 		if (sumOldMass_Q == 0.0)
@@ -2853,8 +2894,6 @@ bool flowTools::transformOldPoresToNewPore(
 		{
 			sprintf(buffor, "              Old density Q  : %1.20e kg\n", sumOldMass_Q / (oldVol * avgOldAlfaQ)); _debugFile << buffor;
 		}
-		
-		sprintf(buffor, "              New density P  : %1.20e kg\n", _newRoP); _debugFile << buffor;
 		
 		if (sumOldMass_P == 0.0)
 		{
@@ -2872,7 +2911,6 @@ bool flowTools::transformOldPoresToNewPore(
 		else
 		{ sprintf(buffor, "              correctTransVol: NO\n"); _debugFile << buffor; }
 		
-		_debugFile.flush();
 		
 		if (includeEnegyEquation)
 		{
@@ -3076,26 +3114,13 @@ bool flowTools::transformOldCellsToNewCell(
 	}
 	
 	
-	
 	/* RULE Number I */
-	if ( newCell.cBCtype == cell::temperatureBC )
-	{
-		/* THIS CELL HAS BOUNDARY CONDITION */
-		newAvgTemperature = newCell.cBCvalue;
-		newAvgEnergy = newCell.cp * (newAvgTemperature - fluidRefrenceTemperature);
-
-		transFinished = true;
-		ruleNo = 1;
-	}
-	
-	
-	/* RULE Number II */
 	if (!transFinished)
 	{
 		/* NO VOLUMETRIC TEMPERATURE CHANGES ARE ASSUMED */
 		newAvgEnergy = newCell.cp * (newAvgTemperature - fluidRefrenceTemperature);
 		
-		ruleNo = 2;
+		ruleNo = 1;
 		transFinished = true;
 	}
 	
@@ -5172,6 +5197,49 @@ Vector3r flowTools::getVectorOpositNormalToCrossedEdge(pore cPore, Vector3r curr
 }
 
 
+/*
+ * SINGLE & MULTI PHASE FLOW
+ * EXPLICIT & IMPLICIT SOLVER
+ * !!! ONLY FOR 2D PROBLEMS. MUST BE MODIFIED FOR 3D PROBLEMS. !!!
+ * Function computes normal vector to the pore edge being crossed by channel, but oriented into the gravity center of the pore:
+ * cPore	- pore,
+ * currVect	- vector representing the channel.
+ * 
+ * Function returns normal vector oriented into the gravity center of the pore.
+*/
+Vector3r flowTools::getVectorNormalToBoundary(pore cPore)
+{
+	Vector3r		normVect(0.0, 0.0, 0.0);
+	Face_handle_2D	face_c0 = cPore.poreFace;
+	Point_2D		sp_bound(cPore.sPointBoundEdge[0], cPore.sPointBoundEdge[1]);
+	Point_2D		ep_bound(cPore.ePointBoundEdge[0], cPore.ePointBoundEdge[1]);
+
+
+	K::Triangle_2								triangle = K::Triangle_2(face_c0->vertex(0)->point(), face_c0->vertex(1)->point(), face_c0->vertex(2)->point());
+	Vector3r									edgeVector(ep_bound.x() - sp_bound.x(), ep_bound.y() - sp_bound.y(), 0.0);
+	Eigen::Transform <Real , 3, Eigen::Affine >	t = Eigen::Transform <Real, 3, Eigen::Affine>::Identity();
+	Point_2D									edgeCenter = Point_2D( (sp_bound.x() + ep_bound.x())/2.0, (sp_bound.y() + ep_bound.y())/2.0 );
+	Point_2D									testPoint;
+	Vector3r									boundaryNormalVector(0.0, 0.0, 0.0);
+
+
+	t.rotate(Eigen::AngleAxisd( M_PI/2.0 , Vector3r::UnitZ () ));
+	boundaryNormalVector = t * edgeVector;
+
+	testPoint = Point_2D(edgeCenter.x() + 0.0001*boundaryNormalVector[0], edgeCenter.y() + 0.0001*boundaryNormalVector[1]);
+
+	if (triangle.has_on_unbounded_side(testPoint))
+		boundaryNormalVector = -1 * boundaryNormalVector;
+
+
+	normVect = boundaryNormalVector;
+	normVect.normalize();
+	
+	
+	
+	return normVect;
+}
+
 
 /*
  * SINGLE & MULTI PHASE FLOW
@@ -5319,6 +5387,40 @@ Real flowTools::getSaturationTemperature(Real pressure)
 	
 	
 	return Ts;
+}
+
+
+/*
+ * SINGLE & MULTI PHASE FLOW
+ * EXPLICIT & IMPLICIT SOLVER
+ * !!! ONLY FOR 2D PROBLEMS. MUST BE MODIFIED FOR 3D PROBLEMS. !!!
+ * Function computes function value at n+1 time step using Runge-Kutta algorithm:
+ * 
+ * prev_value	- function value at time step n-1,
+ * curr_value	- function value at time step n,
+ * next_value	- function value at time step n+1.
+ * 
+ * Function returns approximated function value at time step n+1.
+*/
+Real flowTools::correctSolution_RungeKutta(Real prev_value, Real curr_value, Real next_value, Real prev_dT, Real curr_dT)
+{
+	Real	approxFucValue = next_value;
+	
+	if (prev_dT <= 0.0) return approxFucValue;
+	if (curr_dT <= 0.0) return approxFucValue;
+	
+	long double	prev_slope = ((long double)curr_value - (long double)prev_value) / (long double)prev_dT;
+	long double	next_slope = ((long double)next_value - (long double)curr_value) / (long double)curr_dT;
+	long double	k1 = (prev_slope + next_slope) / 2.0;
+	long double	k2 = (long double)curr_value + k1 * (long double)curr_dT / 2.0;
+	long double	k3 = (long double)curr_value + k2 * (long double)curr_dT / 2.0;
+	long double	k4 = (long double)curr_value + k3 * (long double)curr_dT;
+	
+	
+	approxFucValue = (long double)curr_value + ( (1.0/6.0)*k1 + (1.0/3.0)*k2 + (1.0/3.0)*k3 + (1.0/6.0)*k4 ) * (long double)curr_dT;
+	
+	
+	return (Real)approxFucValue;
 }
 
 } // end of namespace YADE

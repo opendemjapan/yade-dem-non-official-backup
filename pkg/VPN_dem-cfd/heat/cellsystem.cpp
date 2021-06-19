@@ -142,4 +142,5 @@ void cellsystem::setCellThermalProperties(int cNo, Real cp, Real lambda, Real de
 	cellsList[cNo].coeffThermExpansion = cExpansion;
 }
 
+
 } // end of namespace YADE

@@ -8,8 +8,8 @@
 #include <pkg/VPN_dem-cfd/engine/sniff_bound.hpp>
 
 
-
 namespace yade { // Cannot have #include directive inside.
+
 
 YADE_PLUGIN((sniff_bound));
 CREATE_LOGGER(sniff_bound);
@@ -440,5 +440,6 @@ std::tuple< std::vector<Point_2D>, std::vector<Vertex_handle_2D>, bool > sniff_b
 	
 	return std::tuple< std::vector<Point_2D>, std::vector<Vertex_handle_2D>, bool >(boundary_points, boundary, err);
 }
+
 
 } // end of namespace YADE

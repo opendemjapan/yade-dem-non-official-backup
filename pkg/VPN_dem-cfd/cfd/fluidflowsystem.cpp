@@ -12,8 +12,8 @@
 #include <pkg/VPN_dem-cfd/cfd/poreconnects.hpp>
 
 
-
 namespace yade { // Cannot have #include directive inside.
+
 
 YADE_PLUGIN((fluidflowsystem));
 CREATE_LOGGER(fluidflowsystem);
@@ -240,12 +240,12 @@ bool fluidflowsystem::setConnectionsNoInPoreSys(int psNo, int pcNo)
  * false    - if no error occured,
  * true     - if error occured.
  */
-bool fluidflowsystem::setPoreToPoreConnection(int psNo, int pcNo, int pcUPc, int pcDOWNc, Real pcWidth, Real pcLen, bool duct2Spheres, Real cForce, Real cStress)
+bool fluidflowsystem::setPoreToPoreConnection(int psNo, int pcNo, int pcUPc, int pcDOWNc, Real pcWidth, Real pcLen, bool duct2Spheres, Real cForce, Real cStress, Real cArea)
 {
     bool err = false;
 
 	
-    _poresysList[psNo].setPoreToPoreConnectionData(pcNo,pcUPc,pcDOWNc,pcWidth,pcLen,duct2Spheres,cForce,cStress);
+    _poresysList[psNo].setPoreToPoreConnectionData(pcNo,pcUPc,pcDOWNc,pcWidth,pcLen,duct2Spheres,cForce,cStress,cArea);
 
     return err;
 }
@@ -306,5 +306,6 @@ void fluidflowsystem::copy_cellsystem(int fromSystem, int toSystem)
 {
 	_spheresysList[toSystem] = _spheresysList[fromSystem];
 }
+
 
 } // end of namespace YADE

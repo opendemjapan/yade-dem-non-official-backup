@@ -34,6 +34,7 @@
 
 namespace yade { // Cannot have #include directive inside.
 
+
 class writeVTU: public Serializable
 {
 	
@@ -68,7 +69,7 @@ public:
 										std::vector<Real>& capillaryPresure,
 										std::vector<Real>& gasDensity,
 										std::vector<Real>& liquidDensity,
-										std::vector<Face_handle_2D>& facesInSpheres);
+										std::vector<Face_handle_2D> facesInSpheres);
 
 	
 	

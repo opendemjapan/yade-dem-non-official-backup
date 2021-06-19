@@ -27,6 +27,7 @@
 
 namespace yade { // Cannot have #include directive inside.
 
+
 class shaleTools: public Serializable
 {
 	
@@ -102,6 +103,7 @@ private:
 
 
 REGISTER_SERIALIZABLE(shaleTools);
+
 
 } // end of namespace YADE
 

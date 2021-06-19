@@ -23,7 +23,11 @@
 #include <boost/graph/named_function_params.hpp>
 
 #include <pkg/VPN_dem-cfd/cfd/pore.hpp>
+#include <pkg/VPN_dem-cfd/engine/searchS2S.hpp>
 #include <core/Scene.hpp>
+
+#include <CGAL/intersections.h>
+#include <CGAL/centroid.h>
 
 #include <gmp.h>
 #include <mpfr.h>
@@ -32,8 +36,8 @@
 
 
 
-
 namespace yade { // Cannot have #include directive inside.
+
 
 YADE_PLUGIN((alphaShapeTools));
 CREATE_LOGGER(alphaShapeTools);
@@ -376,7 +380,7 @@ std::tuple<bool, Body::id_t, std::string, Face_handle_2D> alphaShapeTools::check
 			}
 		}
 	}
-	
+
 	
 	ins_face = current_face;
 	return std::tuple<bool, Body::id_t, std::string, Face_handle_2D>(false, -1, "", ins_face);
@@ -484,7 +488,7 @@ std::tuple<bool, Body::id_t, std::string, Face_handle_2D> alphaShapeTools::check
 			}
 		}
 	}
-	
+
 	
 	ins_face = current_face;
 	return std::tuple<bool, Body::id_t, std::string, Face_handle_2D>(false, -1, "", ins_face);
@@ -620,7 +624,7 @@ std::pair<std::vector<std::set<Face_handle_2D> >,std::set<std::pair<int,int> > >
 				
 				
 				// SĄSIADEM JEST TRÓJKĄT LEŻĄCY W KULCE
-				sphereID = (faces_in_spheres.find(neighbour_face))->second;
+					sphereID = (faces_in_spheres.find(neighbour_face))->second;
 
 				//trójkąt, który jest porem pore_face i styka się z kulką sphereID
 				faces_in_contact_with_spheres.insert(std::pair< Face_handle_2D, std::pair<Body::id_t, int> >(current_face, std::pair<Body::id_t, int>(sphereID, curr_i)));
@@ -736,7 +740,7 @@ std::pair<std::vector<std::set<Face_handle_2D> >,std::set<std::pair<int,int> > >
 				
 				// SĄSIADEM JEST TRÓJKĄT LEŻĄCY W KULCE
 				Body::id_t sphereID = (faces_in_spheres.find(neighbour_face))->second;
-
+				
 				spheresID.push_back(sphereID);
 				vertexID.push_back(curr_i);
 			}
@@ -764,7 +768,7 @@ std::pair<std::vector<std::set<Face_handle_2D> >,std::set<std::pair<int,int> > >
 				// SPRAWDZENIE PRZYPADKU SZCZEGÓLNEGO ************************************
 				
 				// Sprawdzanie pierwszego wierzchołka TESTVERTEX_1
-				tie(can_be_inserted, sphereID_2, checksum, insert_face) = checkS2SconnectionViaNeighbours(TT, current_face, testVertex_1, sphereID_1, registered_single_faces, faces_in_spheres, false);
+				std::tie(can_be_inserted, sphereID_2, checksum, insert_face) = checkS2SconnectionViaNeighbours(TT, current_face, testVertex_1, sphereID_1, registered_single_faces, faces_in_spheres, false);
 
 				if (can_be_inserted)
 				{
@@ -1736,5 +1740,6 @@ std::vector< std::map<int, Real> >	alphaShapeTools::transform_Cells_From_OldGrid
 
 	return ret;
 }
+
 
 } // end of namespace YADE

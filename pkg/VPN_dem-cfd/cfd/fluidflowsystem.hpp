@@ -22,6 +22,7 @@
 
 namespace yade { // Cannot have #include directive inside.
 
+
 class fluidflowsystem: public Serializable
 {
 public:
@@ -43,7 +44,7 @@ public:
 	
 	/* DUCTS */
     bool setConnectionsNoInPoreSys(int, int);
-    bool setPoreToPoreConnection(int, int, int, int, Real, Real, bool, Real, Real);
+    bool setPoreToPoreConnection(int, int, int, int, Real, Real, bool, Real, Real, Real);
     int getConnectionsNoInPoresys(int);
 	
 

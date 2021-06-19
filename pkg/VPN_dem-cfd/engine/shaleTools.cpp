@@ -25,6 +25,7 @@
 
 namespace yade { // Cannot have #include directive inside.
 
+	
 YADE_PLUGIN((shaleTools));
 CREATE_LOGGER(shaleTools);
 
@@ -222,9 +223,9 @@ std::pair<Point_2D,Point_2D> shaleTools::znajdz_dwa_wspolne_wierzcholki(Face_han
 
 std::set<Vertex_handle_2D> shaleTools::deleteSuspiciousVertexes(Triang_2D& TT, Real minRadius, Real angleInc)
 {
-	Real							minAreaTriangleCheckSq = Mathr::TWO_PI * pow( minRadius / 20.0 , 2.0);
+	Real							minAreaTriangleCheckSq = Mathr::TWO_PI * std::pow( minRadius / 20.0 , 2.0);
 	std::set<Face_handle_2D>		problematic_triangles;
-	Real							minDistTriangleCheckSq = pow( angleInc * minRadius / 5.0 , 2.0);
+	Real							minDistTriangleCheckSq = std::pow( angleInc * minRadius / 5.0 , 2.0);
 	std::set<Vertex_handle_2D>		problematic_vertices;
 	std::set<Vertex_handle_2D>		neighbors_stay;
 	
@@ -257,7 +258,7 @@ std::set<Vertex_handle_2D> shaleTools::deleteSuspiciousVertexes(Triang_2D& TT, R
 
 			do
 			{
-				Real distSq = pow(cit->point().x() - curr_vert->point().x() , 2.0) + pow(cit->point().y() - curr_vert->point().y() , 2.0);
+				Real distSq = std::pow(cit->point().x() - curr_vert->point().x() , 2.0) + std::pow(cit->point().y() - curr_vert->point().y() , 2.0);
 
 				if(distSq < minDistTriangleCheckSq)
 				{  // no need to search more, this vertex has to go
@@ -323,5 +324,6 @@ std::pair<Body::id_t, Body::id_t> shaleTools::findBodiesAroundT2Tchannel(int por
 	
 	return ret;
 }
+
 
 } // end of namespace YADE

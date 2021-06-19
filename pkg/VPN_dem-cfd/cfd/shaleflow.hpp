@@ -26,6 +26,7 @@
 
 namespace yade { // Cannot have #include directive inside.
 
+
 class shaleflow: public Serializable
 {
 public:
@@ -98,9 +99,9 @@ public:
 	
 	/* DUCTS */
     bool setConnectionsNoInPoreSys(int, int);
-    bool setPoreToPoreConnection(int, int, int, int, Real, Real, bool, Real, Real);
-	bool setPoreToPoreConnection(int, int, int, int, Real, Real, Eigen::Vector3d, Eigen::Vector3d, bool, Real, Real);
-	bool updatePoreToPoreConnection(int, int, Real, Real, Real);
+    bool setPoreToPoreConnection(int, int, int, int, Real, Real, bool, Real, Real, Real);
+	bool setPoreToPoreConnection(int, int, int, int, Real, Real, Eigen::Vector3d, Eigen::Vector3d, bool, Real, Real, Real);
+	bool updatePoreToPoreConnection(int, int, Real, Real, Real, Real);
     int getConnectionsNoInPoresys(int);
 	Real getConnectionAvgPressure_next(int, int);
 	Real getConnectionAvgPressure_prev(int, int);
@@ -110,7 +111,6 @@ public:
 	void setIncreaseUpStreamFlowCoeff(Real);
 	void setVelocityWeightValue(Real);
 	void setChannelT2TapertureCoeff(Real);
-	void setRealGeomForCapillaryFlow(bool);
 	std::set<int> getChannelsOnPaths();
 	void setWriteMainPathTrackerToFile(bool);
 	
@@ -148,9 +148,10 @@ public:
 
     /* run simulation */
     bool initSimulation(Real, Real, Real);
-    std::pair<bool, Real> runSimulation(Real, Real, bool, Real);
+    std::pair<bool, Real> runSimulation(Real, Real, Real, bool, Real);
     void closeSimulation();
 	bool isSimulInitiated();
+	void setSimulUnInitiated();
 	void setRunMode(int);
 	void openDebugFile();
 	void closeDebugFile();
@@ -179,6 +180,13 @@ public:
 	void setPathfinderCriterion_global_local(bool);
 	void setPathFinder_circle_coeff(Real);
 	void setUse_SNAP_OFF_model(bool);
+	void setHeatCorrectCoeff(Real);
+	void setHeatBCinPoreVolume(bool);
+	void setHeatEnergyMatPropCurrent(bool);
+	void setRunge_Kutta_correction(bool);
+	void setRun_in_DEM_THM_mode(bool);
+	void setPathFinder_bottom_circle_coeff(Real);
+	void setPathFinder_vertical_limits(bool);
 	
 	
 	/* Write results to file */
@@ -190,6 +198,7 @@ public:
 	void setPrincFlowPathToWrite(bool);
 	void setWriteFilePath(std::string);
 	bool getWriteResultsToVTUfile();
+	void setWriteCrackPathFinderResultsTofile(bool);
 	int getIncNumber();
 	
 	void setInitResultsFile();
@@ -227,7 +236,7 @@ public:
 		, // Base
 		Serializable
 		, // Doc
-		"Main CFD module"
+		"?????????????"
 		, // Attrs
 		//((long int,cNumber,/* wartość domyślna */, /* atrybuty typu (Attr::noSave|Attr::readonly) */ ,"cell number"))
 		, // Init        ← incializator () : zmienna(wartość)
@@ -306,6 +315,7 @@ private:
 };
 
 REGISTER_SERIALIZABLE(shaleflow);
+
 
 } // end of namespace YADE
 

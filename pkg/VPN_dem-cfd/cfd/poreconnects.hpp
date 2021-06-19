@@ -20,6 +20,7 @@
 
 namespace yade { // Cannot have #include directive inside.
 
+
 class poreconnects: public Serializable
 {
 public:
@@ -50,8 +51,9 @@ public:
 	Real avgShearStress_prev;	/* Average shear stres XY in channel at time step n */
 	Real avgShearStress_next;	/* Average shear stres XY in channel at time step n */
 	
-	Real contStress;			/* Value of norlmal stress in S2S channel */
-	Real contForce;				/* Value of norlmal force in S2S channel */
+	Real contStress;			/* Value of contact norlmal stress in S2S channel */
+	Real contForce;				/* Value of contact norlmal force in S2S channel */
+	Real contArea;				/* Value of contact area in S2S channel */
 
 	
 	Eigen::Vector3d startPoint;	/* Coordinates of channel's start point (of chUPconnect) */

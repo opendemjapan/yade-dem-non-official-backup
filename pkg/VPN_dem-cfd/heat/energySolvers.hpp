@@ -43,6 +43,7 @@
 
 namespace yade { // Cannot have #include directive inside.
 
+
 class energySolvers: public Serializable
 {
 public:
@@ -99,7 +100,6 @@ public:
 	Real _initialPressure;
 	Real boundaryFreePermeability;
 	bool updatePoreVolumes;
-	bool realGeomForCapillaryFlow;
 	
 	
 	
@@ -108,19 +108,22 @@ public:
 	
 	Real avgDiameter;
 	Real porosity;
-	
+	bool Runge_Kutta_correction;				/* If true, computes variables at time step n+1 using Runge-Kutta fourth order algorithm. */
+	Real heatCorrectCoeff;						/* correction coefficient (Volume of sphere/Volume of cylinder). Default value is 1.0 - no correction */
+	bool heatBCinPoreVolume;					/* boundary condition can be assigned to pore edge or to pore volume. If true BC is assigned to pore volume, if false BC is assigned to pore edge. */
+	bool heatEnergyMatPropCurrent;				/* Material properties in energy conservation equation for current time step. If true - material properties in energy cons. eq. for current phases fractions, if false - for previous time step. */
 	/* ******************************************************************************************** */
 	
 	
 	
 	/* PUBLIC METHODS ***************************************************************************** */
 	flowTools::solMessageType energySolver_in_fluid(int _opMode, std::ofstream& _debugFile, Eigen::VectorXd& vectorT,
-								Eigen::VectorXd& vectorE, fluidflowsystem& porecracksys,
-								Real _dTime, std::ofstream& _errorFile, flowTools& ftools, std::vector< heatPore >& heatpores, int coresNumber, int chunkNo);
+								Eigen::VectorXd& vectorE, fluidflowsystem& porecracksys, Real prev_dT,
+								Real _dTime, std::ofstream& _errorFile, flowTools& ftools, std::vector< heatPore >& heatpores, int coresNumber, int chunkNo, bool skipTransformation);
 	
 	flowTools::solMessageType energySolver_in_solid(int _opMode, std::ofstream& _debugFile, Eigen::VectorXd& vectorT,
-								Eigen::VectorXd& vectorE, fluidflowsystem& porecracksys,
-								Real _dTime, std::ofstream& _errorFile, flowTools& ftools, int coresNumber, int chunkNo);
+								Eigen::VectorXd& vectorE, fluidflowsystem& porecracksys, Real prev_dT,
+								Real _dTime, std::ofstream& _errorFile, flowTools& ftools, int coresNumber, int chunkNo, bool skipTransformation);
 	
 	/* ******************************************************************************************** */
 	
@@ -159,6 +162,14 @@ private:
 		advection,
 		diffusion
 	};
+	
+	enum dataType
+	{
+		previous,
+		current
+	};
+	
+	dataType		type_of_data;
 	
 	Real			floatPrec;
 	Real			minVelocity;

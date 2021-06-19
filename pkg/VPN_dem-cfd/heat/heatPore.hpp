@@ -35,6 +35,7 @@
 
 namespace yade { // Cannot have #include directive inside.
 
+
 class heatPore: public Serializable
 {
 public:

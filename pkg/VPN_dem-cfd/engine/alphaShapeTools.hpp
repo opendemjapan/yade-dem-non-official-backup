@@ -25,11 +25,12 @@
 #include <pkg/VPN_dem-cfd/engine/CGAL_shale.hpp>
 #include <pkg/VPN_dem-cfd/heat/cell.hpp>
 #include <pkg/VPN_dem-cfd/cfd/pore.hpp>
-
+#include <pkg/VPN_dem-cfd/engine/searchS2S.hpp>
 
 
 
 namespace yade { // Cannot have #include directive inside.
+
 
 class alphaShapeTools: public Serializable
 {
@@ -111,12 +112,11 @@ public:
 			);
 	
 	std::string	generateChecksum(Body::id_t, Body::id_t);
-	
 	/* ******************************************************************************************** */
 	
 	
 	
-		YADE_CLASS_BASE_DOC_ATTRS_INIT_CTOR_PY
+	YADE_CLASS_BASE_DOC_ATTRS_INIT_CTOR_PY
     ( // Class
 		alphaShapeTools
 		, // Base

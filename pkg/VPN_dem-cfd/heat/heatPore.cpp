@@ -22,8 +22,8 @@
 #include <iostream>
 
 
-
 namespace yade { // Cannot have #include directive inside.
+
 
 YADE_PLUGIN((heatPore));
 CREATE_LOGGER(heatPore);
@@ -1231,5 +1231,7 @@ bool heatPore::modifyPore(pore newPore, fluidflowsystem& porecracksys)
 	
 	return err;
 }
+
+
 
 } // end of namespace YADE

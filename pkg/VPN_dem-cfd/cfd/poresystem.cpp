@@ -24,6 +24,7 @@
 
 namespace yade { // Cannot have #include directive inside.
 
+
 YADE_PLUGIN((poresystem));
 CREATE_LOGGER(poresystem);
 
@@ -1434,6 +1435,7 @@ bool poresystem::setPoreConnectionsNo(int pcNo)
 		_poreConnections[i].liquidNumbRe_next = 0.0;
 		_poreConnections[i].contForce = 0.0;
 		_poreConnections[i].contStress = 0.0;
+		_poreConnections[i].contArea = 0.0;
 		_poreConnections[i].fluidNumbRe_prev = 0.0;
 		_poreConnections[i].fluidNumbRe_next = 0.0;
 		
@@ -1447,7 +1449,7 @@ bool poresystem::setPoreConnectionsNo(int pcNo)
 }
 
 
-void poresystem::setPoreToPoreConnectionData(int pcNo, int pcUPc, int pcDOWNc, Real pcWidth, Real pcLen, bool duct2Spheres, Real cForce, Real cStress)
+void poresystem::setPoreToPoreConnectionData(int pcNo, int pcUPc, int pcDOWNc, Real pcWidth, Real pcLen, bool duct2Spheres, Real cForce, Real cStress, Real cArea)
 {
 	if (_poresConnNo > pcNo)
 	{
@@ -1491,6 +1493,7 @@ void poresystem::setPoreToPoreConnectionData(int pcNo, int pcUPc, int pcDOWNc, R
 		
 		_poreConnections[pcNo].contForce = cForce;
 		_poreConnections[pcNo].contStress = cStress;
+		_poreConnections[pcNo].contArea = cArea;
 		
 		_poreConnections[pcNo].fluidNumbRe_prev = 0.0;
 		_poreConnections[pcNo].fluidNumbRe_next = 0.0;
@@ -1503,7 +1506,7 @@ void poresystem::setPoreToPoreConnectionData(int pcNo, int pcUPc, int pcDOWNc, R
 }
 
 
-void poresystem::setPoreToPoreConnectionData(int pcNo, int pcUPc, int pcDOWNc, Real pcWidth, Real pcLen, Eigen::Vector3d sPoint, Eigen::Vector3d ePoint, bool duct2Spheres, Real cForce, Real cStress)
+void poresystem::setPoreToPoreConnectionData(int pcNo, int pcUPc, int pcDOWNc, Real pcWidth, Real pcLen, Eigen::Vector3d sPoint, Eigen::Vector3d ePoint, bool duct2Spheres, Real cForce, Real cStress, Real cArea)
 {
 	if (_poresConnNo > pcNo)
 	{
@@ -1547,6 +1550,7 @@ void poresystem::setPoreToPoreConnectionData(int pcNo, int pcUPc, int pcDOWNc, R
 		
 		_poreConnections[pcNo].contForce = cForce;
 		_poreConnections[pcNo].contStress = cStress;
+		_poreConnections[pcNo].contArea = cArea;
 		
 		_poreConnections[pcNo].fluidNumbRe_prev = 0.0;
 		_poreConnections[pcNo].fluidNumbRe_next = 0.0;
@@ -1559,13 +1563,14 @@ void poresystem::setPoreToPoreConnectionData(int pcNo, int pcUPc, int pcDOWNc, R
 }
 
 
-void poresystem::updatePoreToPoreConnectionData(int pcNo, Real pcWidth, Real cForce, Real cStress)
+void poresystem::updatePoreToPoreConnectionData(int pcNo, Real pcWidth, Real cForce, Real cStress, Real cArea)
 {
 	if (_poresConnNo > pcNo)
 	{
 		_poreConnections[pcNo].chWidth = pcWidth;
 		_poreConnections[pcNo].contForce = cForce;
 		_poreConnections[pcNo].contStress = cStress;
+		_poreConnections[pcNo].contArea = cArea;
 	}
 }
 
@@ -2098,5 +2103,5 @@ Real poresystem::getPoreLiquidRo_next(int pNo)
 /* ************************************************************/
 /* ************************************************************/
 
-} // end of namespace YADE
 
+} // end of namespace YADE

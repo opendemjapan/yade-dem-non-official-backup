@@ -22,8 +22,8 @@
 #include <pkg/VPN_dem-cfd/engine/CGAL_shale.hpp>
 
 
-
 namespace yade { // Cannot have #include directive inside.
+
 
 class sniff_bound: public Serializable
 {

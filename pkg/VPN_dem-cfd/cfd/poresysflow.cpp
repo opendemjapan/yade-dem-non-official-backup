@@ -49,6 +49,8 @@
 
 namespace yade { // Cannot have #include directive inside.
 
+
+
 YADE_PLUGIN((poresysflow));
 CREATE_LOGGER(poresysflow);
 
@@ -256,181 +258,190 @@ bool poresysflow::initPoreSystem(Real psInitPress, Real psInitTemp, Real psFillR
 	bool err = false;
 
 	
-	if (!_isEnvInitiated)
+	Real press = psInitPress;
+	Real initTemperature = includeEnegyEquation ? psInitTemp : operatingTemperature;
+
+	_initialPressure = psInitPress;
+	_psFillRate = psFillRate;
+	_simulTime = 0.0;
+	_incNumber = 0;
+	skippedIter = 0;
+	initFluidTemperature = psInitTemp;
+
+	/* ************************************************** */
+	/* INITIALIZATION OF TOOLS MODULE ******************* */
+	ftools.gasEOS_IdealGas_model = gasEOS_IdealGas_model;
+	ftools.fullEOSmodel = fullEOSmodel;
+
+	ftools.P_ref = P_ref;
+	ftools.gasCompressFactor = gasCompressFactor;
+	ftools.gasConstant = gasConstant;
+	ftools.gasMi = gasMi;
+	ftools.gasCriticalTemperature = gasCriticalTemperature;
+	ftools.gasCriticalPressure = gasCriticalPressure;
+	ftools.gasAcentricCoefficient = gasAcentricCoefficient;
+
+	ftools.liquidCf = liquidCf;
+	ftools.liquidContactAngle = liquidContactAngle;
+	ftools.liquidInterfacialTension = liquidInterfacialTension;
+	ftools.liquidKf = liquidKf;
+	ftools.liquidMaxCapillaryAperture = liquidMaxCapillaryAperture;
+	ftools.liquidMi = liquidMi;
+	ftools.liquidMinCapillaryAperture = liquidMinCapillaryAperture;
+	ftools.liquidRo_ref = liquidRo_ref;
+	ftools.liquidCriticalTemperature = liquidCriticalTemperature;
+	ftools.liquidCriticalPressure = liquidCriticalPressure;
+	ftools.liquidAcentricCoefficient = liquidAcentricCoefficient;
+	ftools.liquidMolecularWeight = liquidMolecularWeight;
+
+	ftools.fluidRefrenceTemperature = fluidRefrenceTemperature;
+
+	ftools.gasMolecularWeight = gasMolecularWeight;
+	ftools.operatingTemperature = operatingTemperature;
+	ftools._initialPressure = _initialPressure;
+	ftools.increasePeakFlowCoeff = increasePeakFlowCoeff;
+	ftools.increaseUpStreamFlowCoeff = increaseUpStreamFlowCoeff;
+	ftools._psFillRate = _psFillRate;
+	ftools.writeFilePath = writeFilePath;
+	ftools.fractPrecision = fractPrecision;
+	ftools.fractRoundOrder = fractRoundOrder;
+	ftools.isQuietMode = isQuietMode;
+	ftools.initFluidTemperature = initFluidTemperature;
+	ftools.includeEnegyEquation = includeEnegyEquation;
+	ftools.writeMainPathTrackerToFile = writeMainPathTrackerToFile;
+	ftools.pathfinderCriterion_global_local = pathfinderCriterion_global_local;
+	ftools.pathFinder_circle_coeff = pathFinder_circle_coeff;
+	ftools.heatBCinPoreVolume = heatBCinPoreVolume;
+	/* ************************************************** */
+
+
+	/* ************************************************** */
+	/* INITIALIZATION OF SOLVER MODULE ****************** */
+	fsolvers.gasEOS_IdealGas_model = gasEOS_IdealGas_model;
+	fsolvers.fullEOSmodel = fullEOSmodel;
+
+	fsolvers.P_ref = P_ref;
+	fsolvers._initialPressure = _initialPressure;
+	fsolvers._psFillRate = _psFillRate;
+	fsolvers.boundaryFreePermeability = boundaryFreePermeability;
+	fsolvers.channelT2TapertureCoeff = channelT2TapertureCoeff;
+	fsolvers.gasCompressFactor = gasCompressFactor;
+	fsolvers.gasConstant = gasConstant;
+	fsolvers.gasMi = gasMi;
+	fsolvers.gasCriticalTemperature = gasCriticalTemperature;
+	fsolvers.gasCriticalPressure = gasCriticalPressure;
+	fsolvers.gasAcentricCoefficient = gasAcentricCoefficient;
+	fsolvers.gasMolecularWeight = gasMolecularWeight;
+
+	fsolvers.fluidRefrenceTemperature = fluidRefrenceTemperature;
+
+	fsolvers.illTrianglesDetect = illTrianglesDetect;
+	fsolvers.includeCapillaryPressure = includeCapillaryPressure;
+	fsolvers.use_SNAP_OFF_model = use_SNAP_OFF_model;
+	fsolvers.liquidContactAngle = liquidContactAngle;
+	fsolvers.liquidInterfacialTension = liquidInterfacialTension;
+	fsolvers.liquidKf = liquidKf;
+	fsolvers.liquidMaxCapillaryAperture = liquidMaxCapillaryAperture;
+	fsolvers.liquidMi = liquidMi;
+	fsolvers.liquidMinCapillaryAperture = liquidMinCapillaryAperture;
+	fsolvers.liquidRo_ref = liquidRo_ref;
+	fsolvers.liquidCriticalTemperature = liquidCriticalTemperature;
+	fsolvers.liquidCriticalPressure = liquidCriticalPressure;
+	fsolvers.liquidAcentricCoefficient = liquidAcentricCoefficient;
+	fsolvers.liquidMolecularWeight = liquidMolecularWeight;
+
+	fsolvers.operatingTemperature = operatingTemperature;
+	fsolvers.updatePoreVolumes = updatePoreVolumes;
+	fsolvers.initFluidTemperature = initFluidTemperature;
+
+	fsolvers.avgDiameter = avgDiameter;
+	fsolvers.porosity = porosity;
+
+	fsolvers.fractPrecision = fractPrecision;
+	fsolvers.maxGradPressure = maxGradPressure;
+	fsolvers.heatBCinPoreVolume = heatBCinPoreVolume;
+	fsolvers.Runge_Kutta_correction = Runge_Kutta_correction;
+	/* ************************************************** */
+
+
+
+	if (!run_in_DEM_THM_mode)
 	{
-		Real press = psInitPress;
-		Real initTemperature = includeEnegyEquation ? psInitTemp : operatingTemperature;
-		
-		_initialPressure = psInitPress;
-		_psFillRate = psFillRate;
-		_simulTime = 0.0;
-		_incNumber = 0;
-		skippedIter = 0;
-		initFluidTemperature = psInitTemp;
-		
-		/* ************************************************** */
-		/* INITIALIZATION OF TOOLS MODULE ******************* */
-		ftools.gasEOS_IdealGas_model = gasEOS_IdealGas_model;
-		ftools.fullEOSmodel = fullEOSmodel;
-		
-		ftools.P_ref = P_ref;
-		ftools.gasCompressFactor = gasCompressFactor;
-		ftools.gasConstant = gasConstant;
-		ftools.gasMi = gasMi;
-		ftools.gasCriticalTemperature = gasCriticalTemperature;
-		ftools.gasCriticalPressure = gasCriticalPressure;
-		ftools.gasAcentricCoefficient = gasAcentricCoefficient;
-		
-		ftools.liquidCf = liquidCf;
-		ftools.liquidContactAngle = liquidContactAngle;
-		ftools.liquidInterfacialTension = liquidInterfacialTension;
-		ftools.liquidKf = liquidKf;
-		ftools.liquidMaxCapillaryAperture = liquidMaxCapillaryAperture;
-		ftools.liquidMi = liquidMi;
-		ftools.liquidMinCapillaryAperture = liquidMinCapillaryAperture;
-		ftools.liquidRo_ref = liquidRo_ref;
-		ftools.liquidCriticalTemperature = liquidCriticalTemperature;
-		ftools.liquidCriticalPressure = liquidCriticalPressure;
-		ftools.liquidAcentricCoefficient = liquidAcentricCoefficient;
-		ftools.liquidMolecularWeight = liquidMolecularWeight;
-		
-		ftools.fluidRefrenceTemperature = fluidRefrenceTemperature;
+		cfinder.isQuietMode = isQuietMode;
+		cfinder.pathFinder_circle_coeff = pathFinder_circle_coeff;
+		cfinder.writeFilePath = writeFilePath;
+		cfinder.writeMainPathTrackerToFile = writeMainPathTrackerToFile;
+		cfinder.pathFinder_bottom_circle_coeff = pathFinder_bottom_circle_coeff;
+		cfinder.pathFinder_vertical_limits = pathFinder_vertical_limits;
+		cfinder.writeCrackPathFinderResultsTofile = writeCrackPathFinderResultsTofile;
+	}
 
-		ftools.gasMolecularWeight = gasMolecularWeight;
-		ftools.operatingTemperature = operatingTemperature;
-		ftools._initialPressure = _initialPressure;
-		ftools.increasePeakFlowCoeff = increasePeakFlowCoeff;
-		ftools.increaseUpStreamFlowCoeff = increaseUpStreamFlowCoeff;
-		ftools._psFillRate = _psFillRate;
-		ftools.writeFilePath = writeFilePath;
-		ftools.fractPrecision = fractPrecision;
-		ftools.fractRoundOrder = fractRoundOrder;
-		ftools.isQuietMode = isQuietMode;
-		ftools.initFluidTemperature = initFluidTemperature;
-		ftools.includeEnegyEquation = includeEnegyEquation;
-		ftools.writeMainPathTrackerToFile = writeMainPathTrackerToFile;
-		ftools.pathfinderCriterion_global_local = pathfinderCriterion_global_local;
-		ftools.pathFinder_circle_coeff = pathFinder_circle_coeff;
-		/* ************************************************** */
-		
-		
-		/* ************************************************** */
-		/* INITIALIZATION OF SOLVER MODULE ****************** */
-		fsolvers.gasEOS_IdealGas_model = gasEOS_IdealGas_model;
-		fsolvers.fullEOSmodel = fullEOSmodel;
-		
-		fsolvers.P_ref = P_ref;
-		fsolvers._initialPressure = _initialPressure;
-		fsolvers._psFillRate = _psFillRate;
-		fsolvers.boundaryFreePermeability = boundaryFreePermeability;
-		fsolvers.channelT2TapertureCoeff = channelT2TapertureCoeff;
-		fsolvers.gasCompressFactor = gasCompressFactor;
-		fsolvers.gasConstant = gasConstant;
-		fsolvers.gasMi = gasMi;
-		fsolvers.gasCriticalTemperature = gasCriticalTemperature;
-		fsolvers.gasCriticalPressure = gasCriticalPressure;
-		fsolvers.gasAcentricCoefficient = gasAcentricCoefficient;
-		fsolvers.gasMolecularWeight = gasMolecularWeight;
-		
-		fsolvers.fluidRefrenceTemperature = fluidRefrenceTemperature;
-		
-		fsolvers.illTrianglesDetect = illTrianglesDetect;
-		fsolvers.includeCapillaryPressure = includeCapillaryPressure;
-		fsolvers.use_SNAP_OFF_model = use_SNAP_OFF_model;
-		fsolvers.liquidContactAngle = liquidContactAngle;
-		fsolvers.liquidInterfacialTension = liquidInterfacialTension;
-		fsolvers.liquidKf = liquidKf;
-		fsolvers.liquidMaxCapillaryAperture = liquidMaxCapillaryAperture;
-		fsolvers.liquidMi = liquidMi;
-		fsolvers.liquidMinCapillaryAperture = liquidMinCapillaryAperture;
-		fsolvers.liquidRo_ref = liquidRo_ref;
-		fsolvers.liquidCriticalTemperature = liquidCriticalTemperature;
-		fsolvers.liquidCriticalPressure = liquidCriticalPressure;
-		fsolvers.liquidAcentricCoefficient = liquidAcentricCoefficient;
-		fsolvers.liquidMolecularWeight = liquidMolecularWeight;
-		
-		fsolvers.operatingTemperature = operatingTemperature;
-		fsolvers.realGeomForCapillaryFlow = realGeomForCapillaryFlow;
-		fsolvers.updatePoreVolumes = updatePoreVolumes;
-		fsolvers.initFluidTemperature = initFluidTemperature;
-		
-		fsolvers.avgDiameter = avgDiameter;
-		fsolvers.porosity = porosity;
-		
-		fsolvers.fractPrecision = fractPrecision;
-		fsolvers.maxGradPressure = maxGradPressure;
-		/* ************************************************** */
-		
-		
-		err = ftools.checkILLducts(gridStatus::oldGrid, porecracksys);
-		if (err) return true;
-		
-		if (psFillRate <= fractPrecision)
-			psFillRate = 0.0;
 
-		for (int i = 0; i < porecracksys._poresysList[gridStatus::oldGrid].getPoresNo(); i++)
+	err = ftools.checkILLducts(gridStatus::oldGrid, porecracksys);
+	if (err) return true;
+
+	if (psFillRate <= fractPrecision)
+		psFillRate = 0.0;
+
+	for (int i = 0; i < porecracksys._poresysList[gridStatus::oldGrid].getPoresNo(); i++)
+	{
+		Real newGasRo = 0.0;
+		Real newLiquidRo = 0.0;
+		pore currPore = porecracksys._poresysList[gridStatus::oldGrid].getPoreAccess(i);
+
+
+		/* ASSIGN INITIAL PRESSURE TO PORE */
+		porecracksys._poresysList[gridStatus::oldGrid].setPoreAvgPressure_prev(i,press);
+		porecracksys._poresysList[gridStatus::oldGrid].setPoreAvgPressure_next(i,press);
+
+		/* FULL MULTIPHASE FLOW */
+		porecracksys._poresysList[gridStatus::oldGrid].setPoreLiquidFracture_prev(i, psFillRate);
+		porecracksys._poresysList[gridStatus::oldGrid].setPoreLiquidFracture_next(i, psFillRate);
+
+
+		// COMPUTE DENSITIES ********************************************
+		std::pair<Real, Real>	densities = ftools.getFluidPhasesDensities(press, initTemperature);
+
+		newGasRo = densities.first;
+		newLiquidRo = densities.second;
+		// **************************************************************
+
+
+		porecracksys._poresysList[gridStatus::oldGrid].setPoreLiquidRo_prev(i, newLiquidRo);
+		porecracksys._poresysList[gridStatus::oldGrid].setPoreLiquidRo_next(i, newLiquidRo);
+
+		porecracksys._poresysList[gridStatus::oldGrid].setPoreGasRo_prev(i, newGasRo);
+		porecracksys._poresysList[gridStatus::oldGrid].setPoreGasRo_next(i, newGasRo);
+
+
+		porecracksys._poresysList[gridStatus::oldGrid].setPoreTemperature_prev(i, initTemperature);
+		porecracksys._poresysList[gridStatus::oldGrid].setPoreTemperature_next(i, initTemperature);
+
+
+		if (includeEnegyEquation)
 		{
-			Real newGasRo = 0.0;
-			Real newLiquidRo = 0.0;
-			pore currPore = porecracksys._poresysList[gridStatus::oldGrid].getPoreAccess(i);
+			Real cp_eff = ( (currPore.pBCtype == pore::fluxBC) || (currPore.pBCtype == pore::pressureBC) ) ? currPore.liquid_cp : (currPore.gas_cp * (1.0 - psFillRate) + currPore.liquid_cp * psFillRate);
+			Real energy = cp_eff * (initTemperature - fluidRefrenceTemperature);
 
 
-			/* ASSIGN INITIAL PRESSURE TO PORE */
-			porecracksys._poresysList[gridStatus::oldGrid].setPoreAvgPressure_prev(i,press);
-			porecracksys._poresysList[gridStatus::oldGrid].setPoreAvgPressure_next(i,press);
-			
-			/* FULL MULTIPHASE FLOW */
-			porecracksys._poresysList[gridStatus::oldGrid].setPoreLiquidFracture_prev(i, psFillRate);
-			porecracksys._poresysList[gridStatus::oldGrid].setPoreLiquidFracture_next(i, psFillRate);
-			
-			
-			// COMPUTE DENSITIES ********************************************
-			std::pair<Real, Real>	ret = ftools.getFluidPhasesDensities(press, initTemperature);
-
-			newGasRo = ret.first;
-			newLiquidRo = ret.second;
-			// **************************************************************
-			
-			
-			porecracksys._poresysList[gridStatus::oldGrid].setPoreLiquidRo_prev(i, newLiquidRo);
-			porecracksys._poresysList[gridStatus::oldGrid].setPoreLiquidRo_next(i, newLiquidRo);
-			
-			porecracksys._poresysList[gridStatus::oldGrid].setPoreGasRo_prev(i, newGasRo);
-			porecracksys._poresysList[gridStatus::oldGrid].setPoreGasRo_next(i, newGasRo);
-			
-			
-			if (includeEnegyEquation)
-			{
-				Real cp_eff = ( (currPore.pBCtype == pore::fluxBC) || (currPore.pBCtype == pore::pressureBC) ) ? currPore.liquid_cp : (currPore.gas_cp * (1.0 - psFillRate) + currPore.liquid_cp * psFillRate);
-				Real energy = cp_eff * (initTemperature - fluidRefrenceTemperature);
-
-				
-				porecracksys._poresysList[gridStatus::oldGrid].setPoreTemperature_prev(i, initTemperature);
-				porecracksys._poresysList[gridStatus::oldGrid].setPoreTemperature_next(i, initTemperature);
-				
-				porecracksys._poresysList[gridStatus::oldGrid].setPoreEnergy_prev(i, energy );
-				porecracksys._poresysList[gridStatus::oldGrid].setPoreEnergy_next(i, energy );
-			}
+			porecracksys._poresysList[gridStatus::oldGrid].setPoreEnergy_prev(i, energy );
+			porecracksys._poresysList[gridStatus::oldGrid].setPoreEnergy_next(i, energy );
 		}
-		
-		/* ADD DUCTS TO PORES */
-		err = porecracksys._poresysList[gridStatus::oldGrid].setDuctsToPores();
-		if (err) return true;
+	}
 
-		
-		_isEnvInitiated = true;
-		initErrorFile();
-		
-		
-		/* COPY from old grid to new grid */
-		const poresystem temp = porecracksys._poresysList[gridStatus::oldGrid];
-		porecracksys._poresysList[gridStatus::newGrid] = temp;
-	}
-	else
-	{
-		sprintf(errBuffor, "The pore system has been already initiated."); ftools.writeToErrorFile(errBuffor, _errorFile);
-		err = errM.raport(errmess::error, "The pore system has been already initiated.");
-	}
+	/* ADD DUCTS TO PORES */
+	err = porecracksys._poresysList[gridStatus::oldGrid].setDuctsToPores();
+	if (err) return true;
+
+
+	_isEnvInitiated = true;
+	initErrorFile();
+
+
+	/* COPY from old grid to new grid */
+	const poresystem temp = porecracksys._poresysList[gridStatus::oldGrid];
+	porecracksys._poresysList[gridStatus::newGrid] = temp;
+
 	
 	
 	
@@ -534,11 +545,7 @@ bool poresysflow::initCellSystem(Real csInitTemp)
 	esolvers.liquidSpecificHeat = liquidSpecificHeat;
 	esolvers.liquidThemalCoefficient = liquidThemalCoefficient;
 
-
-
-	esolvers.realGeomForCapillaryFlow = realGeomForCapillaryFlow;
 	esolvers.updatePoreVolumes = updatePoreVolumes;
-
 
 	esolvers.initFluidTemperature = initFluidTemperature;
 	esolvers.initSolidTemperature = initSpheresTemperature;
@@ -546,6 +553,11 @@ bool poresysflow::initCellSystem(Real csInitTemp)
 	
 	esolvers.avgDiameter = avgDiameter;
 	esolvers.porosity = porosity;
+	
+	esolvers.heatCorrectCoeff = heatCorrectCoeff;
+	esolvers.heatBCinPoreVolume = heatBCinPoreVolume;
+	
+	esolvers.Runge_Kutta_correction = Runge_Kutta_correction;
 	/* ************************************************** */
 
 
@@ -731,29 +743,136 @@ void poresysflow::computeFluxesOnBoundaries(std::map< int, std::vector< int > >&
 
 
 /*
+ * Function retrieves upper time step limit, according to Courant-Friedrichs-Lewy criterion:
+ * psNo	- grid number ( 0 - old grid, 1 - new grid )
+ * 
+ * Function returns time step limit.
+ */
+Real poresysflow::getMAXtimestep(int psNo)
+{
+	Real maxTimeStep = 0.01;
+	Real minChLength = 0.0;
+	Real maxVelocity = 0.0;
+	
+
+
+	minChLength = minChennelLength;
+
+	if (maxVelocity < fabs(maxVelS2S_Pphase))
+		maxVelocity = fabs(maxVelS2S_Pphase);
+
+	if (maxVelocity < fabs(maxVelS2S_Qphase))
+		maxVelocity = fabs(maxVelS2S_Qphase);
+
+	if (maxVelocity < fabs(maxVelT2T_Pphase))
+		maxVelocity = fabs(maxVelT2T_Pphase);
+
+	if (maxVelocity < fabs(maxVelT2T_Qphase))
+		maxVelocity = fabs(maxVelT2T_Qphase);
+
+
+	if (maxVelocity == 0.0)
+		maxTimeStep = 0.01;
+	else
+		maxTimeStep = courantNumber * minChLength / maxVelocity;
+
+	
+	return maxTimeStep;
+}
+
+
+/*
+ * Function stores current pressure, alfa Q, temperature and energy:
+ * 
+ * Function returns nothing.
+ */
+void poresysflow::storecurrentSolverResults()
+{
+	int		poresNo = porecracksys._poresysList[gridStatus::newGrid].getPoresNo();
+	int		cellsNo = porecracksys._spheresysList[gridStatus::newGrid].cellsList.size();
+	int		counter = -1;
+	
+	/* ******************************************* */
+	/* STORE PRESSURE AND ALFA Q ***************** */
+	
+
+
+	arch_vectorX.setZero();
+	arch_vectorAlfaQ.setZero();
+	arch_vectorT.setZero();
+	arch_vectorE.setZero();
+	
+	if (includeEnegyEquation)
+	{
+		arch_vectorX.resize(poresNo+cellsNo);
+		arch_vectorAlfaQ.resize(poresNo+cellsNo);
+		arch_vectorT.resize(poresNo+cellsNo);
+		arch_vectorE.resize(poresNo+cellsNo);
+	}
+	else
+	{
+		arch_vectorX.resize(poresNo);
+		arch_vectorAlfaQ.resize(poresNo);
+	}
+
+	for (int i = 0; i < poresNo; i++)
+	{
+		pore	currPore = porecracksys._poresysList[gridStatus::newGrid].getPoreAccess(i);
+
+		counter++;
+		
+		arch_vectorX[counter] = currPore.pPressure_prev;
+		arch_vectorAlfaQ[counter] = currPore.alfaQ_prev;
+		
+		if (includeEnegyEquation)
+		{
+			arch_vectorT[counter] = currPore.temperature_prev;
+			arch_vectorE[counter] = currPore.prev_Energy;
+		}
+	}
+	/* ******************************************* */
+	
+	
+	
+	/* ******************************************* */
+	/* STORE TEMPERATURE AND ENERGY ************** */
+	if (includeEnegyEquation)
+	{
+		for (int i = 0; i < cellsNo; i++)
+		{
+			counter++;
+			
+			arch_vectorT[counter] = porecracksys._spheresysList[gridStatus::newGrid].cellsList[i].prev_Temperature;
+			arch_vectorE[counter] = porecracksys._spheresysList[gridStatus::newGrid].cellsList[i].prev_Energy;
+		}
+	}
+	/* ******************************************* */
+}
+
+
+/*
  * MULTI PHASE FLOW
  * EXPLICIT SOLVER
  * Function runs solvers to compute variables in NEW GRID at time step n+1.
  * 
  * Function returns error status.
  */
-std::pair<bool, Real> poresysflow::solveEquations(bool skipTransformation)
+std::pair<bool, Real> poresysflow::solveEquations(bool skipTransformation, Real prev_dT, Real curr_dT)
 {
 	flowTools::solMessageType	runErr = flowTools::solveSuccess;
 	bool						oldVelocity = false;
 	bool						oldTemperature = false;
 	
-	
+
 	maxPoreVelocity = -1e20;
 	maxFreeBCflux = -1e20;
 
 
 
-
 	/* ************************************************************* */
 	/* FLUID FLOW EQUATIONS **************************************** */
-	/* !!!!!!!!!  DENSITIES ARE TO BE UPDATED AUTOMATICALY BY SOLVER */
-	runErr = solveFluidFlowEquations(skipTransformation);
+	/* !!!!!!!!!  DENSITIES ARE UPDATED AUTOMATICALY BY SOLVER ***** */
+	runErr = solveFluidFlowEquations(skipTransformation, prev_dT, curr_dT);
 
 	if ( (runErr == flowTools::solveError) || (runErr == flowTools::solveNotConverged) )
 	{
@@ -774,7 +893,7 @@ std::pair<bool, Real> poresysflow::solveEquations(bool skipTransformation)
 		oldVelocity = false;
 		ftools.updateVelocitiesInHeatPores(porecracksys, heatpores, oldVelocity);
 
-		runErr = solveEnergyEquation();
+		runErr = solveEnergyEquation(prev_dT, curr_dT, skipTransformation);
 
 		if (runErr == flowTools::solveError)
 		{
@@ -787,10 +906,26 @@ std::pair<bool, Real> poresysflow::solveEquations(bool skipTransformation)
 	/* END OF ENERGY EQUATION ********************************** */
 	/* ********************************************************* */
 
+
+
+	/* ********************************************************* */
+	/* UPDATE MATERIAL PROPERTIES ****************************** */
+	{
+		oldTemperature = false;
+		ftools.updateMaterialProperties(porecracksys, oldTemperature);
+	}
+	/* END OF UPDATE MATERIAL PROPERTIES *********************** */
+
 	
-	oldTemperature = false;
-	ftools.updateMaterialProperties(porecracksys, oldTemperature);
+
+	/* COMPUTE ADDITIONAL VARIABLES ************************* */
+	computeAdditionalVariables();
+	/* END OF SOLVING FLOW PROBLEM ON NEW GRID ************** */
+	/* ****************************************************** */
+	/* ****************************************************** */
+
 	
+
 	if (isPerformanceProfilerON) timeMarker_1 = perfomanceProfiler("Updating material properties", timeMarker_1);
 	
 	
@@ -1036,7 +1171,7 @@ std::pair<bool, Real> poresysflow::transformResults(int noPores_OldGrid, fluidfl
  * 
  * Function returns error status
  */
-std::pair<bool, Real> poresysflow::runSimulation(Real dT, Real dt_CFD, bool skipTransformation, Real specimenMaxSize)
+std::pair<bool, Real> poresysflow::runSimulation(Real prev_dT, Real curr_dT, Real dt_CFD, bool skipTransformation, Real specimenMaxSize)
 {
 	std::pair<bool, Real>	runErr;
 	static int				noPores_NewGrid = 0;
@@ -1048,7 +1183,7 @@ std::pair<bool, Real> poresysflow::runSimulation(Real dT, Real dt_CFD, bool skip
 	
 
 	/* CHECKING WHETHER THE SIMULAUION HAS BEEN INITAIATED ** */
-	if (checkFluidFlowSystem(dT))
+	if (checkFluidFlowSystem(curr_dT))
 	{
 		std::cerr << "\nERROR: simulation hasn't been initiated yet!\n";
 		return std::pair<bool, Real>(true, 0.0);
@@ -1067,7 +1202,7 @@ std::pair<bool, Real> poresysflow::runSimulation(Real dT, Real dt_CFD, bool skip
 	
 	
 	/* SETTING TIME STEP ************************************ */
-	_dTime = dT;
+	_dTime = curr_dT;
 	_simulTime += _dTime;
 	_incNumber += 1;
 	timeMarker_1 = clock();
@@ -1087,7 +1222,7 @@ std::pair<bool, Real> poresysflow::runSimulation(Real dT, Real dt_CFD, bool skip
 	
 	
 	/* CHECKING ILL DUCTS AND DUCTS ON BOUNDARY ************* */
-	if (!skipTransformation)
+	if (!skipTransformation && run_in_DEM_THM_mode)
 	{
 		err = ftools.checkILLducts(gridStatus::newGrid, porecracksys);
 		if (err)
@@ -1135,7 +1270,7 @@ std::pair<bool, Real> poresysflow::runSimulation(Real dT, Real dt_CFD, bool skip
 	
 	
 	/* CHECKING PORES AND CELLS EVOLUTION ******************* */
-	if (!skipTransformation)
+	if (!skipTransformation && run_in_DEM_THM_mode)
 	{
 		if (_opMode == runModeType::debugMode)
 			checkingPoresEvolution(noPores_NewGrid);
@@ -1174,7 +1309,7 @@ std::pair<bool, Real> poresysflow::runSimulation(Real dT, Real dt_CFD, bool skip
 	/* ****************************************************** */
 	/* ADDITIONAL INITIAL PROCEDURES ************************ */
 	/* Updates boundary conditions in pores and cell systems on NEW GRID at n time step (prev) */
-	if (!skipTransformation)
+	if (skipTransformation)
 	{
 		err = ftools.updateBoundCondInPoresAndCells(porecracksys);
 		if (err)
@@ -1191,7 +1326,7 @@ std::pair<bool, Real> poresysflow::runSimulation(Real dT, Real dt_CFD, bool skip
 	
 	
 	/* RUNS fluxBC CONTROL PROCEDURE */
-	if ( fluxBCcontrolled && fluxBCdefined )
+	if ( fluxBCcontrolled && fluxBCdefined && run_in_DEM_THM_mode)
 	{
 		adjustFluxBC();
 		
@@ -1205,7 +1340,7 @@ std::pair<bool, Real> poresysflow::runSimulation(Real dT, Real dt_CFD, bool skip
 	/* ******************************************************
 	 * DETECT ILL PORES AND ELIMINATE THEM FROM CALCULATIONS
 	*/
-	if (!skipTransformation && illTrianglesDetect)
+	if (!skipTransformation && illTrianglesDetect && run_in_DEM_THM_mode)
 	{
 		ftools.detectIllPores(porecracksys, illTrianglesTreshold, illTrianglesVolumeTreshold, avgPoreVolume, _opMode, _debugFile, coresNumber, chunkNo);
 		
@@ -1222,7 +1357,7 @@ std::pair<bool, Real> poresysflow::runSimulation(Real dT, Real dt_CFD, bool skip
 	/* ******************************************************
 	 * GENERATING MAIN FLOW PATHS 
 	*/
-	if (!skipTransformation)
+	if (!skipTransformation && run_in_DEM_THM_mode)
 	{
 		if ( ((increasePeakFlowCoeff != 1.0) || (increaseUpStreamFlowCoeff != 1.0)) && (isMainFlowPath.size() > 0) )
 		{
@@ -1243,10 +1378,23 @@ std::pair<bool, Real> poresysflow::runSimulation(Real dT, Real dt_CFD, bool skip
 	/* ****************************************************** */
 
 	
+	/* ******************************************************
+	 * SNIFFING FOR CRACK 
+	*/
+	if (!run_in_DEM_THM_mode)
+	{
+		cfinder.crack_generateCrackPaths(porecracksys, firstIterStartPoint, _opMode, _debugFile, _incNumber, _errorFile,
+											startPointsBC, endPointsBC, isMainFlowPath, channelsOnPath, specimenMaxSize);
+		
+		if (isPerformanceProfilerON) timeMarker_1 = perfomanceProfiler("Running Crack Prediction", timeMarker_1);
+	}
+	/* END OF SNIFFING FOR CRACK **************************** */
+	/* ****************************************************** */
+	
 	
 	
 	/* UPDATE HEAT PORE DESCRIPTION ************************* */
-	if (includeEnegyEquation)
+	if (run_in_DEM_THM_mode && includeEnegyEquation)
 	{
 		if (!skipTransformation)
 		{
@@ -1284,30 +1432,27 @@ std::pair<bool, Real> poresysflow::runSimulation(Real dT, Real dt_CFD, bool skip
 	
 
 	/* SOLVE EQATIONS *************************************** */
-	runErr = solveEquations(skipTransformation);
-	if (runErr.first)
+	if (run_in_DEM_THM_mode)
 	{
-		std::cerr << "\nERROR: solving equations failed!\n";
-		return runErr;
+		runErr = solveEquations(skipTransformation, prev_dT, curr_dT);
+		if (runErr.first)
+		{
+			std::cerr << "\nERROR: solving equations failed!\n";
+			return runErr;
+		}
 	}
 
 	
 	if (isPerformanceProfilerON) timeMarker_1 = perfomanceProfiler("Running solver", timeMarker_1);
 	/* END OF SOLVE EQATIONS ******************************** */
 
-	
-	/* COMPUTE ADDITIONAL VARIABLES ************************* */
-	computeAdditionalVariables();
-	/* END OF SOLVING FLOW PROBLEM ON NEW GRID ************** */
-	/* ****************************************************** */
-	/* ****************************************************** */
 
-	
 
 	/* ****************************************************** */
 	/* COMPUTE RESULTS IN CHANNELS ***************** */
 	/* Computing average pressure in channels (time n+1) on NEW GRID */
-	ftools.computeAvgPressure_In_Channels(gridStatus::newGrid, _opMode, porecracksys, _debugFile);
+	if (run_in_DEM_THM_mode)
+		ftools.computeAvgPressure_In_Channels(gridStatus::newGrid, _opMode, porecracksys, _debugFile);
 	
 	if (isPerformanceProfilerON) timeMarker_1 = perfomanceProfiler("Running computeAvgPressure_In_Channels", timeMarker_1);
 	/* END OF COMPUTE AVERAGE PRESSURE IN CHANNELS ********** */
@@ -1317,7 +1462,7 @@ std::pair<bool, Real> poresysflow::runSimulation(Real dT, Real dt_CFD, bool skip
 
 	/* ****************************************************** */
 	/* COMPUTE PORE FLUXES NORMAL TO BOUNDARIES ************** */
-	if (computePoreFluxes && (_psFillRate == 1.0) && (skippedIter >= _writeResIterToSkip))
+	if (computePoreFluxes && (_psFillRate == 1.0) && (skippedIter >= _writeResIterToSkip) && run_in_DEM_THM_mode)
 	{
 		pairsBoundPore.clear();
 		boundFluxesList.clear();
@@ -1325,7 +1470,7 @@ std::pair<bool, Real> poresysflow::runSimulation(Real dT, Real dt_CFD, bool skip
 		computeFluxesOnBoundaries(pairsBoundPore, boundFluxesList);
 		if (isPerformanceProfilerON) timeMarker_1 = perfomanceProfiler("Running computeFluxesOnBoundaries", timeMarker_1);
 	}
-	else if (computePoreFluxes && (_psFillRate != 1.0))
+	else if (computePoreFluxes && (_psFillRate != 1.0) && run_in_DEM_THM_mode)
 	{
 		if (!isQuietMode)
 			std::cerr << "\nWARNING: Boundary fluxes can be computed only for pores fully filled with water.\n\n";
@@ -1339,8 +1484,11 @@ std::pair<bool, Real> poresysflow::runSimulation(Real dT, Real dt_CFD, bool skip
 	/* WRITING RESULTS OF COMPUTATIONS TO FILE ************** */
 	writeResultsToVTUfile = false;
 	
-	writeControlFluxBClog();
-	writeCompResultsToFile();
+	if (run_in_DEM_THM_mode)
+	{
+		writeControlFluxBClog();
+		writeCompResultsToFile();
+	}
 	
 	if (isPerformanceProfilerON) timeMarker_1 = perfomanceProfiler("Writing results", timeMarker_1);
 	/* END OF WRITING RESULTS OF COMPUTATIONS TO FILE ******* */
@@ -1355,10 +1503,10 @@ std::pair<bool, Real> poresysflow::runSimulation(Real dT, Real dt_CFD, bool skip
 	/* COPY solution of pore system from NEW GRID to OLD GRID: NEW GRID is now ready to advance
 	 * time increment and current results are in OLD GRID (time step n and n+1)
 	*/
-	porecracksys._poresysList.at(gridStatus::oldGrid) = porecracksys._poresysList[gridStatus::newGrid];
+	porecracksys._poresysList[gridStatus::oldGrid] = porecracksys._poresysList[gridStatus::newGrid];
 
 	if (includeEnegyEquation)
-		porecracksys._spheresysList.at(gridStatus::oldGrid) = porecracksys._spheresysList[gridStatus::newGrid];
+		porecracksys._spheresysList[gridStatus::oldGrid] = porecracksys._spheresysList[gridStatus::newGrid];
 
 	if (isPerformanceProfilerON) timeMarker_1 = perfomanceProfiler("Copying grids", timeMarker_1);
 	/* END OF FINALIZING SIMULATION ************************* */
@@ -1375,7 +1523,7 @@ std::pair<bool, Real> poresysflow::runSimulation(Real dT, Real dt_CFD, bool skip
 	
 	/* ****************************************************** */
 	/* CHECKING SATURATION TEMPERATURE CRITERION ************ */
-	if (includeEnegyEquation)
+	if (includeEnegyEquation && run_in_DEM_THM_mode)
 	{
 		for (int i = 0; i < (int)porecracksys._poresysList[gridStatus::oldGrid].getPoresNo(); i++)
 		{
@@ -1417,7 +1565,7 @@ std::pair<bool, Real> poresysflow::runSimulation(Real dT, Real dt_CFD, bool skip
  * 
  * Function returns error status
  */
-flowTools::solMessageType poresysflow::solveFluidFlowEquations(bool skipTransformation)
+flowTools::solMessageType poresysflow::solveFluidFlowEquations(bool skipTransformation, Real prev_dT, Real curr_dT)
 {
 	bool err = false;
 	int matrixAsize = 0;
@@ -1428,7 +1576,7 @@ flowTools::solMessageType poresysflow::solveFluidFlowEquations(bool skipTransfor
 	matrixAsize = porecracksys._poresysList[gridStatus::newGrid].getPoresNo();
 
 	/* COMPUTES PRESSURES AND PHASES FRACTIONS */
-	implicitErr = runFluidFlowExplicitSolver(matrixAsize, skipTransformation);
+	implicitErr = runFluidFlowExplicitSolver(matrixAsize, skipTransformation, prev_dT, curr_dT);
 	if (implicitErr != flowTools::solveSuccess) return implicitErr;
 
 	/* Updates averaged pressures in pores at time step n+1 on NEW GRID */
@@ -1449,7 +1597,7 @@ flowTools::solMessageType poresysflow::solveFluidFlowEquations(bool skipTransfor
  * 
  * Function returns error status
  */
-flowTools::solMessageType poresysflow::solveEnergyEquation()
+flowTools::solMessageType poresysflow::solveEnergyEquation(Real prev_dT, Real curr_dT, bool skipTransformation)
 {
 	flowTools::solMessageType implicitErr = flowTools::solveSuccess;
 	int vectorSize = porecracksys._poresysList[gridStatus::newGrid].getPoresNo() + porecracksys._spheresysList[gridStatus::newGrid].cellsList.size();
@@ -1457,7 +1605,7 @@ flowTools::solMessageType poresysflow::solveEnergyEquation()
 	
 
 	/* RUN EXPLICIT SOLVER !!!!!!!!!!!!!!!!! */
-	implicitErr = runEnergyExplicitSolver(vectorSize);
+	implicitErr = runEnergyExplicitSolver(vectorSize, prev_dT, curr_dT, skipTransformation);
 	if (implicitErr != flowTools::solveSuccess) return implicitErr;
 	
 
@@ -1521,7 +1669,7 @@ void poresysflow::getMinMaxValuesFromSolvers()
  * 
  * Function returns error status
  */
-flowTools::solMessageType poresysflow::runFluidFlowExplicitSolver(int matrixAsize, bool skipTransformation)
+flowTools::solMessageType poresysflow::runFluidFlowExplicitSolver(int matrixAsize, bool skipTransformation, Real prev_dT, Real curr_dT)
 {
 	flowTools::solMessageType err = flowTools::solveSuccess;
 	pore currPore;
@@ -1542,17 +1690,17 @@ flowTools::solMessageType poresysflow::runFluidFlowExplicitSolver(int matrixAsiz
 	if (includeEnegyEquation)
 		// ENERGY EQUATION IS TO BE SOLVED
 		err = fsolvers.flowsolver_EOS_RealGas_Non_Isothermal(_opMode, _debugFile, vectorX,
-								vectorAlfaQ, porecracksys, maxCapillaryPressure, _dTime, _errorFile,
+								vectorAlfaQ, porecracksys, maxCapillaryPressure, prev_dT, curr_dT, _errorFile,
 								maxPoreVelocity, maxSpecLength, maxFreeBCflux, ftools, skipTransformation, coresNumber, chunkNo);
 	else
 	{
 		// ENERGY EQUATION ISN'T TO BE SOLVED
 		if (gasEOS_IdealGas_model)
 			// USE EQUATION OF STATE FOR IDEAL GAS
-			err = fsolvers.flowsolver_EOS_IdealGas_Isothermal(_opMode, _debugFile, vectorX, vectorAlfaQ, porecracksys, maxCapillaryPressure,
-																_dTime, _errorFile, maxPoreVelocity, maxSpecLength, maxFreeBCflux, ftools, coresNumber, chunkNo, skipTransformation);
+			err = fsolvers.flowsolver_EOS_IdealGas_Isothermal(_opMode, _debugFile, vectorX, vectorAlfaQ, porecracksys, maxCapillaryPressure, prev_dT,
+																curr_dT, _errorFile, maxPoreVelocity, maxSpecLength, maxFreeBCflux, ftools, coresNumber, chunkNo, skipTransformation);
 		else
-			err = fsolvers.flowsolver_EOS_RealGas_Isothermal(_opMode, _debugFile, vectorX, vectorAlfaQ, porecracksys, maxCapillaryPressure, _dTime, _errorFile,
+			err = fsolvers.flowsolver_EOS_RealGas_Isothermal(_opMode, _debugFile, vectorX, vectorAlfaQ, porecracksys, maxCapillaryPressure, prev_dT, curr_dT, _errorFile,
 										maxPoreVelocity, maxSpecLength, maxFreeBCflux, ftools, coresNumber, chunkNo, skipTransformation);
 	}
 
@@ -1577,7 +1725,7 @@ flowTools::solMessageType poresysflow::runFluidFlowExplicitSolver(int matrixAsiz
  * 
  * Function returns error status
  */
-flowTools::solMessageType poresysflow::runEnergyExplicitSolver(int vectorSize)
+flowTools::solMessageType poresysflow::runEnergyExplicitSolver(int vectorSize, Real prev_dT, Real curr_dT, bool skipTransformation)
 {
 	flowTools::solMessageType err = flowTools::solveSuccess;
 	
@@ -1592,13 +1740,13 @@ flowTools::solMessageType poresysflow::runEnergyExplicitSolver(int vectorSize)
 	
 	
 	/* SOLVE ENERGY EQUATIONS IN FLUID */
-	err = esolvers.energySolver_in_fluid(_opMode, _debugFile, vectorT, vectorE, porecracksys, _dTime, _errorFile, ftools, heatpores, coresNumber, chunkNo);
+	err = esolvers.energySolver_in_fluid(_opMode, _debugFile, vectorT, vectorE, porecracksys, prev_dT, curr_dT, _errorFile, ftools, heatpores, coresNumber, chunkNo, skipTransformation);
 	
 
 	
 	/* SOLVE ENERGY EQUATIONS IN SPHERES */
 	if (err == flowTools::solveSuccess)
-		err = esolvers.energySolver_in_solid(_opMode, _debugFile, vectorT, vectorE, porecracksys, _dTime, _errorFile, ftools, coresNumber, chunkNo);
+		err = esolvers.energySolver_in_solid(_opMode, _debugFile, vectorT, vectorE, porecracksys, prev_dT, curr_dT, _errorFile, ftools, coresNumber, chunkNo, skipTransformation);
 	
 
 
@@ -2134,11 +2282,8 @@ bool poresysflow::check_NEW_PoresInPoreSystem(fluidflowsystem& porecracksys)
 			
 			boost::tie(count, newPress, newAlfaQ, avgGasRe, avgLiquidRe, newTemperature) = ftools.getAvgVariables(currPore, porecracksys);
 			
-
 			// THE AVERAGE VALUES HASN'T BEEN FOUND
 			if (count == 0) continue;
-			
-			newAlfaQ = ftools.roundAlfaQ(newAlfaQ);
 			
 			if (currPore.pBCtype == pore::pressureBC)
 			{
@@ -2146,15 +2291,25 @@ bool poresysflow::check_NEW_PoresInPoreSystem(fluidflowsystem& porecracksys)
 				newAlfaQ = currPore.pBCliquidFract;
 			}
 			
+			if (currPore.pBCtype == pore::fluxBC)
+			{
+				newAlfaQ = 1.0;
+			}
+			
+			if (includeEnegyEquation)
+			{
+				if (heatBCinPoreVolume && (currPore.thermBCtype == pore::temperatureBC))
+					newTemperature = currPore.pBCthermalvalue;
+			}
+			
+
+			newAlfaQ = ftools.roundAlfaQ(newAlfaQ);
+			
 			
 			// SET NEW TEMPERATURE AND ENERGY
 			if (includeEnegyEquation)
 			{
 				Real cp = currPore.liquid_cp * newAlfaQ + currPore.gas_cp * (1.0 - newAlfaQ);
-				
-				
-				if (currPore.thermBCtype == pore::temperatureBC)
-					newTemperature = currPore.pBCthermalvalue;
 
 				newEnergy = cp * (newTemperature - fluidRefrenceTemperature);
 
@@ -2657,8 +2812,11 @@ void poresysflow::writeCompResultsToFile()
 	return;
 }
 
+
+
 /* END OF Functions for Numerical Calculations ********************************/
 /******************************************************************************/
 /******************************************************************************/
+
 
 } // end of namespace YADE

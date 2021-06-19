@@ -19,7 +19,6 @@
 #include <boost/smart_ptr/shared_ptr.hpp>
 
 
-
 namespace yade { // Cannot have #include directive inside.
 
 YADE_PLUGIN((grid));
@@ -431,5 +430,6 @@ boost::tuple< Point_2D, std::vector<Point_2D>, Real > grid::findVirtualPore(std:
 	
 	return boost::make_tuple(ctr, vertices, volume);
 }
+
 
 } // end of namespace YADE

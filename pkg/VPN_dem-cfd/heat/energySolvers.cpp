@@ -11,12 +11,15 @@
  * Created on June 19, 2020, 1:58 PM
  */
 
-#include "energySolvers.hpp"
+#include <pkg/VPN_dem-cfd/heat/energySolvers.hpp>
 
 #include <vector>
 #include <utility>
 #include <string>
 #include <time.h>
+
+#include <pthread.h>
+#include <thread>
 
 #include <lib/base/Math.hpp>
 
@@ -67,10 +70,16 @@ energySolvers::~energySolvers()
 
 void energySolvers::waitForKeyboard()
 {
-	char input;
-
-	cout << "Press any key: ";
-	std::cin >> input;
+	cout << "\nPress any key to continue:";
+	
+	while (1) 
+	{
+		std::this_thread::sleep_for(std::chrono::milliseconds(500));
+		if (std::cin.get() != '\n')
+			break;
+	};
+	
+	cout << "\n";
 }
 
 
@@ -620,15 +629,14 @@ Real energySolvers::get_hf_coefficient(pore c0)
 {
 	Real		hf = 0.0;
 	Vector3r	eff_flowVect(0.0, 0.0, 0.0);
-	Real		eLambda = 0.0;
+	Real		eLambda = (type_of_data == dataType::current) ? (c0.alfaP_next * c0.gas_lambda + c0.alfaQ_next * c0.liquid_lambda) : (c0.alfaP_prev * c0.gas_lambda + c0.alfaQ_prev * c0.liquid_lambda);
 	Real		Re_number = 0.0;
 	Real		Pr_number = 0.0;
 	Real		Nu_number = 0.0;
-	Real		eff_cp = c0.alfaP_prev * c0.gas_cp + c0.alfaQ_prev * c0.liquid_cp;
-	Real		eff_mi = c0.alfaP_prev * gasMi + c0.alfaQ_prev * liquidMi;
+	Real		eff_cp = (type_of_data == dataType::current) ? (c0.alfaP_next * c0.gas_cp + c0.alfaQ_next * c0.liquid_cp) : (c0.alfaP_prev * c0.gas_cp + c0.alfaQ_prev * c0.liquid_cp);
+	Real		eff_mi = (type_of_data == dataType::current) ? (c0.alfaP_next * gasMi + c0.alfaQ_next * liquidMi) : c0.alfaP_prev * gasMi + c0.alfaQ_prev * liquidMi;
 	
 	
-	eLambda = c0.alfaP_prev * c0.gas_lambda + c0.alfaQ_prev * c0.liquid_lambda;
 	eff_flowVect = c0.eff_velocityVector;
 
 	if (fabs(eff_flowVect.norm()) <= minVelocity)
@@ -641,8 +649,8 @@ Real energySolvers::get_hf_coefficient(pore c0)
 
 	// NUSSELT NUMBER ONLY FOR Re < 100   !!!!!!!!!!
 	if (Re_number <= 100)
-		Nu_number = (7.0 - 10.0*porosity + 5.0*pow(porosity, 2.0)) * (1.0 + 0.1*pow(Re_number, 0.2)*pow(Pr_number, 0.33333333)) +
-					(1.33 - 2.19*porosity + 1.15*pow(porosity, 2.0)) * pow(Re_number, 0.7) * pow(Pr_number, 0.33333333);
+		Nu_number = (7.0 - 10.0*porosity + 5.0*pow(porosity, 2.0)) * (1.0 + 0.1*pow(Re_number, 0.2)*pow(Pr_number, 0.333333333)) +
+					(1.33 - 2.19*porosity + 1.15*pow(porosity, 2.0)) * pow(Re_number, 0.7) * pow(Pr_number, 0.333333333);
 	else
 		Nu_number = 0.683 * pow(Re_number, 0.466) * pow(Pr_number, 0.333333333);
 
@@ -2200,16 +2208,19 @@ Real energySolvers::getAvgTemperature_pore(pore c0, fluidflowsystem& porecracksy
  * Function returns error status.
  */
 flowTools::solMessageType energySolvers::energySolver_in_fluid(int _opMode, std::ofstream& _debugFile, Eigen::VectorXd& vectorT,
-								Eigen::VectorXd& vectorE, fluidflowsystem& porecracksys,
-								Real _dTime, std::ofstream& _errorFile, flowTools& ftools, std::vector< heatPore >& heatpores, int coresNumber, int chunkNo)
+								Eigen::VectorXd& vectorE, fluidflowsystem& porecracksys, Real prev_dT,
+								Real _dTime, std::ofstream& _errorFile, flowTools& ftools, std::vector< heatPore >& heatpores, int coresNumber, int chunkNo, bool skipTransformation)
 {
 	flowTools::solMessageType	errRes = flowTools::solveSuccess;
 	Real						T_next = 0.0;
 	Real						T_prev = 0.0;
-	Real						eff_ro = 0.0;
-	Real						eff_cp = 0.0;
+	Real						eff_ro_prev = 0.0;
+	Real						eff_ro_next = 0.0;
+	Real						eff_cp_prev = 0.0;
+	Real						eff_cp_next = 0.0;
 	Vector3r					eff_flowVect(0.0, 0.0, 0.0);
 	Real						eff_mi = 0.0;
+	Real						coeff_term_zero = 0.0;
 	Real						coeff_term = 0.0;
 	Real						coeff_source = 0.0;
 	Real						diffusiveFlux = 0.0;
@@ -2227,7 +2238,6 @@ flowTools::solMessageType energySolvers::energySolver_in_fluid(int _opMode, std:
 	Real						fourth_term = 0.0;
 	Real						fifth_term = 0.0;
 	heatPore					mod_pore_c0;
-	bool						is_smoothed = false;
 	Real						avgTemperature = 0.0;
 	char						buffor[100];
 	int							i = 0;
@@ -2235,14 +2245,23 @@ flowTools::solMessageType energySolvers::energySolver_in_fluid(int _opMode, std:
 	int							poresNo = 0.0;
 	pore						pore_c0;
 	
+
 	
 	poresNo = porecracksys._poresysList[gridStatus::newGrid].getPoresNo();
 	
+	if (heatEnergyMatPropCurrent)
+		type_of_data = dataType::current;
+	else
+		type_of_data = dataType::previous;
+	
+	
+	
+	
 	#pragma omp parallel for schedule(dynamic,chunkNo) num_threads(coresNumber > 0 ? min(coresNumber, omp_get_max_threads()) : omp_get_max_threads()) \
-								private(j, T_next, T_prev, eff_ro, eff_cp, eff_flowVect, eff_mi, coeff_term, coeff_source, diffusiveFlux, \
-								advectiveFlux, diffusionSource, Pr_number, Re_number, compAdvectiveTerm, eff_lambda, Nu_number, path, \
-								first_term, second_term, third_term, fourth_term, fifth_term, mod_pore_c0, is_smoothed, avgTemperature, buffor, pore_c0) \
-								shared(errRes, _opMode, _debugFile, vectorT, vectorE, porecracksys, _dTime, _errorFile, ftools, heatpores)
+								private(j, T_next, T_prev, eff_ro_prev, eff_ro_next, eff_cp_prev, eff_cp_next, eff_flowVect, eff_mi, coeff_term, coeff_source, diffusiveFlux, \
+								advectiveFlux, diffusionSource, Pr_number, Re_number, compAdvectiveTerm, eff_lambda, Nu_number, path, coeff_term_zero, \
+								first_term, second_term, third_term, fourth_term, fifth_term, mod_pore_c0, avgTemperature, buffor, pore_c0) \
+								shared(errRes, _opMode, _debugFile, vectorT, vectorE, porecracksys, prev_dT, _dTime, _errorFile, ftools, heatpores, skipTransformation)
 	
 	
 	for (i = 0; i < poresNo; i++)
@@ -2252,20 +2271,36 @@ flowTools::solMessageType energySolvers::energySolver_in_fluid(int _opMode, std:
 		errRes = flowTools::solveSuccess;
 		T_next = 0.0;
 		T_prev = pore_c0.temperature_prev;
-		eff_ro = pore_c0.alfaP_prev * pore_c0.ro_P_prev + pore_c0.alfaQ_prev * pore_c0.ro_Q_prev;
-		eff_cp = pore_c0.alfaP_prev * pore_c0.gas_cp + pore_c0.alfaQ_prev * pore_c0.liquid_cp;
+		
+		if (type_of_data == dataType::previous)
+		{
+			eff_ro_prev = pore_c0.alfaP_prev * pore_c0.ro_P_prev + pore_c0.alfaQ_prev * pore_c0.ro_Q_prev;
+			eff_ro_next = pore_c0.alfaP_prev * pore_c0.ro_P_prev + pore_c0.alfaQ_prev * pore_c0.ro_Q_prev;
+			eff_cp_prev = pore_c0.alfaP_prev * pore_c0.gas_cp + pore_c0.alfaQ_prev * pore_c0.liquid_cp;
+			eff_cp_next = pore_c0.alfaP_prev * pore_c0.gas_cp + pore_c0.alfaQ_prev * pore_c0.liquid_cp;
+			eff_mi = pore_c0.alfaP_prev * gasMi + pore_c0.alfaQ_prev * liquidMi;
+		}
+		else
+		{
+			eff_ro_prev = pore_c0.alfaP_prev * pore_c0.ro_P_prev + pore_c0.alfaQ_prev * pore_c0.ro_Q_prev;
+			eff_ro_next = pore_c0.alfaP_next * pore_c0.ro_P_next + pore_c0.alfaQ_next * pore_c0.ro_Q_next;
+			eff_cp_prev = pore_c0.alfaP_prev * pore_c0.gas_cp + pore_c0.alfaQ_prev * pore_c0.liquid_cp;
+			eff_cp_next = pore_c0.alfaP_next * pore_c0.gas_cp + pore_c0.alfaQ_next * pore_c0.liquid_cp;
+			eff_mi = pore_c0.alfaP_next * gasMi + pore_c0.alfaQ_next * liquidMi;
+		}
+		
+		eff_lambda = pore_c0.alfaP_prev * pore_c0.gas_lambda + pore_c0.alfaQ_prev * pore_c0.liquid_lambda;
+		
+		coeff_term_zero = eff_cp_prev * eff_ro_prev / (eff_cp_next * eff_ro_next);
+		coeff_term = _dTime / ( (pore_c0.pVolume + pore_c0.dVol) * eff_ro_next * eff_cp_next);
 		eff_flowVect = Vector3r(0.0, 0.0, 0.0);
-		eff_mi = pore_c0.alfaP_prev * gasMi + pore_c0.alfaQ_prev * liquidMi;
-		coeff_term = _dTime / ( (pore_c0.pVolume + pore_c0.dVol) * eff_ro * eff_cp);
-		coeff_source = _dTime / ( eff_ro * eff_cp);
+		coeff_source = _dTime / ( eff_ro_next * eff_cp_next);
 		diffusiveFlux = 0.0;
 		advectiveFlux = 0.0;
 		diffusionSource = 0.0;
 		Pr_number = 0.0;
 		Re_number = 0.0;
 		compAdvectiveTerm = true;
-		is_smoothed = false;
-		eff_lambda = 0.0;
 		Nu_number = 0.0;
 		path = -1;
 		first_term = 0.0;
@@ -2280,77 +2315,76 @@ flowTools::solMessageType energySolvers::energySolver_in_fluid(int _opMode, std:
 
 		
 		
-		// CHECK SMOOTHING *********************************************
-		if (pore_c0.isToSmooth && (pore_c0.thermBCtype != pore::thermalBCtype::temperatureBC))
+		// COMPUTE NEXT TIME STEP (n+1) IN PORE ************************
+		if (pore_c0.isToSmooth)
 		{
-			avgTemperature = getAvgTemperature_pore(pore_c0, porecracksys);
+			// PORE MUST BE SMOOTHED ***************************************
+			if (heatBCinPoreVolume && (pore_c0.thermBCtype == pore::temperatureBC))
+				avgTemperature = pore_c0.pBCthermalvalue;
+			else
+				avgTemperature = getAvgTemperature_pore(pore_c0, porecracksys);
 
 			vectorT[i] = avgTemperature;
-			vectorE[i] = eff_cp * (avgTemperature - fluidRefrenceTemperature);
+			vectorE[i] = eff_cp_next * (avgTemperature - fluidRefrenceTemperature);
 
 			path = 1;
-			is_smoothed = true;
-		}
-		// **************************************************************
-
-
-
-		// COMPUTE NEXT TIME STEP (n+1) IN PORE ************************
-		if (!is_smoothed)
-		{
-			// PREPARING DATA **********************************************
-			eff_lambda = pore_c0.alfaP_prev * pore_c0.gas_lambda + pore_c0.alfaQ_prev * pore_c0.liquid_lambda;
-			eff_flowVect = pore_c0.eff_velocityVector;
-
-			porecracksys._poresysList[gridStatus::newGrid].setEffLambda(i, eff_lambda);
-			pore_c0.eff_lambda = eff_lambda;
-
-			if (fabs(eff_flowVect.norm()) <= minVelocity)
-			{
-				compAdvectiveTerm = false;
-				eff_flowVect = Vector3r(0.0, 0.0, 0.0);
-				Re_number = 0.0;
-			}
-			else
-				Re_number = pore_c0.fluidRe;
-
-
-			Pr_number = eff_cp * eff_mi / eff_lambda;
-
-			
-			if (Re_number <= 100)
-				// NUSSELT NUMBER ONLY FOR Re <= 100   !!!!!!!!!!
-				Nu_number = (7.0 - 10.0*porosity + 5.0*pow(porosity, 2.0)) * (1.0 + 0.1*pow(Re_number, 0.2)*pow(Pr_number, 0.333333333)) +
-							(1.33 - 2.19*porosity + 1.15*pow(porosity, 2.0)) * pow(Re_number, 0.7) * pow(Pr_number, 0.333333333);
-			else
-				// NUSSELT NUMBER ONLY FOR Re > 100   !!!!!!!!!!
-				Nu_number = 0.683 * pow(Re_number, 0.466) * pow(Pr_number, 0.333333333);
-
-			porecracksys._poresysList[gridStatus::newGrid].setNu_number(i, Nu_number);
-			pore_c0.Nu_number = Nu_number;
 			// **************************************************************
-
-
-
-
-			if (pore_c0.thermBCtype == pore::thermalBCtype::temperatureBC)
+		}
+		else
+		{
+			if (heatBCinPoreVolume && (pore_c0.thermBCtype == pore::temperatureBC))
 			{
-				vectorE[i] = eff_cp * (pore_c0.pBCthermalvalue - fluidRefrenceTemperature);
-				vectorT[i] = pore_c0.pBCthermalvalue;
-
+				T_next = pore_c0.pBCthermalvalue;
+					
+				vectorT[i] = T_next;
+				vectorE[i] = eff_cp_next * (vectorT[i] - fluidRefrenceTemperature);
+				
 				path = 2;
 			}
 			else
 			{
+				// PREPARING DATA **********************************************
+				eff_flowVect = pore_c0.eff_velocityVector;
+
+				porecracksys._poresysList[gridStatus::newGrid].setEffLambda(i, eff_lambda);
+				pore_c0.eff_lambda = eff_lambda;
+
+				if (fabs(eff_flowVect.norm()) <= minVelocity)
+				{
+					compAdvectiveTerm = false;
+					eff_flowVect = Vector3r(0.0, 0.0, 0.0);
+					Re_number = 0.0;
+				}
+				else
+					Re_number = pore_c0.fluidRe;
+
+
+				Pr_number = eff_cp_next * eff_mi / eff_lambda;
+
+
+				if (Re_number <= 100)
+					// NUSSELT NUMBER ONLY FOR Re <= 100   !!!!!!!!!!
+					Nu_number = (7.0 - 10.0*porosity + 5.0*pow(porosity, 2.0)) * (1.0 + 0.1*pow(Re_number, 0.2)*pow(Pr_number, 0.333333333)) +
+								(1.33 - 2.19*porosity + 1.15*pow(porosity, 2.0)) * pow(Re_number, 0.7) * pow(Pr_number, 0.333333333);
+				else
+					// NUSSELT NUMBER ONLY FOR Re > 100   !!!!!!!!!!
+					Nu_number = 0.683 * pow(Re_number, 0.466) * pow(Pr_number, 0.333333333);
+
+				porecracksys._poresysList[gridStatus::newGrid].setNu_number(i, Nu_number);
+				pore_c0.Nu_number = Nu_number;
+				// **************************************************************
+
+
+
 				// FIRST TERM IN ENERGY EQUATION ********************************
 				first_term = fluidRefrenceTemperature;
 				T_next = first_term;
 				// **************************************************************
-				
-				
+
+
 
 				// SECOND TERM IN ENERGY EQUATION ********************************
-				second_term = T_prev - fluidRefrenceTemperature;
+				second_term = coeff_term_zero * (T_prev - fluidRefrenceTemperature);
 				T_next += second_term;
 				// **************************************************************
 
@@ -2372,9 +2406,9 @@ flowTools::solMessageType energySolvers::energySolver_in_fluid(int _opMode, std:
 
 				T_next += third_term;
 				// **************************************************************
-				
-				
-				
+
+
+
 				// FOURTH TERM, ENERGY SOURCE OF DIFFUSION ***********************
 				diffusionSource = pore_c0.diffusionEnergySource_S2S;
 				fourth_term = coeff_source * diffusionSource;
@@ -2410,10 +2444,20 @@ flowTools::solMessageType energySolvers::energySolver_in_fluid(int _opMode, std:
 				}
 				// **************************************************************
 
-				
-				
+
+
 				vectorT[i] = T_next;
-				vectorE[i] = eff_cp * (vectorT[i] - fluidRefrenceTemperature);
+				
+//				if (skipTransformation && Runge_Kutta_correction)
+//				{
+//					Real	prev_Val = porecracksys._poresysList[gridStatus::oldGrid].getPoreAccess(i).temperature_prev;
+//					Real	curr_Val = pore_c0.temperature_prev;
+//					Real	next_Val = vectorT[i];
+//
+//					vectorT[i] = ftools.correctSolution_RungeKutta(prev_Val, curr_Val, next_Val, prev_dT, _dTime);
+//				}
+				
+				vectorE[i] = eff_cp_next * (vectorT[i] - fluidRefrenceTemperature);
 
 
 				path = 3;
@@ -2433,8 +2477,9 @@ flowTools::solMessageType energySolvers::energySolver_in_fluid(int _opMode, std:
 			sprintf(buffor, "              Old energy         : %1.20e J/kg\n", pore_c0.prev_Energy); _debugFile << buffor;
 			sprintf(buffor, "              Eff. pore velocity : %1.20e [m/s]\n", eff_flowVect.norm()); _debugFile << buffor;
 
-			if (!is_smoothed)
+			if (path != 1)
 			{
+				sprintf(buffor, "              Coeff. temp. zero  : %1.20e [s/kg]\n", coeff_term_zero); _debugFile << buffor;
 				sprintf(buffor, "              Coeff. diff. term  : %1.20e [s/kg]\n", coeff_term); _debugFile << buffor;
 				sprintf(buffor, "              First term         : %1.20e [J/kg]\n", first_term); _debugFile << buffor;
 				sprintf(buffor, "              Second term        : %1.20e [J/kg]\n", second_term); _debugFile << buffor;
@@ -2444,11 +2489,12 @@ flowTools::solMessageType energySolvers::energySolver_in_fluid(int _opMode, std:
 				sprintf(buffor, "              Prandtl number     : %1.20e [-]\n", Pr_number); _debugFile << buffor;
 				sprintf(buffor, "              Reynolds number    : %1.20e [-]\n", Re_number); _debugFile << buffor;
 				sprintf(buffor, "              Nusselt number     : %1.20e [-]\n", Nu_number); _debugFile << buffor;
-				sprintf(buffor, "              Effective cp (old) : %1.20e [-]\n", eff_cp); _debugFile << buffor;
-				sprintf(buffor, "              Effective ro (old) : %1.20e [-]\n", eff_ro); _debugFile << buffor;
+				sprintf(buffor, "              Effective cp (new) : %1.20e [-]\n", eff_cp_next); _debugFile << buffor;
+				sprintf(buffor, "              Effective ro (new) : %1.20e [-]\n", eff_ro_next); _debugFile << buffor;
+				sprintf(buffor, "              Effective lambda   : %1.20e [-]\n", eff_lambda); _debugFile << buffor;
 			}
 
-			sprintf(buffor, "              Path               : %s\n", (path == 1 ? "To smooth" : (path == 2 ? "Boundary condition" : "General"))); _debugFile << buffor;
+			sprintf(buffor, "              Path               : %s\n", (path == 1 ? "To smooth" : (path == 2 ? "Temperature BC" : "General"))); _debugFile << buffor;
 			sprintf(buffor, "              Neighbors          : \n"); _debugFile << buffor;
 
 			for (j = 0; j < (int)pore_c0.neighbors.size(); j++)
@@ -2499,8 +2545,8 @@ flowTools::solMessageType energySolvers::energySolver_in_fluid(int _opMode, std:
  * Function returns error status.
  */
 flowTools::solMessageType energySolvers::energySolver_in_solid(int _opMode, std::ofstream& _debugFile, Eigen::VectorXd& vectorT,
-								Eigen::VectorXd& vectorE, fluidflowsystem& porecracksys,
-								Real _dTime, std::ofstream& _errorFile, flowTools& ftools, int coresNumber, int chunkNo)
+								Eigen::VectorXd& vectorE, fluidflowsystem& porecracksys, Real prev_dT,
+								Real _dTime, std::ofstream& _errorFile, flowTools& ftools, int coresNumber, int chunkNo, bool skipTransformation)
 {
 	flowTools::solMessageType	errRes = flowTools::solveSuccess;
 	Real						T_next = 0.0;
@@ -2526,7 +2572,7 @@ flowTools::solMessageType energySolvers::energySolver_in_solid(int _opMode, std:
 	
 #pragma omp parallel for schedule(dynamic,chunkNo) num_threads(coresNumber > 0 ? min(coresNumber, omp_get_max_threads()) : omp_get_max_threads()) \
 								private(j, T_next, T_prev, ro, cp, coeff_diffusive_term, diffusiveFlux, avgTemperature, buffor, counter, cell_c0) \
-								shared(errRes, _opMode, _debugFile, vectorT, vectorE, porecracksys, _dTime, _errorFile, ftools, poresNo)
+								shared(errRes, _opMode, _debugFile, vectorT, vectorE, porecracksys, prev_dT, _dTime, _errorFile, ftools, poresNo, skipTransformation)
 	
 	
 	
@@ -2551,17 +2597,12 @@ flowTools::solMessageType energySolvers::energySolver_in_solid(int _opMode, std:
 
 		
 		
-		if (cell_c0.isToSmooth && (cell_c0.cBCtype != cell::temperatureBC))
+		if (cell_c0.isToSmooth)
 		{
 			avgTemperature = getAvgTemperature_cell(cell_c0, porecracksys);
 
 			vectorT[counter] = avgTemperature;
 			vectorE[counter] = cp * (avgTemperature - fluidRefrenceTemperature);
-		}
-		else if (cell_c0.cBCtype == cell::temperatureBC)
-		{
-			vectorE[counter] = cp * (cell_c0.cBCvalue - fluidRefrenceTemperature);
-			vectorT[counter] = cell_c0.cBCvalue;
 		}
 		else
 		{
@@ -2578,11 +2619,21 @@ flowTools::solMessageType energySolvers::energySolver_in_solid(int _opMode, std:
 			for (j = 0; j < (int)cell_c0.neighbors.size(); j++)
 				diffusiveFlux += getDiffusiveFlux_solid(cell_c0, j, porecracksys);
 
-			T_next += coeff_diffusive_term * diffusiveFlux;
+			T_next += heatCorrectCoeff * coeff_diffusive_term * diffusiveFlux;
 			// **************************************************************
 
 
 			vectorT[counter] = T_next;
+			
+//			if (skipTransformation && Runge_Kutta_correction)
+//			{
+//				Real	prev_Val = porecracksys._spheresysList[gridStatus::oldGrid].cellsList[i].prev_Temperature;
+//				Real	curr_Val = cell_c0.prev_Temperature;
+//				Real	next_Val = vectorT[counter];
+//
+//				vectorT[counter] = ftools.correctSolution_RungeKutta(prev_Val, curr_Val, next_Val, prev_dT, _dTime);
+//			}
+			
 			vectorE[counter] = cp * (vectorT[counter] - fluidRefrenceTemperature);
 		}
 
@@ -2615,5 +2666,6 @@ flowTools::solMessageType energySolvers::energySolver_in_solid(int _opMode, std:
 }
 /* END OF MAIN SOLVER IN SOLID ******************************************************************/
 /* **********************************************************************************************/
+
 
 } // end of namespace YADE

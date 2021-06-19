@@ -20,7 +20,6 @@
 
 
 
-
 namespace yade { // Cannot have #include directive inside.
 
 class cellsystem: public Serializable

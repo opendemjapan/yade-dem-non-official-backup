@@ -34,6 +34,7 @@
 
 namespace yade { // Cannot have #include directive inside.
 
+
 class flowSolvers: public Serializable
 {
 public:
@@ -98,23 +99,24 @@ public:
 	Real avgDiameter;
 	Real porosity;
 	
+	bool Runge_Kutta_correction;				/* If true, computes variables at time step n+1 using Runge-Kutta fourth order algorithm. */
 	Real fractPrecision;						/* Precision value of computing liquid fraction */
-	
 	Real maxGradPressure;						/* Maximum pressure gradient */
+	bool heatBCinPoreVolume;					/* boundary condition can be assigned to pore edge or to pore volume. If true BC is assigned to pore volume, if false BC is assigned to pore edge. */
 	/* ******************************************************************************************** */
 	
 	
 	
 	/* PUBLIC METHODS ***************************************************************************** */
 	
-	flowTools::solMessageType flowsolver_EOS_IdealGas_Isothermal(int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&, fluidflowsystem&, Real&, Real, std::ofstream&,
+	flowTools::solMessageType flowsolver_EOS_IdealGas_Isothermal(int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&, fluidflowsystem&, Real&, Real, Real, std::ofstream&,
 												Real&, Real, Real&, flowTools&, int, int, bool);
 	
-	flowTools::solMessageType flowsolver_EOS_RealGas_Isothermal(int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&, fluidflowsystem&, Real&, Real, std::ofstream&,
+	flowTools::solMessageType flowsolver_EOS_RealGas_Isothermal(int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&, fluidflowsystem&, Real&, Real, Real, std::ofstream&,
 												Real&, Real, Real&, flowTools&, int, int, bool);
 	
 	
-	flowTools::solMessageType flowsolver_EOS_RealGas_Non_Isothermal(int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&, fluidflowsystem&, Real&, Real, std::ofstream&,
+	flowTools::solMessageType flowsolver_EOS_RealGas_Non_Isothermal(int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&, fluidflowsystem&, Real&, Real, Real, std::ofstream&,
 												Real&, Real, Real&, flowTools&, bool, int, int);
 	
 	/* ******************************************************************************************** */
@@ -159,11 +161,13 @@ private:
 	
 	void maxminVelocities(fluidflowsystem& porecracksys);
 	Real getAreaCorossedByChannel(Face_handle_2D, Face_handle_2D);
+	Real getThroatRadius(fluidflowsystem&, poreconnects, int);
 
 };
 
 
 REGISTER_SERIALIZABLE(flowSolvers);
+
 
 } // end of namespace YADE
 

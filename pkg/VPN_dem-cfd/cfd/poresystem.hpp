@@ -25,6 +25,7 @@
 
 namespace yade { // Cannot have #include directive inside.
 
+
 class poresystem: public Serializable
 {
 
@@ -42,7 +43,7 @@ public:
     void setPoreData(int, Face_handle_2D, Real, pore::pType, Real, std::vector< Eigen::Vector3d >);
 	void setPoreData(int, Face_handle_2D, Real, pore::pType, Real, bool, std::vector< Eigen::Vector3d >);
 	void setPoreData(int, Face_handle_2D, Real, pore::pType, Real, bool, int, Eigen::Vector3d, Eigen::Vector3d, Eigen::Vector3d, std::vector< Eigen::Vector3d >, Real);
-	void updatePoreToPoreConnectionData(int, Real, Real, Real);
+	void updatePoreToPoreConnectionData(int, Real, Real, Real, Real);
 	void setPoreVertexes(int, std::vector< Eigen::Vector3d >);
 	std::vector< Eigen::Vector3d > getPoreVertexes(int);
     pore getPoreAccess(int);
@@ -157,8 +158,8 @@ public:
 	
 	/* CONNECTIONS (DUCTS) */
     bool setPoreConnectionsNo(int);
-    void setPoreToPoreConnectionData(int, int, int, Real, Real, bool, Real, Real);
-	void setPoreToPoreConnectionData(int, int, int, Real, Real, Eigen::Vector3d, Eigen::Vector3d, bool, Real, Real);
+    void setPoreToPoreConnectionData(int, int, int, Real, Real, bool, Real, Real, Real);
+	void setPoreToPoreConnectionData(int, int, int, Real, Real, Eigen::Vector3d, Eigen::Vector3d, bool, Real, Real, Real);
     poreconnects getConnectionAccess(int);
     int getConnectionsNo();
 	void setIllDuctStatus(int, bool);

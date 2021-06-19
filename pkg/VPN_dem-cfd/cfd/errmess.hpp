@@ -13,7 +13,6 @@
 #include <utility>
 
 
-
 namespace yade { // Cannot have #include directive inside.
 
 class errmess: public Serializable

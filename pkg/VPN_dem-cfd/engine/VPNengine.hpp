@@ -28,213 +28,232 @@
 #include <pkg/VPN_dem-cfd/engine/sniff_bound.hpp>
 #include <pkg/VPN_dem-cfd/cfd/shaleflow.hpp>
 #include <pkg/VPN_dem-cfd/engine/writeVTU.hpp>
+#include <pkg/VPN_dem-cfd/engine/searchS2S.hpp>
 
+#include <pkg/VPN_dem-cfd/engine/exprtk.hpp>
 
 
 namespace yade { // Cannot have #include directive inside.
 
 class VPNengine : public Engine
 {
-	private:
+    private:
+
+    void stopRunningOnError();
+	
+	
 		
-		void stopRunningOnError();
-		
-	public :
-		// FIXME : to wszystko do PoresAndChannelsTopology.hpp
-		//         robię boost::shared_ptr< >, następnie do draw wrzucam ten wskaźnik gdy można. A bieżącego shared_ptr< > ciągle FIXME(wytwarzam) nowego.
+    public:
+        // FIXME : to wszystko do PoresAndChannelsTopology.hpp
+        //         robię boost::shared_ptr< >, następnie do draw wrzucam ten wskaźnik gdy można. A bieżącego shared_ptr< > ciągle FIXME(wytwarzam) nowego.
 
-		// FIXME - nagrałem na komórce trzy poważne refactoring ideas:
-		//	   1. żeby używać klasę Shape do tych kółek angleInc
-		//	   2. żeby przesiatkowywać na zasadzie interakcji między trójkątami dwóch różnych siatek: starej i nowej - używam wtedy SAP collider
-		//	   3. żeby przesiatkowywać tylko w obszarach gdzie faktycznie nastapiła miana siatki: np. zerwanie kontaktu - muszę je oznaczać jakoś, żeby wykrywanie interakcji między dwoma siatkami działało tylko tam
-		//	   4. oddziaływanie między wodą i kulkami to jest ta siatka Delauney'a, i te wszystkie moje insideFace, outsideFace to są przecież interakcje poszczególne, które trzeba wyszukać
-		//	   5. kryterium na remeshing siatki" gdy pole jakiegoś trójkąta spadnie poniżej połowy, lub zmieni znak. A tak to siatka używa współrzędne punktów z (1.) a nie z Delauney'a
+        // FIXME - nagrałem na komórce trzy poważne refactoring ideas:
+        //	   1. żeby używać klasę Shape do tych kółek angleInc
+        //	   2. żeby przesiatkowywać na zasadzie interakcji między trójkątami dwóch różnych siatek: starej i nowej - używam wtedy SAP collider
+        //	   3. żeby przesiatkowywać tylko w obszarach gdzie faktycznie nastapiła miana siatki: np. zerwanie kontaktu - muszę je oznaczać jakoś, żeby wykrywanie interakcji między dwoma siatkami działało tylko tam
+        //	   4. oddziaływanie między wodą i kulkami to jest ta siatka Delauney'a, i te wszystkie moje insideFace, outsideFace to są przecież interakcje poszczególne, które trzeba wyszukać
+        //	   5. kryterium na remeshing siatki" gdy pole jakiegoś trójkąta spadnie poniżej połowy, lub zmieni znak. A tak to siatka używa współrzędne punktów z (1.) a nie z Delauney'a
 
-		//
-		// FIXME FIXME FIXME FIXME FIXME FIXME
-		//
-		//         1. wykrywać cracki - pęknięcie mam wtedy gdy jest zerwana kohezja między dwiema kulkami, oraz powstała pora styka się z brzegiem.
-		//         2. ulepszyć wykrywanie kanałów, gdy jest więcej niż jedna krawędź trójkąta
-		//
-		// FIXME FIXME FIXME FIXME FIXME FIXME
-		//
-
-
-		Real								floatPrec;
-		std::map<std::string, Real>			ineractionsOverlaps;
-		std::map<Body::id_t, Vector3r>		spheresPositions;
-		Real								maxSphereMoveCoeff;
-		Real								maxInteractMoveCoeff;
-		
-		
-		std::vector<pore::pType>			boundaryConditionsTypesConverted;
-		std::vector<pore::thermalBCtype>	thermal_boundaryConditionsTypesConverted;
-		std::vector<cell::pType>			BCthermalTypesConverted;
-
-
-		Triang_2D							T;
-		//Alpha_shape_2						mT, oldmT;
-
-		
-
-		std::vector< std::set<Face_handle_2D> >	
-											pores
-											,poresDraw
-											,poreGroups
-											,poreGroupsDraw;
-		
-		std::map<Face_handle_2D, int>		sortedPores, old_sortedPores,
-											sortedCells, old_sortedCells;
-		
-		std::set<std::pair<Point_2D, Body::id_t > >	centers_2dDraw;
-
-		std::set<std::pair<int,int> >		extraChannels
-											,extraChannelsDraw;
-
-		std::vector<Real>					porePressure			// ←←←←← porePressure[pNum]  to ciśnienie pory o numerku 'pNum'
-											,porePressureDraw
-											,porePressureTrans
-											,liquidFractionTrans
-											,poreTemperature
-											,cellTemperature
-											,poreEnergy
-											,cellEnergy;
-		
-		std::vector<Vector3r>				velocityVectors
-											,gasVelVectors
-											,liquidVelVectors;
-		
-		std::map<int, int>					boundaryPoresDRAW;
-		std::map<int,short int>				cPoresDRAW;
-		
-		std::vector<Real>					gasReynoldsNo,
-											liquidReynoldsNo,
-											capillaryPresure,
-											gasDensity,
-											liquidDensity;
-		
-		std::vector< boost::tuple<Body::id_t,Body::id_t,Real,int> >
-											channelPressure
-											,channelPressure_DRAW;
-		
-		std::map<Body::id_t, Real>			avgTemperatures_in_Bodies;
-		
-		void								applyPoreTemperature(std::map<Body::id_t, Real>& avgTemperatures);
-		
-		std::vector< std::pair<bool, std::string> >
-											channelsMaterials;
-
-		std::vector< boost::tuple <
-									Real								// ciśnienie w kanale
-									, Vector3r							// wektor kanału (zawiera jego długość)
-									, bool								// true==między trójkątami , false==połączenie wciśnięte między kulki
-									, int								// nr. trójkąta startowego
-									, int								// nr. trójkąta końcowego
-									, Real								// ułamek kanału leżący w startowym trójkącie
-								> >			channel_shear
-											,channel_shear_DRAW;
-
-		std::vector<Real>					poreVolumes					// ←←←←← poreVolumes[pNum]  to Objętość pory o numerku 'pNum'
-											,poreVolumesDraw			// ←     to samo, ale rysowane na ekranie
-											,sphereVolumes;
-
-		std::vector<Real>					poreVolumes_DEBUG			// ←←←←← poreVolumes[pNum]  to Objętość pory o numerku 'pNum'
-											,poreVolumesDraw_DEBUG;		// ←     to samo, ale rysowane na ekranie
-
-		std::vector<Vector3r>				poreColorDraw,
-											poreColor;					// ← poreColorDraw[id] to kolor pory o numerku 'id'
-
-		std::vector<Vector3r>				poreCenters
-											,poreCentersDraw
-											,sphereCenters;
-		std::vector<Vector3r>				contactsToDraw;
-
-		//////////////////////////////////////////////////////// ↓↓↓↓↓↓↓↓ ↓↓↓↓↓↓↓↓ ↓↓↓↓↓↓↓↓ FIXME - uwaga -
-		// pamiętam współrzędne wierzchołków trójkąta z poprzedniej siatki. Przydałaby się sensowniejsza metoda żeby to zrobić.
-		std::set<boost::tuple<Point_2D,int,Real, Point_2D,Point_2D,Point_2D,Face_handle_2D> >
-											trianglesCenterPoreIdVol_p1_p2_p3
-											,trianglesCenterSphereIdVol_p1_p2_p3
-											,trianglesCenterPoreIdVolDraw_p1_p2_p3;
-
-		std::vector<std::map<int,Real> >	newPoreId_oldPoreId_Vol
-											,newSphereId_oldSphereId_Vol;
-
-
-		std::vector<boost::tuple<int, int,
-									Body::id_t							/* numer kulki 1 */, 
-									Body::id_t							/* numer kulki 2 */,
-									bool								/* true - kanał T2T, false - kanał S2S */,
-									Real								/* pcWidth */,
-									Real								/* pcLen */,
-									Vector3r							/* współrzędne początku */,
-									Vector3r							/* współrzędne końca */
-								>>			channelConnections,
-											channelConnectionsDraw,
-											refinedChannelConnections;
-
-		std::vector< boost::tuple<int, int, Body::id_t, Body::id_t> >	/* no. pore 1, no. pore 2, no. sphere 1, no. sphere 2 */
-											channelsS2S;
-		
-		std::vector<Vector3r>				channelCenters
-											,channelCentersDraw;
-		std::vector<bool>					channelProblems
-											,channelProblemsDraw;
-
-		std::set<std::pair<Face_handle_2D, Body::id_t> >
-											facesInsideSpheres2d;
-		
-		std::vector<Face_handle_2D>			facesInsideSpheres;
-
-		std::map<Body::id_t,std::set<boost::tuple<Face_handle_2D,Face_handle_2D,int> > >
-											sphereNeighborsInsideOutside
-											,sphereNeighborsInsideOutside__GROUPS;
-
-		std::mutex							draw_mutex;
-
-
-		
-		/* VARIABLES TO DRAW ********************************************** */
-		std::vector<Vector3r>																				poreCentrDraw;
-		std::vector<Vector3r>																				cellCentrDraw;
-		std::map<Face_handle_2D, Body::id_t>																facesInSpheresDraw;
-		std::vector<Face_handle_2D>																			poreFacesDraw;
-		std::vector<Vector3r>																				sphereContactsDraw;
-		std::vector<Real>																					porVolDraw;
-		std::vector<Real>																					porVolDraw_DEBUG;
-		std::set<Face_handle_2D>																			trianDraw;
-		std::set<boost::tuple<Point_2D, int, Face_handle_2D> >												triangleCentersDraw;
-		std::set<Body::id_t>																				centersDraw;
-		std::vector<boost::tuple<int, int, Body::id_t,Body::id_t, bool, Real, Real, Vector3r, Vector3r> >	chanConectionsDraw;
-		std::vector<bool>																					chanProblemDraw;
-		std::vector<Vector3r>																				chanCentersDraw;
-		std::map<int, short int>																			chnPoresDraw;
-		
-		void clearDRAWcontainers();
-		/* **************************************************************** */
+        //
+        // FIXME FIXME FIXME FIXME FIXME FIXME
+        //
+        //         1. wykrywać cracki - pęknięcie mam wtedy gdy jest zerwana kohezja między dwiema kulkami, oraz powstała pora styka się z brzegiem.
+        //         2. ulepszyć wykrywanie kanałów, gdy jest więcej niż jedna krawędź trójkąta
+        //
+        // FIXME FIXME FIXME FIXME FIXME FIXME
+        //
+        Real															floatPrec;
+        std::map<std::string, Real>										ineractionsOverlaps;
+        std::map<Body::id_t, Vector3r>									spheresPositions;
+        Real															maxSphereMoveCoeff;
+        Real															maxInteractMoveCoeff;
 		
 		
-		
-		
-		
-		/* VPN CFD DEFINITIONS ******************************************** */
-		shaleflow														_dataExcCALC;
-		grid															_dataGrid;
-		sniff_bound														sniffer;
-		shaleTools														stools;
-		writeVTU														writeResultsVTU;
-		alphaShapeTools													atools;
-		
-		bool															_firstShaleFlowRunCALC;
-		
-		Alpha_shape_2													mT, oldmT;
-
-		enum runType
+		struct valueType
 		{
-			debugMode = 0,
-			runMode = 1
+			Real		minRadius;
+			Real		maxRadius;
+			Real		normalForce;
+			Real		shearForce;
+			Real		normalStress;
+			Real		shearStress;
+			Real		contactArea;
+			Real		normalCohesion;
+			Real		shearCohesion;
+			Real		kn;
+			Real		ks;
+			Vector3r	normalVect;
+			Vector3r	contactPoint;
+			Real		penetrationDepth;
+			Real		normalAdhesion;
+			Real		shearAdhesion;
+			Vector3r	normalForceVector;
+			Vector3r	shearForceVector;
+			Real		tangensOfFrictionAngle;
+			bool		isCohesive;
+			bool		isReal;
 		};
-		
-		std::ofstream													debugFile;
+
+
+        std::vector<pore::pType>										boundaryConditionsTypesConverted;
+        std::vector<pore::thermalBCtype>								thermal_boundaryConditionsTypesConverted;
+        std::vector<cell::pType>										BCthermalTypesConverted;
+
+
+        Triang_2D														T;
+        Alpha_shape_2													mT, oldmT;
+
+
+
+        std::vector< std::set<Face_handle_2D> >	
+																		pores
+																		,poresDraw
+																		,poreGroups
+																		,poreGroupsDraw;
+
+        std::map<Face_handle_2D, int>									sortedPores, old_sortedPores,
+																		sortedCells, old_sortedCells;
+
+        std::set<std::pair<Point_2D, Body::id_t > >	centers_2dDraw;
+
+        std::set<std::pair<int,int> >									extraChannels
+																		,extraChannelsDraw;
+
+        std::vector<Real>												porePressure			// ←←←←← porePressure[pNum]  to ciśnienie pory o numerku 'pNum'
+																		,porePressureDraw
+																		,porePressureTrans
+																		,liquidFractionTrans
+																		,poreTemperature
+																		,cellTemperature
+																		,poreEnergy
+																		,cellEnergy;
+
+        std::vector<Vector3r>											velocityVectors
+																		,gasVelVectors
+																		,liquidVelVectors;
+
+        std::map<int, int>                                              boundaryPoresDRAW;
+        std::map<int,short int>                                         cPoresDRAW;
+
+        std::vector<Real>                                               gasReynoldsNo,
+                                                                        liquidReynoldsNo,
+                                                                        capillaryPresure,
+                                                                        gasDensity,
+                                                                        liquidDensity;
+
+        std::vector< boost::tuple<Body::id_t,Body::id_t,Real,int> >     channelPressure
+                                                                        ,channelPressure_DRAW;
+
+        std::map<Body::id_t, Real>                                      avgTemperatures_in_Bodies;
+
+        void															applyPoreTemperature(std::map<Body::id_t, Real>& avgTemperatures);
+
+        std::vector< std::pair<bool, std::string> >                     channelsMaterials;
+
+        std::vector< boost::tuple   <
+                                        Real			// ciśnienie w kanale
+                                        , Vector3r		// wektor kanału (zawiera jego długość)
+                                        , bool			// true==między trójkątami , false==połączenie wciśnięte między kulki
+                                        , int			// nr. trójkąta startowego
+                                        , int			// nr. trójkąta końcowego
+                                        , Real			// ułamek kanału leżący w startowym trójkącie
+                                    > >                                 channel_shear
+                                                                        ,channel_shear_DRAW;
+
+        std::vector<Real>                                               poreVolumes					// ←←←←← poreVolumes[pNum]  to Objętość pory o numerku 'pNum'
+                                                                        ,poreVolumesDraw			// ←     to samo, ale rysowane na ekranie
+                                                                        ,sphereVolumes;
+
+        std::vector<Real>                                               poreVolumes_DEBUG			// ←←←←← poreVolumes[pNum]  to Objętość pory o numerku 'pNum'
+                                                                        ,poreVolumesDraw_DEBUG;		// ←     to samo, ale rysowane na ekranie
+
+        std::vector<Vector3r>                                           poreColorDraw,
+                                                                        poreColor;					// ← poreColorDraw[id] to kolor pory o numerku 'id'
+
+        std::vector<Vector3r>                                           poreCenters
+                                                                        ,poreCentersDraw
+                                                                        ,sphereCenters;
+        std::vector<Vector3r>                                           contactsToDraw;
+
+        //////////////////////////////////////////////////////// ↓↓↓↓↓↓↓↓ ↓↓↓↓↓↓↓↓ ↓↓↓↓↓↓↓↓ FIXME - uwaga -
+        // pamiętam współrzędne wierzchołków trójkąta z poprzedniej siatki. Przydałaby się sensowniejsza metoda żeby to zrobić.
+        std::set<boost::tuple<Point_2D,int,Real, Point_2D,Point_2D,Point_2D,Face_handle_2D> >
+																		trianglesCenterPoreIdVol_p1_p2_p3
+																		,trianglesCenterSphereIdVol_p1_p2_p3
+																		,trianglesCenterPoreIdVolDraw_p1_p2_p3;
+
+        std::vector<std::map<int,Real> >								newPoreId_oldPoreId_Vol
+																		,newSphereId_oldSphereId_Vol;
+
+
+        std::vector<boost::tuple<int, int,
+									Body::id_t		/* numer kulki 1 */, 
+									Body::id_t		/* numer kulki 2 */,
+									bool			/* true - kanał T2T, false - kanał S2S */,
+									Real			/* pcWidth */,
+									Real			/* pcLen */,
+									Vector3r		/* współrzędne początku */,
+									Vector3r		/* współrzędne końca */
+								>>										channelConnections,
+																		channelConnectionsDraw,
+																		refinedChannelConnections;
+
+        std::vector< boost::tuple<int, int, Body::id_t, Body::id_t> >	/* no. pore 1, no. pore 2, no. sphere 1, no. sphere 2 */
+																		channelsS2S;
+
+        std::vector<Vector3r>											channelCenters
+																		,channelCentersDraw;
+        std::vector<bool>												channelProblems
+																		,channelProblemsDraw;
+
+        std::set<std::pair<Face_handle_2D, Body::id_t> >				facesInsideSpheres2d;
+
+        std::vector<Face_handle_2D>										facesInsideSpheres;
+
+        std::map<Body::id_t,std::set<boost::tuple<Face_handle_2D,Face_handle_2D,int> > >
+																		sphereNeighborsInsideOutside
+																		,sphereNeighborsInsideOutside__GROUPS;
+
+        std::mutex														draw_mutex;
+
+
+
+        /* VARIABLES TO DRAW ********************************************** */
+		std::vector<Vector3r>											poreCentrDraw;
+        std::vector<Vector3r>											cellCentrDraw;
+        std::map<Face_handle_2D, Body::id_t>							facesInSpheresDraw;
+        std::vector<Face_handle_2D>										poreFacesDraw;
+        std::vector<Vector3r>											sphereContactsDraw;
+        std::vector<Real>												porVolDraw;
+        std::vector<Real>												porVolDraw_DEBUG;
+        std::set<Face_handle_2D>										trianDraw;
+        std::set<boost::tuple<Point_2D, int, Face_handle_2D> >			triangleCentersDraw;
+        std::set<Body::id_t>											centersDraw;
+        std::vector<boost::tuple<int, int, Body::id_t,Body::id_t, bool, Real, Real, Vector3r, Vector3r> >
+																		chanConectionsDraw;
+        std::vector<bool>												chanProblemDraw;
+        std::vector<Vector3r>											chanCentersDraw;
+        std::map<int, short int>										chnPoresDraw;
+
+        void															clearDRAWcontainers();
+        /* **************************************************************** */
+
+
+
+
+
+        /* VPN CFD DEFINITIONS ******************************************** */
+        shaleflow														_dataExcCALC;
+        grid															_dataGrid;
+        bool															_firstShaleFlowRunCALC;
+
+        enum runType
+        {
+                debugMode = 0,
+                runMode = 1
+        };
+
+        std::ofstream													debugFile;
         std::ofstream													regFile;
 		std::ofstream													errorFile;
 		int																iterationNo;
@@ -243,7 +262,6 @@ class VPNengine : public Engine
 		int																currTime;
 		int																prevDemTime;
 		int																prevShaleTime;
-		int																timeStepNo;
 		Real															dT_CFD;
 		Real															simulTime;
 		
@@ -252,6 +270,12 @@ class VPNengine : public Engine
 		
 		std::multimap< Face_handle_2D, std::pair< Body::id_t, int > >	faces_in_contact_with_spheres;
 		std::map<Face_handle_2D, int>									materialsInSphereTriangles;
+
+		sniff_bound														sniffer;
+		shaleTools														stools;
+		writeVTU														writeResultsVTU;
+		alphaShapeTools													atools;
+		searchS2S														searchs2s;
 
 		// Bounding box of spheres
 		Real															BB_x_min;
@@ -264,7 +288,7 @@ class VPNengine : public Engine
 		std::set<std::pair<Face_handle_2D, Body::id_t> >				findAllFacesInsideSpheres(Triang_2D& TT
 																							, std::map<Body::id_t , std::vector<Point_2D> >& points_around_id
 																							, std::set<std::pair<Point_2D,Body::id_t> >    & centers_2d);
-		std::set<Point_2D>												getMinEdgeLengthInTriang(Triang_2D& TT, Real& minLen);
+		std::pair<Real, std::set<Point_2D>>								getMinEdgeLengthInTriang(Triang_2D& TT);
 		void															initErrorFile();
 		std::map<Vertex_handle_2D, Point_2D>							generateGridVertexes(std::multimap< Face_handle_2D, std::pair< Body::id_t, int > >&);
 		std::map< Body::id_t, Point_2D >								generateSpheresGCs();
@@ -272,6 +296,7 @@ class VPNengine : public Engine
 		void															computeBoundingBox(Real&, Real&, Real&, Real&);
 		void															generateMaterialsInSphereTriangles(std::map<Face_handle_2D, int>&, std::set<std::pair<Face_handle_2D, Body::id_t> >&);
 		Real															compPorosity(Alpha_shape_2&, std::set<std::pair<Face_handle_2D, Body::id_t> >&);
+		Real															equation_process(string equation, valueType vals);
 
 		/* END OF SHALEFLOW DEFINITIONS *********************************** */
 		
@@ -285,13 +310,14 @@ class VPNengine : public Engine
 				  std::vector<boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >
 				, std::vector<Vector3r>
 				, std::vector<bool> >									findPoreConnections(
-																			std::set<std::pair<Face_handle_2D, Body::id_t> >& faces_InsideSpheres2d_sphereId
-																			, bool check_extra_channels
-																			, std::set<std::pair<int,int> >& extra_chan
-																			, std::vector<std::set<Face_handle_2D> /* maybe add color */ >& pores_individual_triangles
-																			, std::vector<std::set<Face_handle_2D> /* maybe add color */ >& pore_groups
-																			, std::multimap< Face_handle_2D, std::pair< Body::id_t, int > >& faces_in_cont_with_spheres
-																			, std::vector< boost::tuple<int, int, Body::id_t, Body::id_t> >& chnS2S
+																			Alpha_shape_2&														TT
+																			, std::set<std::pair<Face_handle_2D, Body::id_t> >&					faces_InsideSpheres2d_sphereId
+																			, bool																check_extra_channels
+																			, std::set<std::pair<int,int> >&									extra_chan
+																			, std::vector<std::set<Face_handle_2D> /* maybe add color */ >&		pores_individual_triangles
+																			, std::vector<std::set<Face_handle_2D> /* maybe add color */ >&		pore_groups
+																			, std::multimap< Face_handle_2D, std::pair< Body::id_t, int > >&	faces_in_cont_with_spheres
+																			, std::vector< boost::tuple<int, int, Body::id_t, Body::id_t> >&	chnS2S
 																			);
 
 
@@ -350,7 +376,7 @@ class VPNengine : public Engine
 												, bool);
 
 
-		virtual void				action();
+		virtual void                                    action();
 		virtual						~VPNengine();
                 
 		bool						isPerformRemeshing_by_interactions(bool);
@@ -390,6 +416,8 @@ class VPNengine : public Engine
 		boost::tuple<std::vector<boost::tuple<int/*pore1*/,int/*pore2*/,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >
 					, std::vector<Vector3r>
 					, std::vector<bool> >																		findPoreConnect;
+		
+		bool										is_running_in_DEM_THM_mode;
 		// *************************************************************************************************
 		
 		
@@ -419,13 +447,16 @@ class VPNengine : public Engine
 			, // Doc
 			"An engine to generate grid of Virtual Pores in rock and to run CFD simulation (ShaleFlow)"
 			, // Attrs
-			
+
 			// GENERAL SETTINGS
 			((Real,angleInc,6,,"Angle increment for circles in 2D"))
 			((bool,isRemeshingControlLogged,false,,"Remeshing process can be written into file. true - write log, false - don't write log."))
 			((bool,isPerformanceProfilerON,false,,"Switches performance profiler. true - profiler is ON, false - profiler is OFF."))
-			((long,maxIterBetweenRemeshing,500,,"Maximum number of skipped grid remeshings. Default value is 500 iterations. If 0 is set maximum value is assigned (max. value depends on hardware and OS)."))
+			((bool,addMissedChannelsS2S,false,,"If true adds missed channels of type S2S."))
+			((bool,addMissedChannelsS2SonBoundaries,false,,"If true adds missed channels of type S2S laying on boundaries."))
+			((long,maxIterBetweenRemeshing,500,,"Maximum number of skipped grid remeshings. Default value is 500 iterations. If 0 is defined maximum number is set (depends on hardware and OS)."))
 			((Real,alphaShape2DCoeff,1.001,,"Min. value of alpha shape. According to this value, the boundary of the sample is generated."))
+			((bool,run_in_DEM_THM_mode,true,,"Switches program between DEM-THM mode and crack path finder mode. true - DEM-THM is ON, false - VPN_crack_engine is ON."))
 
 
 			// LIQUID PROPERTIES
@@ -443,14 +474,14 @@ class VPNengine : public Engine
 			((Real,liquidCriticalPressure,22064000.0,,"LIQUID: critical pressure of liquid (Pa), (default value is for water)))"))
 			((Real,liquidAccentricCoefficient,0.344,,"LIQUID: accentric coefficient of liquid (-), (default value is for water)))"))
 			((Real,liquidMolecularWeight,18.01528,,"LIQUID: Molecular weight of liquid  (kg/kmol). (Default is water)"))
-			
-			
+
+
 			// GENERAL SETTINGS FOR EOS
 			((Real,referencePressure,0.1e6,,"LIQUID: Liquid reference pressure  (Pa) for EOS of barotropic fluid"))
 			((Real,fluidRefrenceTemperature,278.16,,"Homogeneous fluid: reference temperature for enthalpy (K)."))
 			((bool,use_Gas_EOS_IdealGas_model,true,,"FLUID: true - solver will use Equation of State for Ideal Gas, false - solver will use Equation of State for Real Gas"))
-			
-			
+
+
 			// GAS PROPERTIES
 			((Real,gasDynamicViscosity,2.0507e-5,,"GAS: gas phase dynamic viscosity  (Pa * s)"))
 			((Real,gasMolecularWeight,28.9647,,"GAS: Molecular weight of gas  (kg/kmol). (Default is air)"))
@@ -465,11 +496,11 @@ class VPNengine : public Engine
 
 
 			// INITIAL CONDITIONS
-			((Real,initialPressure,1.0e6/*2e6*/,,"FLUID: Initial conditions : pressure value"))
+			((Real,initialPressure,0.1e6/*2e6*/,,"FLUID: Initial conditions : pressure value"))
 			((Real,initialSphereTemperature,293.16,,"SPHERE: Initial conditions : temperature value"))
 			((Real,initialFluidTemperature,293.16,,"FLUID: Initial conditions : temperature value"))
 			((Real,initialPoreFillRate,1.0/*2e6*/,,"FLUID: Initial conditions : initial rate of pore water fill (from 0.0 to 1.0)"))
- 
+
 
 			// FLUID FLOW BOUNDARY CONDITIONS
 			((std::vector<Vector3r>,boundaryConditionsPointsStart,,,"FLUID: Boundary conditions start point"))
@@ -481,8 +512,8 @@ class VPNengine : public Engine
 			((std::vector<Real>,boundaryConditionsIncPerIteration,,,"FLUID: Boundary conditions increment value per iteration"))
 			((std::vector<Real>,boundaryConditionsIncPerSecond,,,"FLUID: Boundary conditions increment value per second"))
 			((std::vector<std::string>,isBCmainFlowPath,,,"FLUID: Is boundary condition main flow path: yes - is main flow path, no - isn't mainflow path "))
-			
-			
+
+
 			// HEAT TRANSFER BOUNDARY CONDITIONS
 			((std::vector<Vector3r>,BCthermalPointsStart,,,"HEAT: Thermal boundary conditions start point"))
 			((std::vector<Vector3r>,BCthermalPointsEnd,,,"HEAT: Thermal boundary conditions end point"))
@@ -491,11 +522,11 @@ class VPNengine : public Engine
 			((std::vector<Real>,BCthermalAirTemperature,,,"Heat: Convective boundary conditions - temperature of ambient air (K)"))
 			((std::vector<Real>,BCthermalConvectiveCoeff,,,"Heat: Convective boundary conditions - convective heat transfer coefficient (W/(m2K))"))
 
-			
+
 			// SETTINGS FOR free BOUNDARY CONDITIONS
 			((Real,boundaryFreePermeability, 5e-17,,"FLUID: Rock permeability for free boundary conditions."))
-			
-			
+
+
 			// HOW TO APPLY PRESSURE TO SPHERES
 			((bool,thickness_2D_is_variable,true,,"true: for 2D calculations diameter of each sphere is multiplied by max. diameter of spheres, and sample has different thickness for each sphere, false: the sample thickness is exactly max. diameter of spheres [meters]"))
 			((bool,thicknessSynchronized,true,,"FLUID: Synchronize methods of computing: forces from pressure and forces from cohesion: true - synchronize, false - don't synchronize (old method). ONLY FOR CHANNELS BETWEEN SPHERES IN CONTACT."))
@@ -512,34 +543,41 @@ class VPNengine : public Engine
 			((Real,fluxBCpressureHisteresis,0.0,,"FLUID: Value of pressure deviation in respect to maximum value."))
 
 
-			// FLUID FLOW SOLVER AND RUN DEFINITIONS
+			// CAPILLARY PRESSURE FLOW RUN DEFINITIONS
 			((bool,svr_IncludeCapillaryPressure,false,,"FLUID: is Capillary pressure included?"))
-			((bool,svr_RealGeomForCapillaryFlow,false,,"FLUID: is Capillary pressure computed for real geometry of channel T2T?"))
 			((bool,svr_use_SNAP_OFF_model,false,,"FLUID: is SNAP-OFF capillary model included?"))
-			((bool,svr_IncludeEnergyEquation,false,,"FLUID: is energy transport (heat transfer) included?"))
-			((bool,svr_IncludeFullEOSmodel,false,,"FLUID: apply full model of real gas for both phases (heat transfer)? false - for gas phase Real Gas model and for liquid phase barotropic fluid model, true - or gas and liquid phase Real Gas model."))
+			
+			// FLUID FLOW SOLVER AND RUN DEFINITIONS
 			((Real,svr_CourantNumber,0.01,,"FLUID: Courant Number."))
 			((Real,svr_MaxDEMtimestep,2e-8,,"FLUID: Maximum timestep due to DEM."))
 			((Real,svr_VelTimeDerivLimiter,1e8,,"FLUID: Maximum value of velocity (max) time derivative."))
-			((Real,svr_FractPrecision,1e-6,,"FLUID: Precision treshold in computing liquid fraction (around upper and lower limits: 1.0 and 0.0)."))
+			((Real,svr_FractPrecision,1e-5,,"FLUID: Precision treshold in computing liquid fraction (around upper and lower limits: 1.0 and 0.0)."))
 			((int, svr_FractRoundOrder,0,,"FLUID: Rounding order in computing liquid fraction (out of upper and lower limits: 1.0 and 0.0). Must be integer value in the range of <0, 14>. Default value is 0. 0 - means do not round value."))
 			((bool,svr_CompBoundFluxes,false,,"FLUID: Computes total flux (m3/s) of fluid flowing through boundaries (true)."))
 			((bool,svr_UpdatePoreVolumes,false,,"FLUID: Computes volume increase at each iteration and transfers data to CFD module. true - update volumes, false do not update volumes."))
-			((Real,svr_UpdatePoreVolLimit,1e-4,,"FLUID: Limit of pore volume change at 1 time-step = volume change / pore vlolume."))
+			((Real,svr_UpdatePoreVolLimit,1e-5,,"FLUID: Limit of pore volume change at 1 time-step = volume change / pore vlolume."))
 			((Real,svr_maxGradPressure,0.1,,"FLUID: maximum pressure gradient."))
+			((bool,svr_Runge_Kutta_correction,false,,"FLUID/HEAT: If true, computes variables at time step n+1 using Runge-Kutta fourth order algorithm."))
+			
+			// HEAT TRANSFER SOLVER AND RUN DEFINITIONS
+			((bool,svr_IncludeEnergyEquation,false,,"HEAT: is energy transport (heat transfer) included?"))
+			((bool,svr_IncludeFullEOSmodel,false,,"HEAT: apply full model of real gas for both phases (heat transfer)? false - for gas phase Real Gas model and for liquid phase barotropic fluid model, true - or gas and liquid phase Real Gas model."))
+			((Real,svr_heatCorrectCoeff,1.5,,"HEAT: correction coefficient (Volume of sphere/Volume of cylinder). Default value is 1.0 - no correction."))
+			((bool,svr_heatBCinPoreVolume,false,,"HEAT: boundary condition can be assigned to pore edge or to pore volume. If true BC is assigned to pore volume, if false BC is assigned to pore edge."))
+			((bool,svr_heatEnergyMatPropCurrent,true,,"HEAT: Material properties in energy conservation equation for current time step. If true - material properties in energy cons. eq. for current phases fractions, if false - for previous time step."))
 
-			
+
 			// ILL TRIANGLES DETECTION AND MESH QUALITY IMPROVEMENT
-			((bool,improveMeshQuality,false,,"if true mesh density in pores can be increased. If false standard mesh density is used."))
-			((bool,illTrianglesDetect,true,,"FLUID: detect ill triangles and eliminate from calculations (true), else do not detect (false)."))
-			((Real,illSkewnessTreshold,0.98,,"FLUID: Treshold for triangles elimination: skewness (default value is 0.98)."))
-			((Real,illTrianglesVolumeTreshold,1e-5,,"FLUID: Treshold for triangles elimination: pore volume / average pore volume (default value is 1e-6)."))
-			
-			
+			((bool,improveMeshQuality			,false,,"if true mesh density in pores can be increased. If false standard mesh density is used."))
+			((bool,illTrianglesDetect			,false,,"FLUID: detect ill triangles and eliminate from calculations (true), else do not detect (false)."))
+			((Real,illSkewnessTreshold			,0.95,,"FLUID: Treshold for triangles elimination: skewness (default value is 0.98)."))
+			((Real,illTrianglesVolumeTreshold	,1e-5,,"FLUID: Treshold for triangles elimination: pore volume / average pore volume (default value is 1e-6)."))
+
+
 			// HOW TO CALCULATE S2S CHANELS HEIGHT
-			((Real,initE0Stress  ,3.25e-6,,"FLUID: Hydraulic aperture for zero normal stress (m)"))
-			((Real,initEInfStress,2.5e-8,,"FLUID: Hydraulic aperture for inifite normal stress (m),"))
-			((Real,initStressFactor,-0.0006,,"FLUID: Stress factor in exponent (1/Pa)"))
+			((Real,initE0Stress		,3.25e-6,,"FLUID: Hydraulic aperture for zero normal stress (m)"))
+			((Real,initEInfStress	,1.25e-7,,"FLUID: Hydraulic aperture for inifite normal stress (m),"))
+			((Real,initStressFactor	,-0.0045,,"FLUID: Stress factor in exponent (1/Pa)"))
 
 
 			// HOW TO INCREASE/DECREASE S2S AND T2T CHANNELS HEIGHT (CALIBRATION)
@@ -552,28 +590,31 @@ class VPNengine : public Engine
 			((Real,flowIncreaseDiffPermMaterial_T2T,1.0,,"FLUID: Correction coefficient in equation of hydraulic aperture for the flow between 2 spheres being in contact, [-], in material of different pereablity (only for channels T2T). Its value shoud be calibrated."))
 			((std::string,nameOfDiffPermMaterial,"",,"FLUID: Label of material of different pereablity."))
 			((bool,changeHydrApertBetweenDifferentMaterials,false,,"FLUID: true - change hydr. apert. between different materials, false - do not change hydr. apert. between different materials."))
-			
-			
+
+
 			// HOW TO CONTROL PATH FINDER (SNIFFER)
 			((Real,increasePeakFlowCoeff,1,,"FLUID: Inrease coefficient of flow intensity through the fracture leading channel S2S."))
 			((Real,increaseUpStreamFlowCoeff,1,,"FLUID: Coefficient of flow intensity increase along the upstream path of channels T2T."))
 			((bool,use_pathFinder_Global_Criterion,true,,"FLUID: true - length and main flow path vetor are computed for total current flow path, false - length and main flow path vetor are computed for cleared zero values of start point."))
-			((Real,pathFinder_circle_coeff,0.3,,"FLUID: pathFinder_circle_coeff * max. specimen dimension = radius of circle in which pathFinder is to be searching the main flow path."))
+			((Real,pathFinder_circle_coeff,0.35,,"FLUID and CRACK PREDICTION MODE: pathFinder_circle_coeff * max. specimen dimension = radius of circle in which pathFinder is to be searching the main flow path."))
+			((Real,pathFinder_bottom_circle_coeff,0.1,,"CRACK PREDICTION MODE: pathFinder_bottom_circle_coeff * max. specimen dimension = radius of circle in which crack_pathFinder is to be searching the start points."))
+			((bool,pathFinder_vertical_limits,true,,"CRACK PREDICTION MODE: true - the crack search limits are vertical, false - the crack search limits are horizontal."))
+			((std::string,pathFinder_weight,"",,"CRACK PREDICTION MODE: string defining expression for computing graph weights."))
 			((Real,lengthWeightValue,0.4,,"FLUID: Weigth of path distance in sniffer."))
 
-			
+
 			// DEBUG DEFINITIONS
 			((bool,isRunMode,true,,"FLUID: Is it run mode?"))
 			((bool,isQuietMode,false,,"FLUID: Is it quiet mode (no messages are displayed)?"))
-			
-			
+
+
 			// PARALLEL MODE DEFINITIONS
 			((int,chunkNo,1,,"FLUID: Number of chunks (default is 1)"))
 			((int,parallelRemeshingCoresNo,0,,"FLUID: Number of cores in parallel processing (default is 1)"))
 
 
 			// WHAT AND HOW TO PLOT
-			((int,drawMaxIterToSkip,5,,"FLUID: Number of iterations of simulation to skip interface redrawing.(Value from 0 to 10000)"))
+			((int,drawMaxIterToSkip,10,,"FLUID: Number of iterations of simulation to skip interface redrawing.(Value from 0 to 10000)"))
 			((bool,drawPress,true,,"FLUID: What to draw: if true, pressure is drawn"))
 			((bool,drawLiquidFract,false,,"FLUID: What to draw: if true, liquid phase fraction is drawn"))
 			((bool,drawGasFract,false,,"FLUID: What to draw: if true, gas phase fraction is drawn."))
@@ -597,7 +638,8 @@ class VPNengine : public Engine
 			((bool,writeResultsToVTUfile,false,,"FLUID: Do you want to write results to file of VTU format? No - false, Yes - true."))
 			((std::string,writeVTUfilePath,"",,"FLUID: Directory for results VTU format files. Must be empty or end with slash: e.g. data/"))
 			((bool,writeMainPathTrackerToFile,false,,"FLUID: true - if you want to write to file how main flow path is generatud."))
-			
+			((bool,writeCrackPathFinderResultsTofile,false,,"CRACK PREDICTION MODE: Do you want to write results to file of VTU format? No - false, Yes - true."))
+
 			// DEBUG INFO ABOUT NORMAL FORCES BETWEEN SPHERES
 			((bool,writeForcesToFile,false,,"FLUID: Are the normal forces to be written to file?"))
 			((Real,writeForcesOverStressValue,0.0,,"FLUID: Min. limit of stress value to write to file."))
@@ -606,7 +648,6 @@ class VPNengine : public Engine
 			, // Ctor
 			_firstShaleFlowRunCALC = true;
 			iterationNo = 0;
-			timeStepNo = 0;
 			dT_CFD = 0.0;
 			simulTime = 0.0;
 			first = true;
@@ -616,15 +657,16 @@ class VPNengine : public Engine
 			maxSphereMoveCoeff = 0.2;
 			maxInteractMoveCoeff = 0.1;
 			, // Py
-		)
+		);
+	
 		DECLARE_LOGGER;
 };
 
 
 REGISTER_SERIALIZABLE(VPNengine);
 
-
 } // end of namespace YADE
+
 
 
 
@@ -633,23 +675,21 @@ REGISTER_SERIALIZABLE(VPNengine);
 #include<pkg/common/OpenGLRenderer.hpp>
 
 
-
 namespace yade { // Cannot have #include directive inside.
 
 class GlExtra_VPNengine : public GlExtraDrawer
 {
-	public:
+private:
+	
+	
+public:
 		
-	DECLARE_LOGGER;
+	typedef boost::shared_ptr<VPNengine>	ptr_to_VPNengine;
+
 	
 	bool									isCenter(Face_handle_2D it );
 	virtual void							render();
-	
-	
-	typedef boost::shared_ptr<VPNengine>	ptr_to_VPNengine;
-	
-	
-	//ptr_to_VPNengine						vpnDrawEngine;
+	ptr_to_VPNengine						vpnDrawEngine;
 
 	
 	YADE_CLASS_BASE_DOC_ATTRS
@@ -686,8 +726,14 @@ class GlExtra_VPNengine : public GlExtraDrawer
 		((Vector3r,drawSphereColor,Vector3r(0.1,0.1,0.1),/* Attributes: hidden, readonly, etc */,"Spheres colors."))
 		((bool,drawSphereTriangles,false,,"Whether draw trinagles in spheres"))
 		((Real,lineThickness,1.0,,"Thickness for drawing lines"))
-		((ptr_to_VPNengine,vpnDrawEngine,,Attr::hidden,"Associated :yref:`VPNengine` object."))
+		((Vector3r,crack_drawColor_T2T,Vector3r(1.0,0.0,0.0),/* Attributes: hidden, readonly, etc */,"Circumference pores colors."))
+		((Vector3r,crack_drawColor_S2S,Vector3r(1.0,0.0,0.0),/* Attributes: hidden, readonly, etc */,"Circumference pores colors."))
+		((Real,crack_lineThickness,6.0,,"Thickness for drawing lines"))
+		//((ptr_to_VPNengine,vpnDrawEngine,,Attr::hidden,"Associated :yref:`VPNengine` object."))
 	);
+	
+	
+	DECLARE_LOGGER;
 };
 
 REGISTER_SERIALIZABLE(GlExtra_VPNengine);

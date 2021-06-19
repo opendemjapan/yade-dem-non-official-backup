@@ -13,6 +13,7 @@
 
 namespace yade { // Cannot have #include directive inside.
 
+
 YADE_PLUGIN((pore));
 CREATE_LOGGER(pore);
 
@@ -142,5 +143,6 @@ Real pore::getPoreFilledPercent_next()
 {
 	return _pVolFilledPercent_next;
 }
+
 
 } // end of namespace YADE

@@ -24,5 +24,3 @@ cell::~cell()
 }
 
 } // end of namespace YADE
-
-

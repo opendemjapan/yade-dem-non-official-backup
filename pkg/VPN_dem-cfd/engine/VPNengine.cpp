@@ -11,6 +11,8 @@
 #include <pkg/VPN_dem-cfd/cfd/shaleflow.hpp>
 #include <pkg/VPN_dem-cfd/engine/grid.hpp>
 #include <pkg/VPN_dem-cfd/engine/CGAL_shale.hpp>
+#include <pkg/VPN_dem-cfd/engine/searchS2S.hpp>
+
 #include <boost/tuple/tuple_comparison.hpp>
 #include <core/Scene.hpp>
 #include <lib/base/Math.hpp>
@@ -31,17 +33,21 @@
 #include <omp.h>
 
 #include <pthread.h>
-#include <mutex>
 
 #include <CGAL/minkowski_sum_2.h>
 #include <CGAL/Small_side_angle_bisector_decomposition_2.h>
 #include <CGAL/IO/io.h>
 
+#include <pkg/VPN_dem-cfd/engine/exprtk.hpp>
+
+#include <pkg/dem/ScGeom.hpp>
+#include <pkg/dem/FrictPhys.hpp>
+#include <pkg/dem/CohesiveFrictionalContactLaw.hpp>
+
 
 
 namespace yade { // Cannot have #include directive inside.
-	
-	
+
 
 YADE_PLUGIN((VPNengine)
 	#ifdef YADE_OPENGL
@@ -54,6 +60,91 @@ CREATE_LOGGER (VPNengine);
 
 
 
+Real VPNengine::equation_process(string equation, valueType vals)
+{
+	typedef Real						T; // numeric type (float, double, mpfr etc...)
+	typedef exprtk::symbol_table<T>		symbol_table_t;
+	typedef exprtk::expression<T>		expression_t;
+	typedef exprtk::parser<T>			parser_t;
+	
+	expression_t						expression;
+	std::string							expression_string		= equation;
+	
+	T									minRadius				= vals.minRadius;
+	T									maxRadius				= vals.maxRadius;
+	T									contArea				= vals.contactArea;
+	T									normalForce				= vals.normalForce;
+	T									normalStress			= vals.normalStress;
+	T									normalCohesion			= vals.normalCohesion;
+	T									shearCohesion			= vals.shearCohesion;
+	T									shearForce				= vals.shearForce;
+	T									shearStress				= vals.shearStress;
+	T									kn						= vals.kn;
+	T									ks						= vals.ks;
+	T									penetrationDepth		= vals.penetrationDepth;
+	T									normalAdhesion			= vals.normalAdhesion;
+	T									shearAdhesion			= vals.shearAdhesion;
+	T									tangensOfFrictionAngle	= vals.tangensOfFrictionAngle;
+	T									isCohesive				= vals.isCohesive;
+	T									isReal					= vals.isReal;
+	
+	T									contactPoint[]			= { vals.contactPoint[0], vals.contactPoint[1], vals.contactPoint[2] };
+	T									normalVector[]			= { vals.normalVect[0], vals.normalVect[1], vals.normalVect[2] };
+	T									normalForceVector[]		= { vals.normalForceVector[0], vals.normalForceVector[1], vals.normalForceVector[2] };
+	T									shearForceVector[]		= { vals.shearForceVector[0], vals.shearForceVector[1], vals.shearForceVector[2] };
+
+
+
+	symbol_table_t						symbol_table;
+	parser_t							parser;
+	T									result;
+
+	
+	result = 0.0;
+	
+	symbol_table.add_variable("minradius",minRadius);
+	symbol_table.add_variable("maxradius",maxRadius);
+	symbol_table.add_variable("contactarea",contArea);
+	symbol_table.add_variable("normalforce",normalForce);
+	symbol_table.add_variable("normalstress",normalStress);
+	symbol_table.add_variable("normalcohesion",normalCohesion);
+	symbol_table.add_variable("shearcohesion",shearCohesion);
+	symbol_table.add_variable("shearforce",shearForce);
+	symbol_table.add_variable("shearstress",shearStress);
+	symbol_table.add_variable("kn",kn);
+	symbol_table.add_variable("ks",ks);
+	symbol_table.add_variable("normaladhesion",normalAdhesion);
+	symbol_table.add_variable("shearadhesion",shearAdhesion);
+	symbol_table.add_variable("tangensoffrictionAngle",tangensOfFrictionAngle);
+	symbol_table.add_variable("iscohesive",isCohesive);
+	symbol_table.add_variable("penetrationdepth",penetrationDepth);
+	symbol_table.add_variable("isreal",isReal);
+
+	symbol_table.add_vector("contactpoint",contactPoint);
+	symbol_table.add_vector("normalvector",normalVector);
+	symbol_table.add_vector("normalforcevector",normalForceVector);
+	symbol_table.add_vector("shearforcevector",shearForceVector);
+	
+	symbol_table.add_variable("result",result);
+
+	symbol_table.add_constants();
+
+	expression.register_symbol_table(symbol_table);
+
+	
+
+	if (!parser.compile(expression_string,expression))
+	{
+	   std::cerr << "\nCRITICAL ERROR: Compilation error in string parser...\n";
+	   exit(1);
+	}
+
+	expression.value();
+	
+	
+	return result;
+}
+
 
 
 VPNengine::~VPNengine()
@@ -65,315 +156,17 @@ VPNengine::~VPNengine()
 
 void VPNengine::waitForKeyboard()
 {
-	char input;
-
-	cout << "Press any key: ";
-	std::cin >> input;
-}
-
-
-/// FIXME
-/// FIXME   Uwaga, obecnie findPoreConnections nie znajdzie takich przesmyków pomiędzy kulkami które:
-/// FIXME     - kulki są zbyt daleko od siebie żeby wykryć kontakt
-/// FIXME     - nigdy się nie stykały
-/// FIXME     - jednocześnie są zbyt blisko przez co trójkąty się stykają tylko czubkami, narożnikami. I nie ma przejścia
-/// FIXME   mógłbym może to usunąć stosując radiusFactor żeby wykrywać interakcje na większą odległość, a może jakoś inaczej
-/// FIXME
-
-boost::tuple<
-	  std::vector<boost::tuple<int/*pore1*/,int/*pore2*/,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >
-	, std::vector<Vector3r>
-	, std::vector<bool>
-	>
-VPNengine::findPoreConnections(
-	std::set<std::pair<Face_handle_2D, Body::id_t> >& faces_InsideSpheres2d_sphereId
-	, bool check_extra_channels
-	, std::set<std::pair<int,int> >& extra_chan
-	, std::vector<std::set<Face_handle_2D> /* maybe add color */ >& pores_individual_triangles
-	, std::vector<std::set<Face_handle_2D> /* maybe add color */ >& pore_groups // porrr
-	, std::multimap< Face_handle_2D, std::pair< Body::id_t, int > >& faces_in_cont_with_spheres
-	, std::vector< boost::tuple<int, int, Body::id_t, Body::id_t> >& chnS2S
-	)
-{
-	std::vector<boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> > ret_channels; // pore_id , pore_id ; sphere_id , sphere_id
-	std::vector<bool>                                         ret_problems; // FIXME - niepotrzebne
-	std::vector<Vector3r>                                     ret_centers;  // środki_kanałów_x_y[channel_id]
-
-	// koncepcja algorytmu:
-	// jeżeli dwie kulki się ze sobą stykają (są w all_interactions) to znaczy że musi być między nimi kanał.
-	// więc sprawdzam wszystkie pory dookoła jednej oraz drugiej kulki.
-	// biorę część wspólną obu zbiorów - kanał musi łączyć te dwie pory!
-
-
-	///////////// XXX FIXME FIXME FIXME: /home/salomea/yade_16_10_baza/Uwaga-potrzebuje-CGAL-forced_triangulation-z-wymuszonymi-bokami.xcf
-	// XXX FIXME - Uwaga, po wprowadzeniu eachTriangleIsAPore pojawił się problem taki, że 'część wspólna obu zbiorów' nie może już działać
-	//             ponieważ w obu zbiorach mogą się trafić różne trójkąty, które poprzednio należały do tego samego 'starego dużego pora'
-	//             Muszę jakoś tę sytuację wykryć.
-	//             Mogę optymistycznie założyć że te dwa trójkąty będą miały wspólny bok, lecz to wcale nie musi być prawda.
-	//             Za to na pewno będą miały wspólny jeden wierzchołek. I
-	//             to będzie ten wierchołek najbliżej kontaktu. Może w ten
-	//             sposób uda mi się to rozwiązać?
-	//             Np. może zamiast brać część wspólną z numerów trójkątów brałbym część wspólną z ich wierzchołków?
-	//             To ma szanse zadziałać. (a w 3D to by była część wspólna odcinków?)
-
-	// FIXME (25) DODATEK: muszę zapamiętywać 'czubki' żeby wiedzieć który vertex trójkąta styka się z kanałem. Na razie tego nie robię, wykrywam je potem ponownie :(
-
+	cout << "\nPress any key to continue:";
 	
-	
-	
-	// SZUKANIE KANAŁÓW    S2S     **********************************************************************************
-	int no_channels = 0;
-	
-	for (std::vector< boost::tuple<int, int, Body::id_t, Body::id_t> >::iterator ch_S2S = chnS2S.begin(); ch_S2S != chnS2S.end(); ch_S2S++)
+	while (1) 
 	{
-		Body::id_t sphere_1 = boost::get<2>(*ch_S2S);
-		Body::id_t sphere_2 = boost::get<3>(*ch_S2S);
-
-		const Sphere* s1 = dynamic_cast<Sphere*>(((*(scene->bodies))[sphere_1])->shape.get());
-		const Sphere* s2 = dynamic_cast<Sphere*>(((*(scene->bodies))[sphere_2])->shape.get());
-		const Material* m1 = dynamic_cast<Material*>(((*(scene->bodies))[sphere_1])->material.get());
-		const Material* m2 = dynamic_cast<Material*>(((*(scene->bodies))[sphere_2])->material.get());
-		
-		if (not (s1 and s2))
-		{
-			std::cerr << "CRITICAL ERROR: There are no spheres!!\n";
-			exit(1);
-		}
-
-		Real r1 = s1->radius;
-		Real r2 = s2->radius;
-		Vector3r& pos1 = ((*(scene->bodies))[sphere_1])->state->pos;
-		Vector3r& pos2 = ((*(scene->bodies))[sphere_2])->state->pos;
-		Vector3r diff    = pos2-pos1;
-		Real     d       = diff.norm();
-		Real     y1      = (d*d + r1*r1 - r2*r2)/(2*d);  // FIXME (22) trzy razy ten sam wzór !!
-		Vector3r normal  = diff/d;
-		Vector3r contact = pos1 + normal*y1;
-		Point_2D ctr1zz(-100,-100);// = CGAL::centroid(triangle1);
-		Point_2D ctr2zz(-100,-100);// = CGAL::centroid(triangle2);
-
-
-		{
-			bool nielegalny_trojkat = false;
-			int pore1 = boost::get<0>(*ch_S2S);
-			int pore2 = boost::get<1>(*ch_S2S);
-			Face_handle_2D face1 = *(pores_individual_triangles[pore1].begin());
-			Face_handle_2D face2 = *(pores_individual_triangles[pore2].begin());
-			K::Triangle_2  triangle1(face1 ->vertex(0)->point(),face1->vertex(1)->point(),face1->vertex(2)->point());
-			K::Triangle_2  triangle2(face2 ->vertex(0)->point(),face2->vertex(1)->point(),face2->vertex(2)->point());
-			Point_2D ctr1 = CGAL::centroid(triangle1);
-			Point_2D ctr2 = CGAL::centroid(triangle2);
-
-			ctr1zz=ctr1;
-			ctr2zz=ctr2;
-
-			// długość kanału jest zdecydowanie większa niż suma promieni kulek
-			Real dist_12 = std::sqrt(pow(ctr1.x()-ctr2.x(),2.0) + pow(ctr1.y()-ctr2.y(),2.0));
-
-			if (dist_12 > 2.1*std::max(r1,r2) )
-				nielegalny_trojkat = true;
-
-			Vector3r kanal_vect(ctr1.x()-ctr2.x() , ctr1.y()-ctr2.y() , 0);
-
-			// wektor będący kierunkiem kanału ma być prostopadły do wektora łączącego środki dwóch kulek
-			if ( std::fabs( diff.dot(kanal_vect) ) > 0.15 )
-				nielegalny_trojkat = true;
-
-			// środek kanału jest w zupełnie innym miejscu niż punkt styku obu kulek
-			Vector3r srodek_kanalu( (ctr1.x()+ctr2.x())*0.5 ,  (ctr1.y()+ctr2.y())*0.5 , 0);
-			Vector3r srodek_kanalu__do__kontaktu = srodek_kanalu - contact;
-
-			if ( srodek_kanalu__do__kontaktu.norm() > (r1+r2)*0.2 )
-				nielegalny_trojkat = true;
-
-			if (nielegalny_trojkat)
-				continue;
-
-			// teraz mam w pore_group[0]->second listę indywidualnych trójkątów posortowanych według odległości
-
-			if (ctr1zz.x()==-100 and ctr1zz.y() == -100 and ctr2zz.x()==-100 and ctr2zz.y() == -100)
-			{
-				std::cerr << "\nCRITICAL ERROR: Can't continue remeshing.\n\n";
-				exit(1);
-			}
-
-
-			// TO JEST KANAŁ    S2S     **********************************************************************************
-			ret_channels.push_back(boost::make_tuple(
-				  pore1
-				, pore2
-				, std::min(sphere_1, sphere_2)
-				, std::max(sphere_1, sphere_2)
-				//,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */
-				, false                       , 0                , 0
-				, Vector3r(ctr1zz.x(),ctr1zz.y(),0)
-				, Vector3r(ctr2zz.x(),ctr2zz.y(),0)
-				));
-			
-			if (opMode == debugMode )
-			{
-				debugFile << "S2S channel [" << no_channels << "] data:   pore 1 = " << pore1 << ",   pore 2 = " << pore2 << ",   sphere 1 = " << std::min(sphere_1, sphere_2)
-					<< ",   sphere 2 = " << std::max(sphere_1, sphere_2) << ",   centrod 1 = " << Vector3r(ctr1zz.x(),ctr1zz.y(),0) << ",   centroid 2 = " << Vector3r(ctr2zz.x(),ctr2zz.y(),0) << "\n";
-				debugFile.flush();
-			}
-			
-			no_channels++;
-			
-			
-			
-			// Okreslenie czy kanal S2S lezy w materiale o innej przepuszczalnosci
-			if (nameOfDiffPermMaterial != "")
-			{
-				if ( (changeHydrApertBetweenDifferentMaterials) && ( (m1->label == nameOfDiffPermMaterial) || (m2->label == nameOfDiffPermMaterial) ) )
-					channelsMaterials.push_back( std::pair<bool, std::string>(true, nameOfDiffPermMaterial) );
-				else if ( (!changeHydrApertBetweenDifferentMaterials) && ( (m1->label == nameOfDiffPermMaterial) && (m2->label == nameOfDiffPermMaterial) ) )
-					channelsMaterials.push_back( std::pair<bool, std::string>(true, nameOfDiffPermMaterial) );
-				else
-					channelsMaterials.push_back( std::pair<bool, std::string>(false, "") );
-			}
-			else
-				channelsMaterials.push_back( std::pair<bool, std::string>(false, "") );
-			
-			ret_centers.push_back(contact);
-		}
-	}
-	
-	
-	if (opMode == debugMode )
-	{
-		debugFile << "\nNumber of S2S   channels = " << ret_channels.size() << "\n";
-		debugFile.flush();
-	}
-	
-	
-	if ((int)chnS2S.size() != no_channels)
-	{
-		if (!isQuietMode)
-		{
-			int archChenS2Sno = chnS2S.size();
-			
-			errorFile << "WARNING: After channels refinement,  " << archChenS2Sno-no_channels << "  of ILL channel(s) has(have) been deleted\n";
-			errorFile.flush();
-		}
-	}
-
-	
-	
-	
-	no_channels = 0;
-	
-	if (check_extra_channels)
-	{
-		// SZUKANIE KANAŁÓW    T2T     **********************************************************************************
-		for (std::set<std::pair<int,int> >::iterator it_ex = extra_chan.begin() ; it_ex != extra_chan.end() ; it_ex++)
-		{
-			int pore1 = it_ex->first;
-			int pore2 = it_ex->second;
-			Body::id_t sphere1 = -1;
-			Body::id_t sphere2 = -1;
-
-
-			Face_handle_2D f1 = *pores_individual_triangles[pore1].begin();
-			Face_handle_2D f2 = *pores_individual_triangles[pore2].begin();
-
-			K::Triangle_2 triangle1( f1 ->vertex(0)->point() , f1 ->vertex(1)->point() , f1 ->vertex(2)->point());
-			K::Triangle_2 triangle2( f2 ->vertex(0)->point() , f2 ->vertex(1)->point() , f2 ->vertex(2)->point());
-			Point_2D ctr1 = CGAL::centroid(triangle1);
-			Point_2D ctr2 = CGAL::centroid(triangle2);
-
-			Real edgeLen = 0;
-			Vector3r edgeVec(0,0,0);
-			
-			boost::tie(edgeLen,edgeVec) = findEdgeLengthBetweenTwoFaces_and_vector(f1,f2);
-
-			Real pcLen  = 0;
-			Vector3r chanVec(0,0,0);
-			
-			boost::tie(pcLen,chanVec) = findDistanceBetweenCentersOfTwoPoreTriangles_and_vector(pore1,pore2,pores_individual_triangles);
-
-			Real sinus_kata_pomiedzy_kanalem_a_wspolnym_bokiem_trojkatow =  (edgeVec.cross(chanVec)).norm()/(edgeVec.norm() * chanVec.norm() );
-			Real pcWidth = edgeLen*sinus_kata_pomiedzy_kanalem_a_wspolnym_bokiem_trojkatow;
-			
-			Vector3r contact( (ctr1.x()+ctr2.x())*0.5,(ctr1.y()+ctr2.y())*0.5,0);
-			
-			
-
-			// Find spheres in contact with pores
-			if (faces_in_cont_with_spheres.size() > 0)
-			{
-				if (faces_in_cont_with_spheres.lower_bound(f1) != faces_in_cont_with_spheres.end())
-					sphere1 = faces_in_cont_with_spheres.lower_bound(f1)->second.first;
-
-				if (faces_in_cont_with_spheres.lower_bound(f2) != faces_in_cont_with_spheres.end())
-					sphere2 = faces_in_cont_with_spheres.lower_bound(f2)->second.first;
-			}
-
-			
-			// TO JEST KANAŁ   T2T
-			ret_channels.push_back(boost::make_tuple(
-				  pore1
-				, pore2
-				, std::min(sphere1, sphere2)
-				, std::max(sphere1, sphere2)
-				//,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */
-				, true                       , pcWidth                , pcLen
-				, Vector3r(ctr1.x(),ctr1.y(),0)
-				, Vector3r(ctr2.x(),ctr2.y(),0)
-				));
-
-			ret_centers.push_back(contact);
-			
-			no_channels++;
-
-			// To jest kanał T2T. Również sprawdza się w jakim materiale leży
-			if (nameOfDiffPermMaterial != "")
-			{
-				std::pair<Body::id_t, Body::id_t> bodies = stools.findBodiesAroundT2Tchannel(pore1, pore2, pore_groups, faces_InsideSpheres2d_sphereId);
-
-				if ( (bodies.first < 0) || (bodies.second < 0) )
-					channelsMaterials.push_back( std::pair<bool, std::string>(false, "") );
-				else
-				{
-					const Material* m1 = dynamic_cast<Material*>(((*(scene->bodies))[bodies.first])->material.get());
-					const Material* m2 = dynamic_cast<Material*>(((*(scene->bodies))[bodies.second])->material.get());
-
-
-					if ( (changeHydrApertBetweenDifferentMaterials) && ( (m1->label == nameOfDiffPermMaterial) || (m2->label == nameOfDiffPermMaterial) ) )
-						channelsMaterials.push_back( std::pair<bool, std::string>(true, nameOfDiffPermMaterial) );
-					else if ( (!changeHydrApertBetweenDifferentMaterials) && ( (m1->label == nameOfDiffPermMaterial) && (m2->label == nameOfDiffPermMaterial) ) )
-						channelsMaterials.push_back( std::pair<bool, std::string>(true, nameOfDiffPermMaterial) );
-					else
-						channelsMaterials.push_back( std::pair<bool, std::string>(false, "") );
-				}
-			}
-			else
-				channelsMaterials.push_back( std::pair<bool, std::string>(false, "") );
-		}
-	}
-
-	
-	
-	if (opMode == debugMode )
-	{
-		debugFile <<   "Number of T2T   channels = " << no_channels << "\n";
-		debugFile <<   "Total number of channels = " << ret_channels.size() << "\n\n";
-		debugFile.flush();
-	}
-	
-	
-	
-	
-	ret_problems.resize(ret_channels.size(),false); // FIXME - niepotrzebne
-
-	if ((ret_channels.size() != ret_centers.size()) or (ret_problems.size() != ret_channels.size()) or ( (nameOfDiffPermMaterial != "") && (channelsMaterials.size() != ret_channels.size()) ) )
-	{
-		std::cerr << "ERROR: (ret_channels.size() != ret_centers.size()) or (ret_problems.size() != ret_channels.size() or channelsMaterials.size() != ret_channels.size()\n";
-		exit(1);
+		std::this_thread::sleep_for(std::chrono::milliseconds(500));
+		if (std::cin.get() != '\n')
+			break;
 	};
-
-	return boost::make_tuple(ret_channels,ret_centers,ret_problems);
-};
-
+	
+	cout << "\n";
+}
 
 
 // add more random colors, so that each pore will have some random color. Makes sure that colors.size() >= pores.size()
@@ -922,8 +715,8 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 	activeGrid								gridType;
 	Real									oldPoresVolume = 0.0;
 	Real									newPoresVolumeMK = 0.0;
-	long int								runDemTime = 0.0;
-	long int								runShaleTime = 0.0;
+	int										runDemTime = 0.0;
+	int										runShaleTime = 0.0;
 	Real									currTimeStep = 0.0;
 	static Real								prevTimeStep = 0.0;
 	size_t									pore_id = 0;
@@ -973,6 +766,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 		
 		/* THIS IS FIRST RUN */
 		_firstShaleFlowRun = false;
+		_dataExc.setSimulUnInitiated();
 
 		currTime = clock();
 		prevDemTime = currTime;
@@ -1064,56 +858,58 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 				std::cerr << "\nCRITICAL ERROR: Incorrect initial liquid fraction value (alfa q): must be (temporarily)  1e-10 <= aq <= 1.0.\n";
 				stopRunningOnError();
 			}
+			
+			_dataExc.setRun_in_DEM_THM_mode					(run_in_DEM_THM_mode);
 
 			/* Fluid (liquid and gas phases) properties ************* */
-			_dataExc.setLiquidBulkMod				(liquidBulkModulus);
-			_dataExc.setLiquidCompress				(liquidCompressibillity);
-			_dataExc.setLiquidDynViscosity			(liquidDynamicViscosity);
-			_dataExc.setLiquidRefDensity			(liquidReferenceDensity);
-			_dataExc.setLiquidInterfacialTension	(liquidInterfacialTension);
-			_dataExc.setLiquidContactAngle			(liquidContactAngle);
-			_dataExc.setLiquidMaxCapillaryAperture	(liquidMaxCapillaryAperture);
-			_dataExc.setLiquidMinCapillaryAperture	(liquidMinCapillaryAperture);
-			_dataExc.setRefPressure					(referencePressure);
-			_dataExc.setLiquidCriticalTemperature	(liquidCriticalTemperature);
-			_dataExc.setLiquidCriticalPressure		(liquidCriticalPressure);
-			_dataExc.setLiquidAcentricCoefficient	(liquidAccentricCoefficient);
-			_dataExc.setLiquidMolecularWeight		(liquidMolecularWeight);
-			_dataExc.setLiquidSpecificHeat			(liquidSpecificHeat);
-			_dataExc.setLiquidThemalCoefficient		(liquidThemalCoefficient);
-			_dataExc.setFluidReferenceTemperature	(fluidRefrenceTemperature);
+			_dataExc.setLiquidBulkMod						(liquidBulkModulus);
+			_dataExc.setLiquidCompress						(liquidCompressibillity);
+			_dataExc.setLiquidDynViscosity					(liquidDynamicViscosity);
+			_dataExc.setLiquidRefDensity					(liquidReferenceDensity);
+			_dataExc.setLiquidInterfacialTension			(liquidInterfacialTension);
+			_dataExc.setLiquidContactAngle					(liquidContactAngle);
+			_dataExc.setLiquidMaxCapillaryAperture			(liquidMaxCapillaryAperture);
+			_dataExc.setLiquidMinCapillaryAperture			(liquidMinCapillaryAperture);
+			_dataExc.setRefPressure							(referencePressure);
+			_dataExc.setLiquidCriticalTemperature			(liquidCriticalTemperature);
+			_dataExc.setLiquidCriticalPressure				(liquidCriticalPressure);
+			_dataExc.setLiquidAcentricCoefficient			(liquidAccentricCoefficient);
+			_dataExc.setLiquidMolecularWeight				(liquidMolecularWeight);
+			_dataExc.setLiquidSpecificHeat					(liquidSpecificHeat);
+			_dataExc.setLiquidThemalCoefficient				(liquidThemalCoefficient);
+			_dataExc.setFluidReferenceTemperature			(fluidRefrenceTemperature);
 
 
 			if (svr_IncludeEnergyEquation)
 				_dataExc.setGasEOS_model_Ideal		(false);
 			else
-				_dataExc.setGasEOS_model_Ideal		(use_Gas_EOS_IdealGas_model);
+				_dataExc.setGasEOS_model_Ideal				(use_Gas_EOS_IdealGas_model);
 
-			_dataExc.setFullEOSmodel				(svr_IncludeFullEOSmodel);
+			_dataExc.setFullEOSmodel						(svr_IncludeFullEOSmodel);
 
 
-			_dataExc.setGasDynViscosity				(gasDynamicViscosity);
-			_dataExc.setGasCompressFactor			(gasCompressFactor);
-			_dataExc.setOperatingTemperature		(operatingTemperature);
-			_dataExc.setGasMolecularWeight			(gasMolecularWeight);
-			_dataExc.setGasConstant					(gasConstant);
-			_dataExc.setGasCriticalTemperature		(gasCriticalTemperature);
-			_dataExc.setGasCriticalPressure			(gasCriticalPressure);
-			_dataExc.setGasAcentricCoefficient		(gasAcentricCoefficient);
-			_dataExc.setGasSpecificHeat				(gasSpecificHeat);
-			_dataExc.setGasThemalCoefficient		(gasThemalCoefficient);
+			_dataExc.setGasDynViscosity						(gasDynamicViscosity);
+			_dataExc.setGasCompressFactor					(gasCompressFactor);
+			_dataExc.setOperatingTemperature				(operatingTemperature);
+			_dataExc.setGasMolecularWeight					(gasMolecularWeight);
+			_dataExc.setGasConstant							(gasConstant);
+			_dataExc.setGasCriticalTemperature				(gasCriticalTemperature);
+			_dataExc.setGasCriticalPressure					(gasCriticalPressure);
+			_dataExc.setGasAcentricCoefficient				(gasAcentricCoefficient);
+			_dataExc.setGasSpecificHeat						(gasSpecificHeat);
+			_dataExc.setGasThemalCoefficient				(gasThemalCoefficient);
 
-			_dataExc.setChannelT2TapertureCoeff		(channelT2TapertureCoeff);
+			_dataExc.setChannelT2TapertureCoeff				(channelT2TapertureCoeff);
 
-			_dataExc.setComputeShearStresses		(applyShearStress);
-			_dataExc.setPerformanceProfilerON		(isPerformanceProfilerON);
-			_dataExc.setQuietMode					(isQuietMode);
+			_dataExc.setComputeShearStresses				(applyShearStress);
+			_dataExc.setPerformanceProfilerON				(isPerformanceProfilerON);
+			_dataExc.setQuietMode							(isQuietMode);
 
 			/* FLUID BOUNDARY CONDITIONS **************************** */
-			_dataExc.setStartPointsBC				(boundaryConditionsPointsStart);
-			_dataExc.setEndPointsBC					(boundaryConditionsPointsEnd);
-			_dataExc.setTypesBC						(boundaryConditionsTypes);
-			_dataExc.setBoundaryFreePermeability	(boundaryFreePermeability);
+			_dataExc.setStartPointsBC						(boundaryConditionsPointsStart);
+			_dataExc.setEndPointsBC							(boundaryConditionsPointsEnd);
+			_dataExc.setTypesBC								(boundaryConditionsTypes);
+			_dataExc.setBoundaryFreePermeability			(boundaryFreePermeability);
 
 			if (fluxBCcontrolled)
 			{
@@ -1129,7 +925,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 					stopRunningOnError();
 				}
 			}
-			_dataExc.setFluxBCcontrols				(fluxBCcontrolled, fluxBCmaxPressure, fluxBCpressureHisteresis);
+			_dataExc.setFluxBCcontrols						(fluxBCcontrolled, fluxBCmaxPressure, fluxBCpressureHisteresis);
 			/* ****************************************************** */
 			
 			
@@ -1140,20 +936,22 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 			_dataExc.setIncreaseUpStreamFlowCoeff			(increaseUpStreamFlowCoeff);
 			_dataExc.setVelocityWeightValue					(lengthWeightValue);
 			_dataExc.setPathFinder_circle_coeff				(pathFinder_circle_coeff);
+			_dataExc.setPathFinder_bottom_circle_coeff		(pathFinder_bottom_circle_coeff);
+			_dataExc.setPathFinder_vertical_limits			(pathFinder_vertical_limits);
 			/* ****************************************************** */
 
 
 			/* ****************************************************** */
 			/* SETTING RESULTS TO FILE ****************************** */
-			_dataExc.setWriteResultsToFile			(writeResults);
-			_dataExc.setWriteMultiResFiles			(writeMultiResFiles);
-			_dataExc.setWriteResIterToSkip			(writeResIterStep);
-			_dataExc.setWriteBasicResults			(writeBasicResults);
-			_dataExc.setFluxesToWrite				(writeFluxesResults);
-			_dataExc.setPrincFlowPathToWrite		(writePrincFlowPath);
-			_dataExc.setWriteFilePath				(writeFilePath);
-			_dataExc.setWriteMainPathTrackerToFile	(writeMainPathTrackerToFile);
-			_dataExc.setRemeshingControlLogged		(isRemeshingControlLogged);
+			_dataExc.setWriteResultsToFile					(writeResults);
+			_dataExc.setWriteMultiResFiles					(writeMultiResFiles);
+			_dataExc.setWriteResIterToSkip					(writeResIterStep);
+			_dataExc.setWriteBasicResults					(writeBasicResults);
+			_dataExc.setFluxesToWrite						(writeFluxesResults);
+			_dataExc.setPrincFlowPathToWrite				(writePrincFlowPath);
+			_dataExc.setWriteFilePath						(writeFilePath);
+			_dataExc.setWriteMainPathTrackerToFile			(writeMainPathTrackerToFile);
+			_dataExc.setRemeshingControlLogged				(isRemeshingControlLogged);
 
 			if (writeResults && !writeMultiResFiles)
 				_dataExc.setInitResultsFile();
@@ -1164,24 +962,42 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 				_dataExc.openFluxBCresultsFile();
 			else if (!writeResults)
 				_dataExc.closeFluxBCresultsFile();
-
+			
+			_dataExc.setWriteCrackPathFinderResultsTofile	(writeCrackPathFinderResultsTofile);
 			/* END OF SETTING RESULTS TO FILE *********************** */
 			/* ****************************************************** */
 
 
 			/* ******************* */
 			/* SOLVER DFEFINITIONS */
-			_dataExc.setIncludeCapillaryPressure	(svr_IncludeCapillaryPressure);
-			_dataExc.setUse_SNAP_OFF_model			(svr_use_SNAP_OFF_model);
+			
+			
+			
+			// IF CAPILLARY PRESSURE IS DEFINED **********************
+			_dataExc.setIncludeCapillaryPressure			(svr_IncludeCapillaryPressure);
+			
+			if (svr_IncludeCapillaryPressure)
+			{
+				_dataExc.setGasEOS_model_Ideal				(true);
+				_dataExc.setEnergyEquationON				(false);
+				_dataExc.setFullEOSmodel					(false);
+				_dataExc.setUse_SNAP_OFF_model				(svr_use_SNAP_OFF_model);
+				
+				std::cerr << "\nWARNING: Capillary driven fluid flow model has been switched on. Thus, all corresponding difinitions has beeen change to meet requirements.\n";
+			}
+			// *******************************************************
+			
+			
+			
 
 			if (svr_CourantNumber > 1.0)
 			{
 				std::cerr << "\nWARNING: Courant number can't be greater than  1. Value of 0.1 is recommended, thus it is set 0.1.\n";
 				svr_CourantNumber = 0.1;
 			}
-			_dataExc.setCourantNumber				(svr_CourantNumber);
-			_dataExc.setVelTimeDerivLimiter			(svr_VelTimeDerivLimiter);
-			_dataExc.setFractPrecision				(svr_FractPrecision);
+			_dataExc.setCourantNumber						(svr_CourantNumber);
+			_dataExc.setVelTimeDerivLimiter					(svr_VelTimeDerivLimiter);
+			_dataExc.setFractPrecision						(svr_FractPrecision);
 			
 			/* ROUNDING ORDER **************************************** */
 			if (svr_FractRoundOrder > 14)
@@ -1192,14 +1008,17 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 				
 			Real	roundOrder = pow(10.0, (Real)svr_FractRoundOrder);
 			
-			_dataExc.setFractRoundOrder				( (int)roundOrder );
+			_dataExc.setFractRoundOrder						( (int)roundOrder );
+			_dataExc.setRunge_Kutta_correction				(svr_Runge_Kutta_correction);
 			/* ******************************************************* */
 			
-			_dataExc.setEnergyEquationON			(svr_IncludeEnergyEquation);
-			_dataExc.setComputeFluxesOnBoundaries	(svr_CompBoundFluxes);
-			_dataExc.updatePoreVolumes				(svr_UpdatePoreVolumes);
-			_dataExc.setRealGeomForCapillaryFlow	(svr_RealGeomForCapillaryFlow);
-			_dataExc.setMaxGradPressure				(svr_maxGradPressure);
+			_dataExc.setEnergyEquationON					(svr_IncludeEnergyEquation);
+			_dataExc.setComputeFluxesOnBoundaries			(svr_CompBoundFluxes);
+			_dataExc.updatePoreVolumes						(svr_UpdatePoreVolumes);
+			_dataExc.setMaxGradPressure						(svr_maxGradPressure);
+			_dataExc.setHeatCorrectCoeff					(svr_heatCorrectCoeff);
+			_dataExc.setHeatBCinPoreVolume					(svr_heatBCinPoreVolume);
+			_dataExc.setHeatEnergyMatPropCurrent			(svr_heatEnergyMatPropCurrent);
 			/* ******************* */
 
 
@@ -1207,21 +1026,21 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 			/* HEAT BOUNDARY CONDITIONS ***************************** */
 			if (svr_IncludeEnergyEquation)
 			{
-				_dataExc.setStartPointsHeatBC(BCthermalPointsStart);
-				_dataExc.setEndPointsHeatBC(BCthermalPointsEnd);
-				_dataExc.setTypesHeatBC(BCthermalTypes);
-				_dataExc.setValuesHeatBC(BCthermalValue);
-				_dataExc.setAirTempHeatBC(BCthermalAirTemperature);
-				_dataExc.setConvCoeffHeatBC(BCthermalConvectiveCoeff);
+				_dataExc.setStartPointsHeatBC				(BCthermalPointsStart);
+				_dataExc.setEndPointsHeatBC					(BCthermalPointsEnd);
+				_dataExc.setTypesHeatBC						(BCthermalTypes);
+				_dataExc.setValuesHeatBC					(BCthermalValue);
+				_dataExc.setAirTempHeatBC					(BCthermalAirTemperature);
+				_dataExc.setConvCoeffHeatBC					(BCthermalConvectiveCoeff);
 			}
 			/* ****************************************************** */
 
 
 
 			/* ILL TRIANGLES DETECTION */
-			_dataExc.setIllTrianglesDetect(illTrianglesDetect);
-			_dataExc.setIllTrianglesTreshold(illSkewnessTreshold);
-			_dataExc.setIllTrianglesVolumeTreshold(illTrianglesVolumeTreshold);
+			_dataExc.setIllTrianglesDetect					(illTrianglesDetect);
+			_dataExc.setIllTrianglesTreshold				(illSkewnessTreshold);
+			_dataExc.setIllTrianglesVolumeTreshold			(illTrianglesVolumeTreshold);
 
 			_dataExc.setReData(avgSphereDiam, specPorosity);
 
@@ -1233,9 +1052,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 
 			
 			/* PARALELLIZATION */
-			_dataExc.setCoresNumber(coresNumber, chunkNo);
-
-			timeStepNo = 0;
+			_dataExc.setCoresNumber							(coresNumber, chunkNo);
 		}
 
 
@@ -1245,14 +1062,14 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 		if (simMode == simul)
 		{
 			/* SETTING RESULTS TO FILE ****************************** */
-			_dataExc.setWriteResultsToFile			(writeResults);
-			_dataExc.setWriteMultiResFiles			(writeMultiResFiles);
-			_dataExc.setWriteResIterToSkip			(writeResIterStep);
-			_dataExc.setWriteBasicResults			(writeBasicResults);
-			_dataExc.setFluxesToWrite				(writeFluxesResults);
-			_dataExc.setPrincFlowPathToWrite		(writePrincFlowPath);
-			_dataExc.setWriteFilePath				(writeFilePath);
-			_dataExc.setWriteMainPathTrackerToFile	(writeMainPathTrackerToFile);
+			_dataExc.setWriteResultsToFile					(writeResults);
+			_dataExc.setWriteMultiResFiles					(writeMultiResFiles);
+			_dataExc.setWriteResIterToSkip					(writeResIterStep);
+			_dataExc.setWriteBasicResults					(writeBasicResults);
+			_dataExc.setFluxesToWrite						(writeFluxesResults);
+			_dataExc.setPrincFlowPathToWrite				(writePrincFlowPath);
+			_dataExc.setWriteFilePath						(writeFilePath);
+			_dataExc.setWriteMainPathTrackerToFile			(writeMainPathTrackerToFile);
 
 			if (writeResults && !writeMultiResFiles)
 				_dataExc.setInitResultsFile();
@@ -1271,12 +1088,12 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 				std::cerr << "\nWARNING: Courant number can't be greater than  1. Value of 0.1 is recommended, thus it is set 0.1.\n";
 				svr_CourantNumber = 0.1;
 			}
-			_dataExc.setCourantNumber(svr_CourantNumber);
-			_dataExc.setFractPrecision(svr_FractPrecision);
+			_dataExc.setCourantNumber						(svr_CourantNumber);
+			_dataExc.setFractPrecision						(svr_FractPrecision);
 
-			_dataExc.setPerformanceProfilerON(isPerformanceProfilerON);
-			_dataExc.setRemeshingControlLogged(isRemeshingControlLogged);
-			_dataExc.setQuietMode(isQuietMode);
+			_dataExc.setPerformanceProfilerON				(isPerformanceProfilerON);
+			_dataExc.setRemeshingControlLogged				(isRemeshingControlLogged);
+			_dataExc.setQuietMode							(isQuietMode);
 		}
 
 
@@ -1374,6 +1191,18 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 				{
 					if (!skipTransformation || !isInitBCfinished)
 					{
+						/* CHECKING AVAILABLE TYPES OF BOUNDARY CONDITIONS */
+						if ( ( boundaryConditionsTypesConverted[boundary_pore_iterator->second] != pore::noBC) &&
+							( boundaryConditionsTypesConverted[boundary_pore_iterator->second] != pore::fluxBC) &&
+							( boundaryConditionsTypesConverted[boundary_pore_iterator->second] != pore::pressureBC) &&
+							( boundaryConditionsTypesConverted[boundary_pore_iterator->second] != pore::free) )
+						{
+							std::cerr << "\nCRITICAL ERROR: This type of boundary condition is not supported for now\n";
+							stopRunningOnError();
+						}
+						
+						
+						
 						if ( svr_CompBoundFluxes )
 						{
 							// Jeżeli zmienna svr_CompBoundFluxes = true, oblicz średnią wartość strumienia płynu na brzegach, na których zdefiniowano warunki brzegowe,
@@ -1388,6 +1217,8 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 						}
 						else
 						{
+							// Dotyczy pozostałych warunków brzegowych
+
 							//   ↓↓ CZY por znajduje się na obwodzie próbki?                      AND  ↓↓ CZY por ma określony warunek brzegowy ?
 							if( (circumference_pore_iterator != circumferencePores.end() /*TAK*/) and (boundary_pore_iterator != boundaryPores.end() /*TAK*/) ) { typ_pora = por_lezy_na_brzegu_i_ma_warunek_brzegowy;           };
 							if( (circumference_pore_iterator != circumferencePores.end() /*TAK*/) and (boundary_pore_iterator == boundaryPores.end() /*NIE*/) ) { typ_pora = por_lezy_na_brzegu_ale_nie_ma_warunku_brzegowego;   };
@@ -1449,20 +1280,6 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 							minCoordY = std::min(minCoordY, vert3[1]);
 						}
 
-						
-						
-						
-						/* CHECKING AVAILABLE TYPES OF BOUNDARY CONDITIONS */
-						if ( ( boundaryConditionsTypesConverted[boundary_pore_iterator->second] != pore::noBC) &&
-							( boundaryConditionsTypesConverted[boundary_pore_iterator->second] != pore::fluxBC) &&
-							( boundaryConditionsTypesConverted[boundary_pore_iterator->second] != pore::pressureBC) &&
-							( boundaryConditionsTypesConverted[boundary_pore_iterator->second] != pore::free) )
-						{
-							std::cerr << "\nCRITICAL ERROR: This type of boundary condition is not supported for now\n";
-							stopRunningOnError();
-						}
-
-						
 						
 						
 						/* CHECKING FLUID FLOW BOUNDARY CONDITIONS IF ANY */
@@ -1549,13 +1366,6 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 						/* CHECKING HEAT TRANSFER BOUNDARY CONDITIONS IF ANY ************************************************************ */
 						if (svr_IncludeEnergyEquation)
 						{
-							//   ↓↓ CZY por znajduje się na obwodzie próbki?                      AND  ↓↓ CZY por ma określony warunek brzegowy ?
-							if( (circumference_pore_iterator != circumferencePores.end() /*TAK*/) and (thermal_boundary_pore_iterator != thermal_boundaryPores.end() /*TAK*/) ) { thermal_typ_pora = por_lezy_na_brzegu_i_ma_warunek_brzegowy;           };
-							if( (circumference_pore_iterator != circumferencePores.end() /*TAK*/) and (thermal_boundary_pore_iterator == thermal_boundaryPores.end() /*NIE*/) ) { thermal_typ_pora = por_lezy_na_brzegu_ale_nie_ma_warunku_brzegowego;   };
-							if( (circumference_pore_iterator == circumferencePores.end() /*NIE*/) and (thermal_boundary_pore_iterator != thermal_boundaryPores.end() /*TAK*/) ) { thermal_typ_pora = por_nie_lezy_na_brzegu_ale_ma_warunek_brzegowy;     };
-							if( (circumference_pore_iterator == circumferencePores.end() /*NIE*/) and (thermal_boundary_pore_iterator == thermal_boundaryPores.end() /*NIE*/) ) { thermal_typ_pora = por_nie_lezy_na_brzegu_i_nie_ma_warunku_brzegowego; };
-							
-							
 							/* CHECKING AVAILABLE TYPES OF BOUNDARY CONDITIONS */
 							if ( ( thermal_boundaryConditionsTypesConverted[thermal_boundary_pore_iterator->second] != pore::thermalBCtype::nothermalBC) &&
 								( thermal_boundaryConditionsTypesConverted[thermal_boundary_pore_iterator->second] != pore::thermalBCtype::heatFlux) &&
@@ -1566,6 +1376,25 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 								std::cerr << "\nCRITICAL ERROR: This type of boundary condition is not supported for now\n";
 								stopRunningOnError();
 							}
+							
+							
+							if (svr_heatBCinPoreVolume)
+							{
+								//   ↓↓ CZY por znajduje się na obwodzie próbki?                      AND  ↓↓ CZY por ma określony warunek brzegowy ?
+								if( (circumference_pore_iterator != circumferencePores.end() /*TAK*/) and (thermal_boundary_pore_iterator != thermal_boundaryPores.end() /*TAK*/) ) { thermal_typ_pora = por_lezy_na_brzegu_i_ma_warunek_brzegowy;           };
+								if( (circumference_pore_iterator != circumferencePores.end() /*TAK*/) and (thermal_boundary_pore_iterator == thermal_boundaryPores.end() /*NIE*/) ) { thermal_typ_pora = por_lezy_na_brzegu_ale_nie_ma_warunku_brzegowego;   };
+								if( (circumference_pore_iterator == circumferencePores.end() /*NIE*/) and (thermal_boundary_pore_iterator != thermal_boundaryPores.end() /*TAK*/) ) { thermal_typ_pora = por_nie_lezy_na_brzegu_ale_ma_warunek_brzegowy;     };
+								if( (circumference_pore_iterator == circumferencePores.end() /*NIE*/) and (thermal_boundary_pore_iterator == thermal_boundaryPores.end() /*NIE*/) ) { thermal_typ_pora = por_nie_lezy_na_brzegu_i_nie_ma_warunku_brzegowego; };
+							}
+							else
+							{
+								//   ↓↓ CZY por znajduje się na obwodzie próbki?                      AND  ↓↓ CZY por ma określony warunek brzegowy ?
+								if( (circumference_pore_iterator != circumferencePores.end() /*TAK*/) and (thermal_boundary_pore_iterator != thermal_boundaryPores.end() /*TAK*/) ) { thermal_typ_pora = por_lezy_na_brzegu_i_ma_warunek_brzegowy;           };
+								if( (circumference_pore_iterator != circumferencePores.end() /*TAK*/) and (thermal_boundary_pore_iterator == thermal_boundaryPores.end() /*NIE*/) ) { thermal_typ_pora = por_lezy_na_brzegu_ale_nie_ma_warunku_brzegowego;   };
+								if( (circumference_pore_iterator == circumferencePores.end() /*NIE*/) and (thermal_boundary_pore_iterator != thermal_boundaryPores.end() /*TAK*/) ) { thermal_typ_pora = por_nie_lezy_na_brzegu_i_nie_ma_warunku_brzegowego; };
+								if( (circumference_pore_iterator == circumferencePores.end() /*NIE*/) and (thermal_boundary_pore_iterator == thermal_boundaryPores.end() /*NIE*/) ) { thermal_typ_pora = por_nie_lezy_na_brzegu_i_nie_ma_warunku_brzegowego; };
+							}
+							
 
 							switch(thermal_typ_pora)
 							{
@@ -2097,6 +1926,9 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 			std::string		strITZ = "";
 			std::ofstream	ioforces;
 			Real			channVolume = 0.0;
+			Real			weight_value = 0.0;
+			
+			
 
 			zanotowane_na_boku_pcLen.clear();
 			zanotowane_na_boku_pcLen.resize(ch_con.size() , 0);
@@ -2143,6 +1975,9 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 				; por_it != ch_con.end()
 				; por_it++, ch_id++)
 			{
+				weight_value = 0.0;
+				
+				
 				if (por_it->get<4>() == false)
 				{
 					/* THIS IS CHANNEL S2S ********************************************************************************************** */
@@ -2169,6 +2004,9 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 					Real	contactArea = pow((r1 + r2)/ 2.0, 2.0);
 					int		pore1 = por_it->get<0>();
 					int		pore2 = por_it->get<1>();
+					Real	minRad = (r1 > r2) ? r2 : r1;
+					Real	maxRad = (r1 > r2) ? r1 : r2;
+					
 
 
 					if (simMode == init)
@@ -2179,7 +2017,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 
 
 					// This new approach to relate hydraulic aperture to sphere radius
-					pcLen  = findDistanceBetweenCentersOfTwoPoreTriangles_and_vector(pore1,pore2,por).first;
+					pcLen  = searchs2s.findDistanceBetweenCentersOfTwoPoreTriangles_and_vector(pore1,pore2,por).first;
 
 					
 					const boost::shared_ptr<Interaction>& I = scene->interactions->find(id1,id2);
@@ -2324,8 +2162,6 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 								ioforces << "       Force F1                     = " << F1 << " N\n";
 								ioforces << "       Normal stress                = " << corrStress << " N/m2\n";
 								
-								//ioforces << "       Coefficient wCoeff           = " << wCoeff << " 1/m\n";
-								
 								ioforces << "       Coefficient channelS2S       = " << channelS2SapertureCoeff << " -\n";
 								ioforces << "       Pore 1 radius                = " << r1 << " -\n";
 								ioforces << "       Pore 2 radius                = " << r2 << " -\n\n";
@@ -2352,11 +2188,92 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 						}
 					}
 
+					
+					
+					if (!run_in_DEM_THM_mode && !first)
+					{
+						if (I && I->isReal())
+						{
+							valueType						values;
+							const CohFrictMat*				cMat =  dynamic_cast<CohFrictMat*>(((*(scene->bodies))[id1])->material.get());
+							const GenericSpheresContact*	geom = dynamic_cast<GenericSpheresContact*>(I->geom.get());
+							const NormShearPhys*			phys = dynamic_cast<NormShearPhys*>(I->phys.get());
+							const ScGeom*					scm = dynamic_cast<ScGeom*>(I->geom.get());
+							const CohFrictPhys*				fPhys = dynamic_cast<CohFrictPhys*>(I->phys.get());
+							const Vector3r&					n = geom->normal;		// normalny wektor kontaktu pomiędzy kulkami
+							const Vector3r&					f = phys->normalForce;	// siła normalna między kulkami
+							const Vector3r&					s = phys->shearForce;	// siła tnąca (styczna) w punkcie kontaktu między kilkami
 
-					if (!skipTransformation)
-						poreError = _dataExc.setPoreToPoreConnection(gridType,ch_id,por_it->get<0>(),por_it->get<1>(),pcWidth,pcLen,por_it->get<7>(), por_it->get<8>(), true, F1, corrStress);
+
+							values.minRadius				= minRad;
+							values.maxRadius				= maxRad;
+							values.contactArea				= contactArea;
+							values.normalStress				= corrStress;
+							values.normalCohesion			= 0.0;
+							values.shearCohesion			= 0.0;
+							values.shearForce				= s.norm();
+							values.shearStress				= 0.0;
+							values.kn						= phys->kn;
+							values.ks						= phys->ks;
+							values.normalForce				= f.dot(n);
+							values.penetrationDepth			= scm->penetrationDepth;
+							values.normalAdhesion			= fPhys->normalAdhesion;
+							values.shearAdhesion			= fPhys->shearAdhesion;
+							values.normalForceVector		= f;
+							values.shearForceVector			= s;
+							values.contactPoint				= geom->contactPoint;
+							values.normalVect				= n;
+							values.isCohesive				= cMat->isCohesive;
+							values.tangensOfFrictionAngle	= fPhys->tangensOfFrictionAngle;
+							values.isReal					= true;
+							
+							if (pathFinder_weight == "")
+								pathFinder_weight = "result := contactarea";
+
+							weight_value = equation_process(pathFinder_weight, values);
+						}
+						else
+						{
+							valueType						values;
+							const CohFrictMat*				cMat =  dynamic_cast<CohFrictMat*>(((*(scene->bodies))[id1])->material.get());
+							
+							values.minRadius				= minRad;
+							values.maxRadius				= maxRad;
+							values.contactArea				= contactArea;
+							values.normalStress				= corrStress;
+							values.normalCohesion			= 0.0;
+							values.shearCohesion			= 0.0;
+							values.shearForce				= 0.0;
+							values.shearStress				= 0.0;
+							values.kn						= 0.0;
+							values.ks						= 0.0;
+							values.normalForce				= 0.0;
+							values.penetrationDepth			= 0.0;
+							values.normalAdhesion			= 0.0;
+							values.shearAdhesion			= 0.0;
+							values.tangensOfFrictionAngle	= 0.0;
+							values.normalForceVector		= Vector3r(0.0, 0.0, 0.0);
+							values.shearForceVector			= Vector3r(0.0, 0.0, 0.0);
+							values.contactPoint				= Vector3r(0.0, 0.0, 0.0);
+							values.normalVect				= Vector3r(0.0, 0.0, 0.0);
+							values.isCohesive				= cMat->isCohesive;
+							values.isReal					= false;
+							
+							if (pathFinder_weight == "")
+								pathFinder_weight = "result := contactarea";
+
+							weight_value = equation_process(pathFinder_weight, values);
+						}
+					}
 					else
-						poreError = _dataExc.updatePoreToPoreConnection(gridType, ch_id, pcWidth, F1, corrStress);
+						weight_value = contactArea;
+
+					
+					
+					if (!skipTransformation)
+						poreError = _dataExc.setPoreToPoreConnection(gridType,ch_id,por_it->get<0>(),por_it->get<1>(),pcWidth,pcLen,por_it->get<7>(), por_it->get<8>(), true, F1, corrStress, weight_value);
+					else
+						poreError = _dataExc.updatePoreToPoreConnection(gridType, ch_id, pcWidth, F1, corrStress, weight_value);
 
 					//gdzie:
 					//    sPoint[3]  - wspolrzedne poczatku kanalu,
@@ -2404,9 +2321,9 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 
 
 					if (!skipTransformation)
-						poreError = _dataExc.setPoreToPoreConnection(gridType,ch_id,por_it->get<0>(),por_it->get<1>(),pcWidth,por_it->get<6>(),por_it->get<7>(), por_it->get<8>(), false, 0.0, 0.0);
+						poreError = _dataExc.setPoreToPoreConnection(gridType,ch_id,por_it->get<0>(),por_it->get<1>(),pcWidth,por_it->get<6>(),por_it->get<7>(), por_it->get<8>(), false, 0.0, 0.0, weight_value);
 					else
-						poreError = _dataExc.updatePoreToPoreConnection(gridType, ch_id, pcWidth, 0.0, 0.0);
+						poreError = _dataExc.updatePoreToPoreConnection(gridType, ch_id, pcWidth, 0.0, 0.0, weight_value);
 
 					//gdzie:
 					//    sPoint[3]  - wspolrzedne poczatku kanalu,
@@ -2865,7 +2782,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 			
 			/* *********************************************************************** */
 			/* RUNNING SIMULATION (time step n+1) ************************************ */
-			errCode = _dataExc.runSimulation(scene->dt, dT_CFD, skipTransformation, specimenMaxSize);
+			errCode = _dataExc.runSimulation(prevTimeStep, scene->dt, dT_CFD, skipTransformation, specimenMaxSize);
 
 			if (errCode.first) { std::cerr << "\nCRITICAL ERROR: Simulation failed.\n"; stopRunningOnError(); }
 
@@ -2883,7 +2800,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 		
 		/* *********************************************************************** */
 		/* TIME STEP ADAPTING **************************************************** */
-		if (simMode == simul)
+		if ( run_in_DEM_THM_mode && (simMode == simul) )
 		{
 			/* MAX TIME STEP info */
 			enum dtChange { dueToCFD, dueToDEM, UNKNOWN };
@@ -2891,52 +2808,30 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 
 
 			dT_CFD = _dataExc.getMAXtimestep(oldGrid);
-			currTimeStep = scene->dt;
+			prevTimeStep = scene->dt;
 
-			if ( (timeStepNo > 2) || (currTimeStep > dT_CFD) || (dT_CFD > svr_MaxDEMtimestep) )
+			if ( (prevTimeStep > dT_CFD) && (dT_CFD <= svr_MaxDEMtimestep) )
 			{
-				if (currTimeStep < dT_CFD)
-				{
-					if (dT_CFD > svr_MaxDEMtimestep)
-					{
-						currTimeStep = svr_MaxDEMtimestep;
-						dtChangeRes = dueToDEM;
-					}
-					else
-					{
-						currTimeStep = dT_CFD;
-						dtChangeRes = dueToCFD;
-					}
-				}
-				else
-				{
-					currTimeStep = dT_CFD;
-					dtChangeRes = dueToCFD;
-				}
-
-				timeStepNo = 0;
+				currTimeStep = dT_CFD;
+				dtChangeRes = dueToCFD;
+			}
+			else if (dT_CFD > svr_MaxDEMtimestep)
+			{
+				currTimeStep = svr_MaxDEMtimestep;
+				dtChangeRes = dueToDEM;
 			}
 			else
 			{
 				dtChangeRes = UNKNOWN;
 
-				if (prevTimeStep > 0.0)
-					currTimeStep = prevTimeStep;
-				else
+				if ( (prevTimeStep > 0.0) && ((dT_CFD <= svr_MaxDEMtimestep)) )
 					currTimeStep = dT_CFD;
-
-				timeStepNo += 1;
+				else
+					currTimeStep = svr_MaxDEMtimestep;
 			}
 
-
-			if ( (currTimeStep == 0.0) || (currTimeStep > 0.01) )
-			{
-				currTimeStep = svr_MaxDEMtimestep;
-				dtChangeRes = UNKNOWN;
-			}
 
 			scene->dt = currTimeStep;
-			prevTimeStep = currTimeStep;
 
 			if (dtChangeRes == dueToCFD)
 			{
@@ -2960,7 +2855,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 
 		/* *********************************************************************** */
 		/* TEST OF SOLUTION RESULTS IN PORE SYSTEM ******************************* */
-		if ( (simMode == simul) && (opMode == debugMode) )
+		if ( run_in_DEM_THM_mode && (simMode == simul) && (opMode == debugMode) )
 		{
 			pore currPore;
 
@@ -3043,6 +2938,8 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 	std::vector<boost::tuple<Body::id_t /* id1 */,Body::id_t/* id2 */,Real /* pressure*pcLen */, int /*nr kanału*/> > ret_channelPressure_all;
 	std::vector<boost::tuple<Real,Vector3r,bool,int,int,Real> > naprezenie_styczne_w_kanalach(_dataExc.getConnectionsNoInPoresys(oldGrid));
 		
+	
+	if (run_in_DEM_THM_mode)
 	{
 		/* ****************************************************************************************************************** */
 		/* TRANSFER OF PRESSURES IN PORES *********************************************************************************** */
@@ -3260,7 +3157,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 	avgTemperatureInBodies.clear();
 	effVelocityVectors.clear();
 	
-	if (svr_IncludeEnergyEquation)
+	if (run_in_DEM_THM_mode && svr_IncludeEnergyEquation)
 	{
 		if (applyRadiusExpansion)
 		{
@@ -3352,7 +3249,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 	
 	/* *********************************************************** */
 	/* WRITE RESULTS TO VTU FILE ********************************* */
-	if (writeResultsToVTUfile)
+	if (run_in_DEM_THM_mode && writeResultsToVTUfile)
 	{
 		bool writeFile = _dataExc.getWriteResultsToVTUfile();
 		
@@ -3393,11 +3290,12 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 					cellEnergy.push_back(_dataExc.getCellEnergy(oldGrid, i));
 				}
 			}
-
+			
 			writeResultsVTU.writeResultsToVTUfile(facesInsideSpheres2d, pores, porePressureTrans, liquidFractionTrans, gasVelVectors,
 													liquidVelVectors, velocityVectors, sphereMat, gasReynoldsNo, liquidReynoldsNo,
 													poreTemperature, poreEnergy, cellTemperature, cellEnergy, effVelocityVectors, capillaryPresure,
 													gasDensity, liquidDensity, cellsInSpheres);
+			
 			
 			if (isPerformanceProfilerON)
 				timeMarker_1 = perfomanceProfiler("Writing results to VTU file in solveTransportEquations function took", timeMarker_1);
@@ -3871,33 +3769,6 @@ std::set<int> VPNengine::findCellsAlongLineForOnePoint_alpha(Alpha_shape_2& TT, 
 
 
 
-std::pair<Real, Vector3r > VPNengine::findEdgeLengthBetweenTwoFaces_and_vector(Face_handle_2D insideFace,Face_handle_2D outsideFace) {
-	Point_2D v1(-1000,-1000),v2(-1000,-1000);
-	boost::tie(v1,v2) = stools.znajdz_dwa_wspolne_wierzcholki(insideFace,outsideFace);
-	Real dist = sqrt(pow(v1.x() - v2.x() ,2.0) + pow(v1.y() - v2.y() ,2.0));
-	return std::make_pair( dist, Vector3r(v1.x() - v2.x() , v1.y() - v2.y() , 0 ) );
-}
-
-
-
-std::pair<Real,Vector3r> VPNengine::findDistanceBetweenCentersOfTwoPoreTriangles_and_vector(int pore1, int pore2, std::vector<std::set<Face_handle_2D> >& porss)
-{
-	Face_handle_2D f1 = *porss[pore1].begin();
-	Face_handle_2D f2 = *porss[pore2].begin();
-
-	K::Triangle_2 triangle1( f1 ->vertex(0)->point() , f1 ->vertex(1)->point() , f1 ->vertex(2)->point());
-	K::Triangle_2 triangle2( f2 ->vertex(0)->point() , f2 ->vertex(1)->point() , f2 ->vertex(2)->point());
-
-	Point_2D ctr1 = CGAL::centroid(triangle1);
-	Point_2D ctr2 = CGAL::centroid(triangle2);
-
-	return std::make_pair(std::sqrt(  (ctr1.x()-ctr2.x())*(ctr1.x()-ctr2.x())
-	                                + (ctr1.y()-ctr2.y())*(ctr1.y()-ctr2.y()) )
-		, Vector3r(  ctr1.x()-ctr2.x()  ,  ctr1.y()-ctr2.y() , 0  ) );
-}
-
-
-
 void VPNengine::applyPorePressure(
 	  Alpha_shape_2& mTT
 	, std::vector<Real>& por_pres
@@ -4052,7 +3923,7 @@ void VPNengine::applyPorePressure(
 			
 			Vector3r wektor_boku_kulki_i_trojkata(0,0,0);
 			Real dlugosc_boku_kulki_i_trojkata = 0;
-			boost::tie(dlugosc_boku_kulki_i_trojkata,wektor_boku_kulki_i_trojkata) = findEdgeLengthBetweenTwoFaces_and_vector(insideFace,outsideFace);
+			boost::tie(dlugosc_boku_kulki_i_trojkata,wektor_boku_kulki_i_trojkata) = searchs2s.findEdgeLengthBetweenTwoFaces_and_vector(insideFace, outsideFace, stools);
 
 			const Sphere* s = dynamic_cast<Sphere*>(((*(scene->bodies))[sphere_id])->shape.get());
 			Real  radius = s->radius;
@@ -4454,11 +4325,11 @@ void VPNengine::initErrorFile()
 }
 
 
-std::set<Point_2D> VPNengine::getMinEdgeLengthInTriang(Triang_2D& TT, Real& minLen)
+std::pair<Real, std::set<Point_2D>> VPNengine::getMinEdgeLengthInTriang(Triang_2D& TT)
 {
+	Real				minLen	= 1e20;
 	std::set<Point_2D>	alphaPoints;
 	Real				len = 0.0;
-	
 
 	for (Triang_2D::Finite_faces_iterator it = TT.finite_faces_begin(); it != TT.finite_faces_end(); it++ )
 	{
@@ -4475,16 +4346,13 @@ std::set<Point_2D> VPNengine::getMinEdgeLengthInTriang(Triang_2D& TT, Real& minL
 			if (len < minLen)
 				minLen = len;
 
-			if (alphaPoints.find(seg.source()) == alphaPoints.end())
-				alphaPoints.insert(seg.source());
-			
-			if (alphaPoints.find(seg.target()) == alphaPoints.end())
-				alphaPoints.insert(seg.target());
+			alphaPoints.insert(seg.source());
+			alphaPoints.insert(seg.target());
 		}
 	}
 	
 	
-	return alphaPoints;
+	return std::pair<Real, std::set<Point_2D>>(minLen, alphaPoints);
 }
 
 
@@ -4551,8 +4419,8 @@ void VPNengine::clearDRAWcontainers()
 	static long int	iterBetweenRemeshing = 0;
 	long int		timeMarker_1;
 	int				noOutOfBox = 0;
-	static bool		gridRemeshed = false;
-	static bool		use_old = false;
+	static bool		gridRemeshed;
+	static bool		use_old;
 	static Real		avgDiameter = 0.0;
 	static Real		porosity = 0.0;
 	Real			minRadius = 1e20;
@@ -4560,7 +4428,6 @@ void VPNengine::clearDRAWcontainers()
 	std::ofstream	spheresFile;
 	std::map< Body::id_t, std::pair< Vector3r, Real > >	spheresList;
 	std::multimap< Body::id_t, Body::id_t>				contactsList;
-	
 
 //	// *************************************************************************************************
 //	// Definition to omit extra computations
@@ -4574,8 +4441,8 @@ void VPNengine::clearDRAWcontainers()
 						, Real     // ułamek kanału leżący w startowym trójkącie
 			> >
 			, std::map<Body::id_t, Real> >				myTuple;
+	std::pair<Real, std::set<Point_2D>>					prepData;
 	Draw_Type											what_to_draw;
-	std::set<Vertex_handle_2D>							problematic_vertices;
 	// *************************************************************************************************
 	
     
@@ -4588,6 +4455,16 @@ void VPNengine::clearDRAWcontainers()
 		
 		gridRemeshed = false;
 		engineIter = 0;
+		isForcedRemeshing = false;
+		iterBetweenRemeshing = 0;
+		noOutOfBox = 0;
+		use_old = false;
+		avgDiameter = 0.0;
+		porosity = 0.0;
+		minRadius = 1e20;
+		countSpheres = 0;
+		
+		is_running_in_DEM_THM_mode = run_in_DEM_THM_mode;
 		
 		trianglesCenterPoreIdVol_p1_p2_p3.clear();
 		trianglesCenterSphereIdVol_p1_p2_p3.clear();
@@ -4603,6 +4480,9 @@ void VPNengine::clearDRAWcontainers()
 		all_points_around_some_sphere_id.clear();
 		ineractionsOverlaps.clear();
 		spheresPositions.clear();
+		
+		spheresList.clear();
+		contactsList.clear();
 		
 		
 		/* INITIATE Modules ********************** */
@@ -4652,9 +4532,9 @@ void VPNengine::clearDRAWcontainers()
 
 		
 		initErrorFile();
-		
-		if (maxIterBetweenRemeshing == 0)
-			maxIterBetweenRemeshing = std::numeric_limits<long int>::max();
+        
+        if (maxIterBetweenRemeshing == 0)
+            maxIterBetweenRemeshing = std::numeric_limits<long int>::max() - 1;
     }
 	else
 	{
@@ -4803,11 +4683,10 @@ void VPNengine::clearDRAWcontainers()
 	
 	// SHOULD REMESHING BE RUN?
 	isForcedRemeshing = isPerformRemeshing_by_interactions(first);
-
 	
 	
 	// MESH GENERATION **********************************************************************
-	if ( (first) || (engineIter <= 2) || isForcedRemeshing || (iterBetweenRemeshing > maxIterBetweenRemeshing) )
+	if ( (first) || (engineIter <= 2) || ( (isForcedRemeshing || (iterBetweenRemeshing > maxIterBetweenRemeshing))) )
 	{
 		if (isRemeshingControlLogged)
 		{
@@ -4832,8 +4711,7 @@ void VPNengine::clearDRAWcontainers()
 		std::cerr << "\n--------------------------------------------------------------\n";
 		std::cerr << "INFO: STARTING REMESHING...\n";
 
-		
-		
+
 		// Containers have to be prepared for next remeshing *************************************************
 		points_2d.clear();
 		centers_2d.clear();
@@ -4862,7 +4740,7 @@ void VPNengine::clearDRAWcontainers()
 		all_points_around_some_sphere_id.clear();
 		all_contacts_for_some_sphere_id.clear();
 		// ***************************************************************************************************
-
+		
 
 		// TRIANGULATION AND ALPHA SHAPES 2D MUST BE PREPARED ************************************************
 		// Clear triangulation
@@ -4880,7 +4758,7 @@ void VPNengine::clearDRAWcontainers()
 		}
 		else
 		{
-			use_old = (!use_old);
+			use_old = !use_old;
 
 			old_sortedPores = sortedPores;
 			sortedPores.clear();
@@ -4889,7 +4767,7 @@ void VPNengine::clearDRAWcontainers()
 			sortedCells.clear();
 		}
 		// *************************************************************************************************
-		
+        
 
 
 		// COMPUTE BOUNDING BOX ****************************************************************************
@@ -4902,13 +4780,13 @@ void VPNengine::clearDRAWcontainers()
 		// Determine contacts between spheres: PART I
 		for (const auto& I : *scene->interactions)
 		{
-			if (!I->isReal()) continue;
+			//if (!I->isReal()) continue;
 			
 			const Body::id_t& id1 = I->getId1();
 			const Body::id_t& id2 = I->getId2();
 			const Sphere* s1 = dynamic_cast<Sphere*>(((*(scene->bodies))[id1])->shape.get());
 			const Sphere* s2 = dynamic_cast<Sphere*>(((*(scene->bodies))[id2])->shape.get());
-
+			
 			if (s1 and s2)
 			{
 				// cracks allowed only between spheres
@@ -5160,7 +5038,7 @@ void VPNengine::clearDRAWcontainers()
 
 		
 		
-		Real minDistCheckSq = pow( (angleInc * minRadius / 3.0) , 2.0);
+		Real minDistCheckSq = std::pow( angleInc * minRadius / 3.0 , 2.0);
 		
 		//*************************************************************************************************
 		// Add contact points of contact segment between two spheres:
@@ -5170,7 +5048,7 @@ void VPNengine::clearDRAWcontainers()
 
 			for (std::vector<Point_2D>::iterator it2 = points_2d.begin() ; it2 != points_2d.end() ; it2++)
 			{
-				Real distSq = pow( (it2->x() - it->x()) , 2.0) + pow( (it2->y() - it->y()) , 2.0);
+				Real distSq = std::pow(it2->x() - it->x() , 2.0) + std::pow(it2->y() - it->y() , 2.0);
 
 				if ( (distSq < minDistCheckSq) && (distSq >= 0.0) )
 				{
@@ -5244,7 +5122,7 @@ void VPNengine::clearDRAWcontainers()
 		
 		//*************************************************************************************************
 		// BASIC DELAUNAY TRIANGULATION:
-		T.clear();
+        T.clear();
 		T.insert(points_2d.begin(),points_2d.end());
 		//*************************************************************************************************
 
@@ -5252,7 +5130,7 @@ void VPNengine::clearDRAWcontainers()
 		
 		//*************************************************************************************************
 		// DELETE SUSPICIOUS VERTICES FROM T:
-		problematic_vertices.clear();
+		std::set<Vertex_handle_2D> problematic_vertices;
 
 		
 		problematic_vertices = stools.deleteSuspiciousVertexes(T, minRadius, angleInc);
@@ -5274,22 +5152,19 @@ void VPNengine::clearDRAWcontainers()
 		//*************************************************************************************************
 		// Generate Alpha_Shape_2D triangulation:
 		{
-			Real							minEdgeLen = 1e20;
-			std::set<Point_2D>				prepData = getMinEdgeLengthInTriang(T, minEdgeLen);
-			std::set<Point_2D>::iterator	firstPoint = prepData.begin();
-			std::set<Point_2D>::iterator	endPoint = prepData.end();
+			prepData = getMinEdgeLengthInTriang(T);
 
 			if (use_old)
 			{
-				oldmT.make_alpha_shape(firstPoint,endPoint);
+				oldmT.make_alpha_shape(prepData.second.begin(),prepData.second.end());
 				oldmT.set_mode(Alpha_shape_2::REGULARIZED);
-				oldmT.set_alpha(minEdgeLen/alphaShape2DCoeff);
+				oldmT.set_alpha(prepData.first/alphaShape2DCoeff);
 			}
 			else
 			{
-				mT.make_alpha_shape(firstPoint,endPoint);
+				mT.make_alpha_shape(prepData.second.begin(),prepData.second.end());
 				mT.set_mode(Alpha_shape_2::REGULARIZED);
-				mT.set_alpha(minEdgeLen/alphaShape2DCoeff);
+				mT.set_alpha(prepData.first/alphaShape2DCoeff);
 			}
 			
 			
@@ -5368,22 +5243,19 @@ void VPNengine::clearDRAWcontainers()
 
 				//*************************************************************************************************
 				// CREATE NEW ALPHA_SHAPE_2D
-				Real							minEdgeLen = 1e20;
-				std::set<Point_2D>				prepData = getMinEdgeLengthInTriang(T, minEdgeLen);
-				std::set<Point_2D>::iterator	firstPoint = prepData.begin();
-				std::set<Point_2D>::iterator	endPoint = prepData.end();
+				prepData = getMinEdgeLengthInTriang(T);
 
 				if (use_old)
 				{
-					oldmT.make_alpha_shape(firstPoint,endPoint);
+					oldmT.make_alpha_shape(prepData.second.begin(),prepData.second.end());
 					oldmT.set_mode(Alpha_shape_2::REGULARIZED);
-					oldmT.set_alpha(minEdgeLen/alphaShape2DCoeff);
+					oldmT.set_alpha(avgDiameter/alphaShape2DCoeff);
 				}
 				else
 				{
-					mT.make_alpha_shape(firstPoint,endPoint);
+					mT.make_alpha_shape(prepData.second.begin(),prepData.second.end());
 					mT.set_mode(Alpha_shape_2::REGULARIZED);
-					mT.set_alpha(minEdgeLen/alphaShape2DCoeff);
+					mT.set_alpha(avgDiameter/alphaShape2DCoeff);
 				}	
 				//*************************************************************************************************
 
@@ -5553,7 +5425,15 @@ void VPNengine::clearDRAWcontainers()
 
 		//*************************************************************************************************
 		// Find pores conections (conection with channel)
-		findPoreConnect = findPoreConnections(facesInsideSpheres2d, true , extraChannels, pores , poreGroups, faces_in_contact_with_spheres, channelsS2S);
+		if (use_old)
+			findPoreConnect = searchs2s.findPoreConnections(oldmT, scene, facesInsideSpheres2d, true , extraChannels, pores , poreGroups, faces_in_contact_with_spheres,
+													channelsS2S, boundaryConditionsPointsStart, boundaryConditionsPointsEnd, nameOfDiffPermMaterial,
+													changeHydrApertBetweenDifferentMaterials, channelsMaterials, opMode, debugFile, errorFile, stools, addMissedChannelsS2S, addMissedChannelsS2SonBoundaries);
+		else
+			findPoreConnect = searchs2s.findPoreConnections(mT, scene, facesInsideSpheres2d, true , extraChannels, pores , poreGroups, faces_in_contact_with_spheres,
+													channelsS2S, boundaryConditionsPointsStart, boundaryConditionsPointsEnd, nameOfDiffPermMaterial,
+													changeHydrApertBetweenDifferentMaterials, channelsMaterials, opMode, debugFile, errorFile, stools, addMissedChannelsS2S, addMissedChannelsS2SonBoundaries);
+			
 		boost::tie(refinedChannelConnections, channelCenters, channelProblems) = findPoreConnect;
 
 		// Performance profiler: Pore connections have been found
@@ -5667,6 +5547,7 @@ void VPNengine::clearDRAWcontainers()
 			std::cerr << "--------------------------------------------------------------\n";
 		}
 		
+
 		
 		if (use_old)
 			myTuple = solveTransportEquations( oldmT, _dataExcCALC, _firstShaleFlowRunCALC, poreVolumes, pores, refinedChannelConnections, newPoreId_oldPoreId_Vol, 
@@ -5826,7 +5707,7 @@ void VPNengine::clearDRAWcontainers()
 	
 	//*************************************************************************************************
 	// Transfer pressure and shear stress in fluid from CFD to DEM:
-	if (porePressure.size() > 0 )
+	if (run_in_DEM_THM_mode && (porePressure.size() > 0 ) )
 	{
 		if (!isQuietMode)
 			std::cerr << "\nINFO: Applying pressures ....\n";
@@ -5839,14 +5720,14 @@ void VPNengine::clearDRAWcontainers()
 		if (!isQuietMode)
 			std::cerr << "      Applying pressures has been finished.\n";
 	}
-	else
+	else if (run_in_DEM_THM_mode)
 	{
 		std::cerr << "\nCRITICAL ERROR: in this timestep THERE IS NO FLUID in the system.\n\n";
 		stopRunningOnError();
 	}
 	
 	
-	if (svr_IncludeEnergyEquation)
+	if (run_in_DEM_THM_mode && svr_IncludeEnergyEquation)
 	{
 		if ( applyRadiusExpansion && (avgTemperatures_in_Bodies.size() > 0) )
 		{
@@ -5859,7 +5740,7 @@ void VPNengine::clearDRAWcontainers()
 				std::cerr << "      Applying temperatures has been finished.\n";
 		}
 	}
-	else
+	else if (run_in_DEM_THM_mode)
 		std::cerr << "\nINFO: No temperatures to apply.\n";
 	
 	
@@ -5885,6 +5766,15 @@ void VPNengine::clearDRAWcontainers()
 	
 	
 	first = false;
+	
+	
+	if ((engineIter % 2 == 0) && !run_in_DEM_THM_mode)
+	{
+		first = true;
+		_firstShaleFlowRunCALC = true;
+		
+		waitForKeyboard();
+	}
 }
 
 } // end of namespace YADE
@@ -5899,8 +5789,8 @@ void VPNengine::clearDRAWcontainers()
 #include<pkg/common/GLDrawFunctors.hpp>
 #include<pkg/common/OpenGLRenderer.hpp>
 #include<GL/glu.h>
- 
- 
+
+
 namespace yade { // Cannot have #include directive inside.
 
 CREATE_LOGGER(GlExtra_VPNengine);
@@ -5980,7 +5870,7 @@ void GlExtra_VPNengine::render()
 				for ( ; cur_por_it != cur_por_end ; cur_por_it++ , color_it++ )
 				{
 					glColor3v(vpnDrawEngine->poreColorDraw[color_it]);
-					// tutaj cur_por_it jest wskaxnikiem do zawartości kontenera, czyli ( cur_por_it-> ) jest typu std::set<Face_handle_2D>, a więc jako kontener ma begin() i end()
+					// tutaj cur_por_it jest wskaźnikiem do zawartości kontenera, czyli ( cur_por_it-> ) jest typu std::set<Face_handle_2D>, a więc jako kontener ma begin() i end()
 					Face_handle_2D currFace = *cur_por_it;
 
 					for (int i_local = 0 ; i_local < 3 ; i_local++)
@@ -6356,11 +6246,22 @@ void GlExtra_VPNengine::render()
 						Point_2D ctr1 = CGAL::centroid(triangle1);
 						Point_2D ctr2 = CGAL::centroid(triangle2);
 
-						glColor3f(1,0.5,0.5);
+						if (!vpnDrawEngine->is_running_in_DEM_THM_mode && drawChannelsFlowPath)
+						{
+							glColor3f(crack_drawColor_T2T[0], crack_drawColor_T2T[1], crack_drawColor_T2T[2]);
 
-						if ((ch_it->get<4>() == false)) { glColor3f(0.5,1.0,0.5);}
+							if ((ch_it->get<4>() == false)) { glColor3f(crack_drawColor_S2S[0], crack_drawColor_S2S[1], crack_drawColor_S2S[2]);}
 
-						glLineWidth(lineThickness+2);
+							glLineWidth(crack_lineThickness);
+						}
+						else
+						{
+							glColor3f(1,0.5,0.5);
+
+							if ((ch_it->get<4>() == false)) { glColor3f(0.5,1.0,0.5);}
+
+							glLineWidth(lineThickness+2);
+						}
 
 						glBegin(GL_LINES);
 						glVertex3d(ctr1.x(),ctr1.y(),contactMarkingRadius/50);

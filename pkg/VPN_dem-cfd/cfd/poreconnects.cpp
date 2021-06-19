@@ -12,6 +12,7 @@
 
 namespace yade { // Cannot have #include directive inside.
 
+
 YADE_PLUGIN((poreconnects));
 CREATE_LOGGER(poreconnects);
 

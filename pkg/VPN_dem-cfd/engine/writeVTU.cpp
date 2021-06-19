@@ -25,6 +25,7 @@
 
 namespace yade { // Cannot have #include directive inside.
 
+
 YADE_PLUGIN((writeVTU));
 CREATE_LOGGER(writeVTU);
 
@@ -745,7 +746,7 @@ bool writeVTU::writeResultsToVTUfile(std::set<std::pair<Face_handle_2D, Body::id
 										std::vector<Real>& capillaryPresure,
 										std::vector<Real>& gasDensity,
 										std::vector<Real>& liquidDensity,
-										std::vector<Face_handle_2D>& facesInSpheres)
+										std::vector<Face_handle_2D> facesInSpheres)
 {
 	bool	err = false;
 	int		counter = 0;
@@ -772,7 +773,7 @@ bool writeVTU::writeResultsToVTUfile(std::set<std::pair<Face_handle_2D, Body::id
 	gasDensityInPore = gasDensity;
 	liquidDensityInPore = liquidDensity;
 	cellsInSpheres = facesInSpheres;
-
+	
 	
 	counter = 0;
 	maxMatID = 0;
@@ -854,6 +855,7 @@ bool writeVTU::writeResultsToVTUfile(std::set<std::pair<Face_handle_2D, Body::id
 	for (std::map< Vertex_handle_2D, int >::iterator it = vetrices.begin(); it != vetrices.end(); it++)
 		vetricesReverse.insert( std::pair<int, Vertex_handle_2D>(it->second, it->first) );
 	
+	
 	if (fileNameVTU != "")
 		output_vtu();
 	else
@@ -861,5 +863,6 @@ bool writeVTU::writeResultsToVTUfile(std::set<std::pair<Face_handle_2D, Body::id
 	
 	return err;
 }
+
 
 } // end of namespace YADE
