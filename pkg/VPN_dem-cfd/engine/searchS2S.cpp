@@ -469,7 +469,6 @@ searchS2S::findPoreConnections(
 	
 	if (addMissedChannelsS2SonBoundaries)
 	{
-		std::cerr << "---- DEBUG 1-:\n";
 		err = false;
 		err = findAditionalPoreConnections_S2S_on_boundaries(TT, scene, pores_individual_triangles, ret_channels, ret_centers, channelsMaterials, boundaryConditionsPointsStart,
 																	boundaryConditionsPointsEnd, nameOfDiffPermMaterial, changeHydrApertBetweenDifferentMaterials, channelsMaterials);
@@ -487,9 +486,6 @@ searchS2S::findPoreConnections(
 
 		err = findAditionalPoreConnections_S2S(TT, scene, pores_individual_triangles, ret_channels, ret_centers, channelsMaterials, boundaryConditionsPointsStart,
 																	boundaryConditionsPointsEnd, nameOfDiffPermMaterial, changeHydrApertBetweenDifferentMaterials, channelsMaterials, false);
-
-		err = findAditionalPoreConnections_S2S(TT, scene, pores_individual_triangles, ret_channels, ret_centers, channelsMaterials, boundaryConditionsPointsStart,
-																	boundaryConditionsPointsEnd, nameOfDiffPermMaterial, changeHydrApertBetweenDifferentMaterials, channelsMaterials, true);
 	}
 
 	
@@ -604,7 +600,7 @@ bool searchS2S::findAditionalPoreConnections_S2S(
 	
 	
 	
-	// ZNAJDŹ PORY, KTÓRE MAJĄ TYLKO 1 KANAŁ LUB NIE MAJA ŻADNEGO KANAŁU, A JEŻELI LEŻĄ NA BRZEGU TO NIE MAJĄ PRZYPISANEGO WARUNKU BRZEGOWEGO
+	// ZNAJDŹ PORY, KTÓRE MAJĄ TYLKO 1 KANAŁ LUB NIE MAJA ŻADNEGO KANAŁU I NIE LEŻĄ NA BRZEGU
 	pore_id = -1;
 	for (std::vector<std::set<Face_handle_2D>>::iterator pore_it = pores_individual_triangles.begin(); pore_it != pores_individual_triangles.end(); pore_it++)
 	{
@@ -613,64 +609,76 @@ bool searchS2S::findAditionalPoreConnections_S2S(
 		if (all_channels_by_pore_no.count(pore_id) <= 1)
 		{
 			if ( !is_circumference_pore(TT, *(pore_it->begin())) )
-			{
 				pores_to_check.insert( std::pair<int, Face_handle_2D>(pore_id, *(pore_it->begin())));
-			}
 		}
 	}
 	
 	
-	std::cerr << "-------- DEBUG:  Number of pores to check = " << pores_to_check.size() << "\n";
-	
+
 	if ((int)pores_to_check.size() > 0)
 	{
-		std::set<int>	added_pores;
-		
-		
-		added_pores.clear();
-		
 		// SĄ PORY, KTÓRE TRZEBA SPRAWDZIĆ
 		for (std::map<int, Face_handle_2D>::iterator it = pores_to_check.begin(); it != pores_to_check.end(); it++)
 		{
-			int				checkPoreNo = it->first;
-			bool			found = false;
-			Real			minDist = 1e20;
-			int				foundPore = -1;
-			Vector3r		contact(0.0, 0.0, 0.0);
-			Body::id_t		id_body_1 = all_channels_by_pore_no.find(checkPoreNo)->second.get<2>();
-			Body::id_t		id_body_2 = all_channels_by_pore_no.find(checkPoreNo)->second.get<3>();
-			string			check_checksum = generateChecksum(id_body_1, id_body_2);
+			int							checkPoreNo = it->first;
+			bool						found = false;
+			Real						minDist = 1e20;
+			int							foundPore = -1;
+			Vector3r					contact(0.0, 0.0, 0.0);
+			Body::id_t					id_body_1 = -1;
+			Body::id_t					id_body_2 = -1;
+			int							chNo = all_channels_by_pore_no.count(checkPoreNo);
+			
+			if (chNo >1)																	continue;
+			if (all_channels_by_pore_no.find(checkPoreNo) == all_channels_by_pore_no.end()) continue;
+			if ( startS2S && all_channels_by_pore_no.find(checkPoreNo)->second.get<4>() )	continue;
+
+			
+			id_body_1 = all_channels_by_pore_no.find(checkPoreNo)->second.get<2>();
+			id_body_2 = all_channels_by_pore_no.find(checkPoreNo)->second.get<3>();
+
+			
+			string						check_checksum = generateChecksum(id_body_1, id_body_2);
+			Real						checkRadius = 0.0;
+			const shared_ptr<Body>&		b1(scene->bodies->operator [](id_body_1));
+			const shared_ptr<Body>&		b2(scene->bodies->operator [](id_body_2));
+
+			
+			if (b1)
+			{
+				if (b2)
+				{
+					const Sphere*	s1 = dynamic_cast<Sphere*>(b1->shape.get());
+					const Sphere*	s2 = dynamic_cast<Sphere*>(b2->shape.get());
+					
+					if (s1)
+					{
+						if (s2)
+							checkRadius = (s1->radius > s2->radius) ? (s2->radius * 1.0) : (s1->radius * 1.0);
+					}
+				}
+			}
+			
+			if (checkRadius == 0.0)													continue;
 
 			
 			
-			if (added_pores.find(checkPoreNo) != added_pores.end()) continue;
 			
-			if (startS2S)
-			{
-				if (all_channels_by_pore_no.find(checkPoreNo)->second.get<4>()) continue;
-			}
-			else
-			{
-				if (!all_channels_by_pore_no.find(checkPoreNo)->second.get<4>()) continue;
-			}
+
 			
-			
-			
-			std::cerr << "                 Check pore number = " << checkPoreNo << ",   number of pores to check = " << (pores_to_check.size() - added_pores.size()) << "\n";
-			// Trzba sprawdzić wszystkie pory stykające się bezpośrednio z oboma kulkami i zawierające tylko 1 kanał T2T
+			// TRZEBA SPRAWDZIĆ WSZYSTKIE PORY STYKAJĄCE SIĘ BEZPOŚREDNIO Z OBOMA KULKAMI I ZAWIERAJĄCE TYLKO 1 KANAŁ T2T
 			for (std::map<int, Face_handle_2D>::iterator ch_it = pores_to_check.begin(); ch_it != pores_to_check.end(); ch_it++)
 			{
 				int				control_pore_no = ch_it->first;
 				
-				if (checkPoreNo == control_pore_no) continue;
-				//if (added_pores.find(checkPoreNo) != added_pores.end()) continue;
+				if (checkPoreNo == control_pore_no)															continue;
+				if (all_channels_by_pore_no.lower_bound(control_pore_no) == all_channels_by_pore_no.end())	continue;
 
-
-				Body::id_t		id_b_1 = all_channels_by_pore_no.find(control_pore_no)->second.get<2>();
-				Body::id_t		id_b_2 = all_channels_by_pore_no.find(control_pore_no)->second.get<3>();
+				
+				Body::id_t		id_b_1 = all_channels_by_pore_no.lower_bound(control_pore_no)->second.get<2>();
+				Body::id_t		id_b_2 = all_channels_by_pore_no.lower_bound(control_pore_no)->second.get<3>();
 				string			control_checksum = generateChecksum(id_b_1, id_b_2);
 				
-				if ( !startS2S && (check_checksum != control_checksum) ) continue;
 				
 				Face_handle_2D	face11 = *(pores_individual_triangles[checkPoreNo].begin());
 				Face_handle_2D	face21 = *(pores_individual_triangles[control_pore_no].begin());
@@ -681,7 +689,7 @@ bool searchS2S::findAditionalPoreConnections_S2S(
 				Real			dist = sqrt( pow(ctr11.x() - ctr21.x(), 2.0) + pow(ctr11.y() - ctr21.y(), 2.0) );
 				
 				
-				if (dist < minDist)
+				if ( (dist < minDist) && (dist <= checkRadius) )
 				{
 					minDist = dist;
 					found = true;
@@ -691,17 +699,7 @@ bool searchS2S::findAditionalPoreConnections_S2S(
 			}
 			
 			
-			if (!found)
-			{
-				std::cerr << "                 No pore has been found\n";
-				continue;
-			}
-			
-			if ( added_pores.find(foundPore) != added_pores.end() )
-			{
-				std::cerr << "                 foundPore = " << foundPore << "  has been already added to added_pores\n";
-				continue;
-			}
+			if (!found)																continue;
 			
 
 
@@ -746,15 +744,7 @@ bool searchS2S::findAditionalPoreConnections_S2S(
 
 
 			ret_centers.emplace(ret_centers.begin(), contact);
-			std::cerr << "                 Channel has been added\n";
-
-			//added_pores.insert(checkPoreNo);
-			added_pores.insert(foundPore);
-			
-			
 		}
-		
-		added_pores.clear();
 	}
 	// **************************************************************************************************************
 
@@ -777,13 +767,41 @@ bool searchS2S::pointInSphere(Vector3r spherePos, Real sphereRad, Vector3r point
 {
 	bool		isInSphere = false;
 	Vector3r	difference = spherePos - point;
-	Real		distance = fabs(difference.norm());
+	Real		distance = fabs(difference.norm())*0.999;
   
   
 	if (distance <= sphereRad)
 		isInSphere = true;
 	
   return isInSphere;
+}
+
+
+
+bool searchS2S::isSphereInCorner(Real minDomX, Real maxDomX, Real minDomY, Real maxDomY, Vector3r pos, Real radius)
+{
+	bool	isInCorner = false;
+	// Bottom left corner
+	Real	dist_LD = sqrt(pow((pos[0] - minDomX), 2.0) + pow((pos[1] - minDomY), 2.0));
+
+	// Top left corner
+	Real	dist_LU = sqrt(pow((pos[0] - minDomX), 2.0) + pow((pos[1] - maxDomY), 2.0));
+	
+	// Bottom right corner
+	Real	dist_RD = sqrt(pow((pos[0] - maxDomX), 2.0) + pow((pos[1] - minDomY), 2.0));
+
+	// Top right corner
+	Real	dist_RU = sqrt(pow((pos[0] - maxDomX), 2.0) + pow((pos[1] - maxDomY), 2.0));
+
+	
+	
+	if (dist_LD < (radius * 1.5)) isInCorner = true;
+	if (dist_LU < (radius * 1.5)) isInCorner = true;
+	if (dist_RD < (radius * 1.5)) isInCorner = true;
+	if (dist_RU < (radius * 1.5)) isInCorner = true;
+	
+	
+	return isInCorner;
 }
 
 
@@ -807,9 +825,12 @@ bool searchS2S::findAditionalPoreConnections_S2S_on_boundaries(
 	int													por_ID = 0;
 	std::map<Body::id_t, Real>							bodyList;
 	long int											bodyNo = scene->bodies->size();
-	const Sphere*										s;
 	std::multimap<string, std::pair<int, Body::id_t>>	pores_to_check;
 	std::map<int, std::pair<Face_handle_2D, int>>		pores_on_boundaries;
+	Real												minDomX = 1e20;
+	Real												maxDomX = -1e20;
+	Real												minDomY = 1e20;
+	Real												maxDomY = -1e20;
 	
 
 	pores_to_check.clear();
@@ -823,13 +844,27 @@ bool searchS2S::findAditionalPoreConnections_S2S_on_boundaries(
 
 		if (b)
 		{
-			s = dynamic_cast<Sphere*>(b->shape.get());
+			const Sphere*	s = dynamic_cast<Sphere*>(b->shape.get());
+			Vector3r		pos(b->state->pos[0], b->state->pos[1], 0.0);
 
 			if (s)
+			{
 				bodyList.insert(std::pair<Body::id_t, Real>(b->id, s->radius));
+				
+				if ( (pos[0]-s->radius) < minDomX )
+					minDomX = pos[0]-s->radius;
+				
+				if ( (pos[0]+s->radius) > maxDomX )
+					maxDomX = pos[0]+s->radius;
+				
+				if ( (pos[1]-s->radius) < minDomY )
+					minDomY = pos[1]-s->radius;
+				
+				if ( (pos[1]+s->radius) > maxDomY )
+					maxDomY = pos[1]+s->radius;
+			}
 		}
 	}
-	
 
 	
 	
@@ -841,13 +876,13 @@ bool searchS2S::findAditionalPoreConnections_S2S_on_boundaries(
 		
 		
 		// POR LEŻEY NA BRZEGU
-		if (!is_BC_circumference_pore(TT, currFace, boundaryConditionsPointsStart, boundaryConditionsPointsEnd))
+		for (int i = 0; i < 3; i++)
 		{
-			for (int i = 0; i < 3; i++)
+			Face_handle_2D		neighbor = currFace->neighbor(i);
+
+			if (TT.classify(neighbor, TT.get_alpha()) == TT.EXTERIOR)
 			{
-				Face_handle_2D		neighbor = currFace->neighbor(i);
-				
-				if (TT.classify(neighbor, TT.get_alpha()) == TT.EXTERIOR)
+				if (!is_BC_circumference_pore(TT, currFace, boundaryConditionsPointsStart, boundaryConditionsPointsEnd))
 				{
 					pores_on_boundaries.insert( std::pair<int, std::pair<Face_handle_2D, int>>(por_ID, std::pair<Face_handle_2D, int>(currFace, i)) );
 					break;
@@ -856,7 +891,7 @@ bool searchS2S::findAditionalPoreConnections_S2S_on_boundaries(
 		}
 	}
 	
-	std::cerr << "--------- DEBUG:   pores_on_boundaries = " << pores_on_boundaries.size() << "\n";
+
 	
 	// PRZEJAZD PO WSZYSTKICH PORACH NA BRZEGU
 	for (std::map<int, std::pair<Face_handle_2D, int>>::iterator por_it = pores_on_boundaries.begin(); por_it != pores_on_boundaries.end(); por_it++)
@@ -875,7 +910,7 @@ bool searchS2S::findAditionalPoreConnections_S2S_on_boundaries(
 
 			if (!b) continue;
 			
-			s = dynamic_cast<Sphere*>(b->shape.get());
+			const Sphere*				s = dynamic_cast<Sphere*>(b->shape.get());
 			
 			if (!s) continue;
 
@@ -890,6 +925,7 @@ bool searchS2S::findAditionalPoreConnections_S2S_on_boundaries(
 			}
 		}
 		
+
 		
 		for (std::map<Body::id_t, Real>::iterator bit = bodyList.begin(); bit != bodyList.end(); bit++)
 		{
@@ -897,7 +933,7 @@ bool searchS2S::findAditionalPoreConnections_S2S_on_boundaries(
 
 			if (!b) continue;
 			
-			s = dynamic_cast<Sphere*>(b->shape.get());
+			const Sphere*				s = dynamic_cast<Sphere*>(b->shape.get());
 			
 			if (!s) continue;
 
@@ -914,11 +950,11 @@ bool searchS2S::findAditionalPoreConnections_S2S_on_boundaries(
 	}
 	
 	
-	std::cerr << "--------- DEBUG:   pores_to_check = " << pores_to_check.size() << "\n";
 	
 	// ************************************************************
 	// Dodanie sąsiadów stykających się poprzez kanał S2S *********
 	int		counter = 0;
+	
 	if ((int)pores_to_check.size() > 0)
 	{
 		for (std::multimap<string, std::pair<int, Body::id_t>>::iterator it = pores_to_check.begin(); it != pores_to_check.end(); )
@@ -936,7 +972,6 @@ bool searchS2S::findAditionalPoreConnections_S2S_on_boundaries(
 			curr_iter = arch_iter;
 			arch_iter++;
 			next_iter = arch_iter;
-
 
 			if (next_iter != pores_to_check.end())
 			{
@@ -962,34 +997,47 @@ bool searchS2S::findAditionalPoreConnections_S2S_on_boundaries(
 						Point_2D		ctr2 = CGAL::centroid(triangle2);
 						Vector3r		sPoint(ctr1.x(), ctr1.y(), 0.0);
 						Vector3r		ePoint(ctr2.x(), ctr2.y(), 0.0);
-
-
-						retDuct = boost::tuple<int,int,Body::id_t,Body::id_t,bool, Real, Real , Vector3r , Vector3r >(curr_pore_no, next_pore_no, std::min(curr_body_no, next_body_no), std::max(curr_body_no, next_body_no), false,
-														0.0, 0.0, sPoint, ePoint);
-
-
-						ret_channels.emplace(ret_channels.begin(), retDuct);
-
-						if (nameOfDiffPermMaterial != "")
+						
+						const shared_ptr<Body>&		b(scene->bodies->operator [](curr_body_no));
+						
+						if (!b) continue;
+						
+						const Sphere*	s = dynamic_cast<Sphere*>(b->shape.get());
+						
+						if (!s) continue;
+						
+						Vector3r		pos(b->state->pos[0], b->state->pos[1], 0.0);
+						Real			radius = s->radius;
+						
+						
+						if (!isSphereInCorner(minDomX, maxDomX, minDomY, maxDomY, pos, radius))
 						{
-							if ( (changeHydrApertBetweenDifferentMaterials) && (m1->label == nameOfDiffPermMaterial) )
-								channelsMaterials.emplace( channelsMaterials.begin(), std::pair<bool, std::string>(true, nameOfDiffPermMaterial) );
-							else if ( (!changeHydrApertBetweenDifferentMaterials) && (m1->label == nameOfDiffPermMaterial) )
-								channelsMaterials.emplace( channelsMaterials.begin(), std::pair<bool, std::string>(true, nameOfDiffPermMaterial) );
+							retDuct = boost::tuple<int,int,Body::id_t,Body::id_t,bool, Real, Real , Vector3r , Vector3r >(curr_pore_no, next_pore_no, std::min(curr_body_no, next_body_no), std::max(curr_body_no, next_body_no), false,
+															0.0, 0.0, sPoint, ePoint);
+
+
+							ret_channels.emplace(ret_channels.begin(), retDuct);
+
+							if (nameOfDiffPermMaterial != "")
+							{
+								if ( (changeHydrApertBetweenDifferentMaterials) && (m1->label == nameOfDiffPermMaterial) )
+									channelsMaterials.emplace( channelsMaterials.begin(), std::pair<bool, std::string>(true, nameOfDiffPermMaterial) );
+								else if ( (!changeHydrApertBetweenDifferentMaterials) && (m1->label == nameOfDiffPermMaterial) )
+									channelsMaterials.emplace( channelsMaterials.begin(), std::pair<bool, std::string>(true, nameOfDiffPermMaterial) );
+								else
+									channelsMaterials.emplace( channelsMaterials.begin(), std::pair<bool, std::string>(false, "") );
+							}
 							else
 								channelsMaterials.emplace( channelsMaterials.begin(), std::pair<bool, std::string>(false, "") );
+
+
+							ret_centers.emplace(ret_centers.begin(), Vector3r( (ctr1.x() + ctr2.x()) * 0.5, (ctr1.y() + ctr2.y()) * 0.5, 0.0 ));
+							counter += 1;
 						}
-						else
-							channelsMaterials.emplace( channelsMaterials.begin(), std::pair<bool, std::string>(false, "") );
-
-
-						ret_centers.emplace(ret_centers.begin(), Vector3r( (ctr1.x() + ctr2.x()) * 0.5, (ctr1.y() + ctr2.y()) * 0.5, 0.0 ));
-						std::cerr << "INFO:   Channel S2S has been added\n";
-						counter += 1;
+						
+						if (it != pores_to_check.end())
+							it++;
 					}
-
-					if (it != pores_to_check.end())
-						it++;
 				}
 			}
 
@@ -999,7 +1047,9 @@ bool searchS2S::findAditionalPoreConnections_S2S_on_boundaries(
 		}
 	}
 	// ************************************************************
-	std::cerr << "--------- DEBUG:   No of added channels = " << counter << "\n";
+	
+	
+	std::cerr << "\nINFO:   No. of added channels = " << counter << "\n";
 	
 	
 	return err;

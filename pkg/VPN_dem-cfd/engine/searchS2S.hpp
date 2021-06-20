@@ -116,6 +116,7 @@ class searchS2S : public Serializable
 		bool				is_BC_circumference_pore(Alpha_shape_2&, Face_handle_2D, std::vector<Vector3r>&, std::vector<Vector3r>&);
 		bool				is_circumference_pore(Alpha_shape_2&, Face_handle_2D);
 		bool				pointInSphere(Vector3r, Real, Vector3r);
+		bool				isSphereInCorner(Real, Real, Real, Real, Vector3r, Real);
 		
 		
 		bool				findAditionalPoreConnections_S2S(Alpha_shape_2& TT
