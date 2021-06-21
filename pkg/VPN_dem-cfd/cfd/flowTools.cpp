@@ -1484,7 +1484,7 @@ bool flowTools::updateBoundCondInPoresAndCells(fluidflowsystem& porecracksys)
 		Real	newAlfaQ = currPore.alfaQ_prev;
 		
 
-		if (currPore.pBCtype == pore::pressureBC)
+		if ( (currPore.pBCtype == pore::pressureBC) && (!currPore.isBCconservative) )
 		{
 			newPressure = currPore.pBCvalue;
 			newAlfaQ = currPore.pBCliquidFract;
@@ -2390,7 +2390,7 @@ bool flowTools::transformOldPoresToNewPore(
 			
 			
 			// COMPUTE NEW ALFA Q, PRESSURE, RO Q, and RO P *******************
-			if (newPore.pBCtype == pore::pressureBC)
+			if ( (newPore.pBCtype == pore::pressureBC) && (!newPore.isBCconservative) )
 			{
 				newAvgPressure = newPore.pBCvalue;
 				_newAlfaQ = newPore.pBCliquidFract;

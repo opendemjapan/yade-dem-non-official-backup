@@ -43,7 +43,7 @@ public:
 	bool setPoreToPoreSys(int, int, Face_handle_2D, Real, bool, int, Eigen::Vector3d, Eigen::Vector3d, Eigen::Vector3d, std::vector< Eigen::Vector3d >);
     bool setPoreToPoreSys(int, int, Face_handle_2D, Real, pore::pType, Real, std::vector< Eigen::Vector3d >);
 	bool setPoreToPoreSys(int, int, Face_handle_2D, Real, pore::pType, Real, bool, std::vector< Eigen::Vector3d >);
-	bool setPoreToPoreSys(int, int, Face_handle_2D, Real, pore::pType, Real, bool, int, Eigen::Vector3d, Eigen::Vector3d, Eigen::Vector3d, std::vector< Eigen::Vector3d >, Real);
+	bool setPoreToPoreSys(int, int, Face_handle_2D, Real, pore::pType, Real, bool, int, Eigen::Vector3d, Eigen::Vector3d, Eigen::Vector3d, std::vector< Eigen::Vector3d >, Real, bool);
     bool isPoreFilled(int, int);
     Real getPoreAvgPressure_prev(int, int);
 	Real getPoreAvgPressure_next(int, int);
@@ -58,7 +58,7 @@ public:
 	Real getOldPorePercVolumeTransf(int, int);
 	Real getOldPoresVolumeInPore(int, int);
 	Real getPoreLiqPhase_next(int, int);
-	void updatePoreBC(int, int, Real);
+	void updatePoreBC(int, int, Real, bool);
 	void updatePoreThermalBC(int, int, pore::thermalBCtype, Real, Real, Real);
 	
 	void update_dVol(int, int, Real, Real, std::vector< Eigen::Vector3d >);

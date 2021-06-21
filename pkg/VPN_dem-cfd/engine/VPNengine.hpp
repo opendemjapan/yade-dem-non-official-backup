@@ -452,7 +452,6 @@ class VPNengine : public Engine
 			((Real,angleInc,6,,"Angle increment for circles in 2D"))
 			((bool,isRemeshingControlLogged,false,,"Remeshing process can be written into file. true - write log, false - don't write log."))
 			((bool,isPerformanceProfilerON,false,,"Switches performance profiler. true - profiler is ON, false - profiler is OFF."))
-			((bool,addMissedChannelsS2S,false,,"If true adds missed channels of type S2S."))
 			((bool,addMissedChannelsS2SonBoundaries,false,,"If true adds missed channels of type S2S laying on boundaries."))
 			((long,maxIterBetweenRemeshing,500,,"Maximum number of skipped grid remeshings. Default value is 500 iterations. If 0 is defined maximum number is set (depends on hardware and OS)."))
 			((Real,alphaShape2DCoeff,1.001,,"Min. value of alpha shape. According to this value, the boundary of the sample is generated."))
@@ -512,6 +511,7 @@ class VPNengine : public Engine
 			((std::vector<Real>,boundaryConditionsIncPerIteration,,,"FLUID: Boundary conditions increment value per iteration"))
 			((std::vector<Real>,boundaryConditionsIncPerSecond,,,"FLUID: Boundary conditions increment value per second"))
 			((std::vector<std::string>,isBCmainFlowPath,,,"FLUID: Is boundary condition main flow path: yes - is main flow path, no - isn't mainflow path "))
+			((std::vector<std::string>,isBCconservative,,,"FLUID: Does fluid boundary conditions shoud be treated in conservating way? true - conservative (BC only on the boundary edge), false - nonconservative (BC in entire volume of Virtual Pore)"))
 
 
 			// HEAT TRANSFER BOUNDARY CONDITIONS

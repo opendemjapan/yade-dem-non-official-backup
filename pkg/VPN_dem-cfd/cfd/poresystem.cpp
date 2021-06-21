@@ -69,6 +69,7 @@ bool poresystem::setPoresNo(int pNo)
 		_poreList[i].oldGridVolUsed = 0.0;
 		_poreList[i].pBCtype = pore::noBC;
 		_poreList[i].pBCvalue = 0.0;
+		_poreList[i].isBCconservative = false;
 		_poreList[i].pBCliquidFract = 1.0;
 		_poreList[i].pIsFilled_prev = false;
 		_poreList[i].pIsFilled_next = false;
@@ -159,6 +160,7 @@ void poresystem::setPoreData(int pNo, Real pVol, std::vector< Eigen::Vector3d > 
 		_poreList[pNo].pBCliquidFract = 1.0;
 		_poreList[pNo].pIsFilled_prev = false;
 		_poreList[pNo].pBCtype = pore::noBC;
+		_poreList[pNo].isBCconservative = false;
 		_poreList[pNo].pPressure_prev = 0.0;
 		
 		_poreList[pNo].oldGridVolUsed = 0.0;
@@ -246,6 +248,7 @@ void poresystem::setPoreData(int pNo, Real pVol, bool isOnEd)
 		_poreList[pNo].pBCliquidFract = 1.0;
 		_poreList[pNo].pIsFilled_prev = false;
 		_poreList[pNo].pBCtype = pore::noBC;
+		_poreList[pNo].isBCconservative = false;
 		_poreList[pNo].pPressure_prev = 0.0;
 		
 		_poreList[pNo].oldGridVolUsed = 0.0;
@@ -330,6 +333,7 @@ void poresystem::setPoreData(int pNo, Face_handle_2D face, Real pVol, bool isOnE
 		_poreList[pNo].pNumber = pNo;
 		_poreList[pNo].pVolume = pVol;
 		_poreList[pNo].pBCvalue = 0.0;
+		_poreList[pNo].isBCconservative = false;
 		_poreList[pNo].pBCliquidFract = 1.0;
 		_poreList[pNo].pIsFilled_prev = false;
 		_poreList[pNo].pBCtype = pore::noBC;
@@ -417,6 +421,7 @@ void poresystem::setPoreData(int pNo, Face_handle_2D face, Real pVol, bool isOnE
 		_poreList[pNo].pNumber = pNo;
 		_poreList[pNo].pVolume = pVol;
 		_poreList[pNo].pBCvalue = 0.0;
+		_poreList[pNo].isBCconservative = false;
 		_poreList[pNo].pBCliquidFract = 1.0;
 		_poreList[pNo].pIsFilled_prev = false;
 		_poreList[pNo].pBCtype = pore::noBC;
@@ -504,6 +509,7 @@ void poresystem::setPoreData(int pNo, Face_handle_2D face, Real pVol, pore::pTyp
 		_poreList[pNo].pNumber = pNo;
 		_poreList[pNo].pVolume = pVol;
 		_poreList[pNo].pBCvalue = pBCval;
+		_poreList[pNo].isBCconservative = false;
 		_poreList[pNo].pBCliquidFract = 1.0;
 		_poreList[pNo].pIsFilled_prev = false;
 		_poreList[pNo].pBCtype = pBCtype;
@@ -596,6 +602,7 @@ void poresystem::setPoreData(int pNo, Face_handle_2D face, Real pVol, pore::pTyp
 		_poreList[pNo].pNumber = pNo;
 		_poreList[pNo].pVolume = pVol;
 		_poreList[pNo].pBCvalue = pBCval;
+		_poreList[pNo].isBCconservative = false;
 		_poreList[pNo].pBCliquidFract = 1.0;
 		_poreList[pNo].pIsFilled_prev = false;
 		_poreList[pNo].pBCtype = pBCtype;
@@ -680,13 +687,14 @@ void poresystem::setPoreData(int pNo, Face_handle_2D face, Real pVol, pore::pTyp
 }
 
 
-void poresystem::setPoreData(int pNo, Face_handle_2D face, Real pVol, pore::pType pBCtype, Real pBCval, bool isOnEd, int eID, Eigen::Vector3d sBound, Eigen::Vector3d eBound, Eigen::Vector3d cGravity, std::vector< Eigen::Vector3d > vert, Real lFract)
+void poresystem::setPoreData(int pNo, Face_handle_2D face, Real pVol, pore::pType pBCtype, Real pBCval, bool isOnEd, int eID, Eigen::Vector3d sBound, Eigen::Vector3d eBound, Eigen::Vector3d cGravity, std::vector< Eigen::Vector3d > vert, Real lFract, bool isCons)
 {
 	if (_poresNo > pNo)
 	{
 		_poreList[pNo].pNumber = pNo;
 		_poreList[pNo].pVolume = pVol;
 		_poreList[pNo].pBCvalue = pBCval;
+		_poreList[pNo].isBCconservative = isCons;
 		_poreList[pNo].pBCliquidFract = lFract;
 		_poreList[pNo].pIsFilled_prev = false;
 		_poreList[pNo].pBCtype = pBCtype;
@@ -1125,9 +1133,10 @@ pore::pType poresystem::getPoreBCtype(int pNo)
 }
 
 
-void poresystem::setPoreBCvalue(int pNo, Real valBC)
+void poresystem::setPoreBCvalue(int pNo, Real valBC, bool isCons)
 {
 	_poreList[pNo].pBCvalue = valBC;
+	_poreList[pNo].isBCconservative = isCons;
 }
 
 

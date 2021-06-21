@@ -78,6 +78,7 @@ public:
     pType pBCtype;																	/* type of boundary condition (if any exists) */
     Real pBCvalue;																	/* value of boundary condition (if Any) */
 	Real pBCliquidFract;															/* value of boundary condition (liquid phase fraction) */
+	bool isBCconservative;                                                          /* Does fluid boundary conditions shoud be treated in conservating way? true - conservative (BC only on the boundary edge), false - nonconservative (BC in entire volume of Virtual Pore)*/
     std::vector< std::pair< int, std::pair<int, Real> > > prevPoreNumbers;			/* from what pore evolved: pEvolType (from pore or cell), previous pore number and volume from which the pore evolved */
     std::vector<int> ductsList;														/* list of poreconnects (chanels) */
 	std::vector<int> poreDuctsList;													/* list of pore (or cell) numbers connected by poreconnects (chanels) */

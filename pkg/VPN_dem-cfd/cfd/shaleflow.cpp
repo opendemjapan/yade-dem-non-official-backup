@@ -255,14 +255,15 @@ bool shaleflow::setPoreToPoreSys(int psNo, int pNo, Face_handle_2D face, Real pV
  * false    - if no error occured,
  * true     - if error occured.
  */
-bool shaleflow::setPoreToPoreSys(int psNo, int pNo, Face_handle_2D face, Real pVo, pore::pType pBCtype, Real pBCval, bool isOnEd, int eID, Eigen::Vector3d sBound, Eigen::Vector3d eBound, Eigen::Vector3d cGravity, std::vector< Eigen::Vector3d > ver, Real lFract)
+bool shaleflow::setPoreToPoreSys(int psNo, int pNo, Face_handle_2D face, Real pVo, pore::pType pBCtype, Real pBCval, bool isOnEd, int eID,
+				Eigen::Vector3d sBound, Eigen::Vector3d eBound, Eigen::Vector3d cGravity, std::vector< Eigen::Vector3d > ver, Real lFract, bool isCons)
 {
 	bool err = false;
 
 	if (psNo < _maxPoresysNo)
 	{
 		if (pNo < simFlowPoresys.porecracksys._poresysList[psNo].getPoresNo())
-			simFlowPoresys.porecracksys._poresysList[psNo].setPoreData(pNo, face, pVo, pBCtype, pBCval, isOnEd, eID, sBound, eBound, cGravity, ver, lFract);
+			simFlowPoresys.porecracksys._poresysList[psNo].setPoreData(pNo, face, pVo, pBCtype, pBCval, isOnEd, eID, sBound, eBound, cGravity, ver, lFract, isCons);
 		else
 			err = true;
 	}
@@ -453,9 +454,9 @@ Real shaleflow::getPoreLiqPhase_next(int psNo, int pNo)
  *
  * Function returns nothing.
  */
-void shaleflow::updatePoreBC(int psNo, int pNo, Real valueBC)
+void shaleflow::updatePoreBC(int psNo, int pNo, Real valueBC, bool isConserv)
 {
-	simFlowPoresys.porecracksys._poresysList[psNo].setPoreBCvalue(pNo, valueBC);
+	simFlowPoresys.porecracksys._poresysList[psNo].setPoreBCvalue(pNo, valueBC, isConserv);
 }
 
 

@@ -75,7 +75,6 @@ class searchS2S : public Serializable
 											, std::ofstream&													debugFile
 											, std::ofstream&													errorFile
 											, shaleTools&														stools
-											, bool																addMissedChannelsS2S
 											, bool																addMissedChannelsS2SonBoundaries);
 
 

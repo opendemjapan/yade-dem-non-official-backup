@@ -1286,6 +1286,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 						switch(typ_pora)
 						{
 							case por_lezy_na_brzegu_i_ma_warunek_brzegowy :
+
 							case por_nie_lezy_na_brzegu_ale_ma_warunek_brzegowy :
 
 								if ( boundaryConditionsTypesConverted[boundary_pore_iterator->second] == pore::free)
@@ -1443,18 +1444,26 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 
 						
 
-						std::set<Face_handle_2D>& this_pore = por[pore_id];
-						Face_handle_2D face = *(this_pore.begin());
+						std::set<Face_handle_2D>&	this_pore = por[pore_id];
+						Face_handle_2D				face = *(this_pore.begin());
+						bool						isConserv =false;
 						
 						switch(typ_pora)
 						{
 							case por_lezy_na_brzegu_i_ma_warunek_brzegowy :
 
+								if ( ((int)isBCconservative.size() > 0) && (boost::to_upper_copy(isBCconservative[boundary_pore_iterator->second]) == "CONSERVATIVE") )
+									isConserv = true;
+								else if ( ((int)isBCconservative.size() > 0) && (boost::to_upper_copy(isBCconservative[boundary_pore_iterator->second]) == "NONCONSERVATIVE") )
+									isConserv = false;
+								else
+									isConserv = false;
+								
 								if (!skipTransformation)
 									_dataExc.setPoreToPoreSys(gridType, pore_id, face, *vol_it, boundaryConditionsTypesConverted[boundary_pore_iterator->second], BCvalue,
-											true, eID, sBound, eBound, cGravity, poreVertexes, BCliquidphasefraction);
+											true, eID, sBound, eBound, cGravity, poreVertexes, BCliquidphasefraction, isConserv);
 								else
-									_dataExc.updatePoreBC(gridType, pore_id, BCvalue);
+									_dataExc.updatePoreBC(gridType, pore_id, BCvalue, isConserv);
 								
 
 								if (boundaryConditionsTypesConverted[boundary_pore_iterator->second] == pore::free)
@@ -1515,11 +1524,13 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 							break;
 							case por_nie_lezy_na_brzegu_ale_ma_warunek_brzegowy :
 
+								isConserv =false;
+								
 								if (!skipTransformation)
 									_dataExc.setPoreToPoreSys(gridType, pore_id, face, *vol_it, boundaryConditionsTypesConverted[boundary_pore_iterator->second], BCvalue,
-										false, eID, sBound, eBound, cGravity, poreVertexes, BCliquidphasefraction);
+										false, eID, sBound, eBound, cGravity, poreVertexes, BCliquidphasefraction, isConserv);
 								else
-									_dataExc.updatePoreBC(gridType, pore_id, BCvalue);
+									_dataExc.updatePoreBC(gridType, pore_id, BCvalue, isConserv);
 								
 
 								if (eID > -1)
@@ -5428,11 +5439,11 @@ void VPNengine::clearDRAWcontainers()
 		if (use_old)
 			findPoreConnect = searchs2s.findPoreConnections(oldmT, scene, facesInsideSpheres2d, true , extraChannels, pores , poreGroups, faces_in_contact_with_spheres,
 													channelsS2S, boundaryConditionsPointsStart, boundaryConditionsPointsEnd, nameOfDiffPermMaterial,
-													changeHydrApertBetweenDifferentMaterials, channelsMaterials, opMode, debugFile, errorFile, stools, addMissedChannelsS2S, addMissedChannelsS2SonBoundaries);
+													changeHydrApertBetweenDifferentMaterials, channelsMaterials, opMode, debugFile, errorFile, stools, addMissedChannelsS2SonBoundaries);
 		else
 			findPoreConnect = searchs2s.findPoreConnections(mT, scene, facesInsideSpheres2d, true , extraChannels, pores , poreGroups, faces_in_contact_with_spheres,
 													channelsS2S, boundaryConditionsPointsStart, boundaryConditionsPointsEnd, nameOfDiffPermMaterial,
-													changeHydrApertBetweenDifferentMaterials, channelsMaterials, opMode, debugFile, errorFile, stools, addMissedChannelsS2S, addMissedChannelsS2SonBoundaries);
+													changeHydrApertBetweenDifferentMaterials, channelsMaterials, opMode, debugFile, errorFile, stools, addMissedChannelsS2SonBoundaries);
 			
 		boost::tie(refinedChannelConnections, channelCenters, channelProblems) = findPoreConnect;
 

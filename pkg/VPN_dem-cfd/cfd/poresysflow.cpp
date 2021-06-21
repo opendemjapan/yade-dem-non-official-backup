@@ -655,7 +655,7 @@ void poresysflow::adjustFluxBC()
 				if (corCoeff < 0.0)
 					corCoeff = 0.0;
 				
-				porecracksys._poresysList[gridStatus::newGrid].setPoreBCvalue(i, corCoeff * currPore.pBCvalue);
+				porecracksys._poresysList[gridStatus::newGrid].setPoreBCvalue(i, corCoeff * currPore.pBCvalue, currPore.isBCconservative);
 			}
 		}
 	}
@@ -2207,25 +2207,32 @@ Real poresysflow::computeFlux(pore poreI)
 
 	conNo = poreI.ductsList.size();
 	
-	if (conNo > 0)
+	if (!poreI.isBCconservative)
 	{
-		for (int i = 0; i < conNo; i++)
+		if (conNo > 0)
 		{
-			ductNo = poreI.ductsList[i];
-			currDuct = porecracksys._poresysList[gridStatus::newGrid].getConnectionAccess(ductNo);
-			
-			if (currDuct.isILLduct) continue;
-			
-			indxJ = poreI.poreDuctsList[i];
-			poreJ = porecracksys._poresysList[gridStatus::newGrid].getPoreAccess(indxJ);
+			for (int i = 0; i < conNo; i++)
+			{
+				ductNo = poreI.ductsList[i];
+				currDuct = porecracksys._poresysList[gridStatus::newGrid].getConnectionAccess(ductNo);
 
-			_e = currDuct.chWidth;
-			_L = currDuct.chLength;
-			dP = poreI.pPressure_next - poreJ.pPressure_next;
+				if (currDuct.isILLduct) continue;
 
-			volFlux = -(pow(_e, 3.0) * dP) / (12.0 * liquidMi * _L);
-			sumFluxes += volFlux;
+				indxJ = poreI.poreDuctsList[i];
+				poreJ = porecracksys._poresysList[gridStatus::newGrid].getPoreAccess(indxJ);
+
+				_e = currDuct.chWidth;
+				_L = currDuct.chLength;
+				dP = poreI.pPressure_next - poreJ.pPressure_next;
+
+				volFlux = -(pow(_e, 3.0) * dP) / (12.0 * liquidMi * _L);
+				sumFluxes += volFlux;
+			}
 		}
+	}
+	else
+	{
+		dP = poreI.pPressure_next - poreI.pBCvalue;
 	}
 	
 	// Sign of flux is changed due to convention:
@@ -2285,7 +2292,7 @@ bool poresysflow::check_NEW_PoresInPoreSystem(fluidflowsystem& porecracksys)
 			// THE AVERAGE VALUES HASN'T BEEN FOUND
 			if (count == 0) continue;
 			
-			if (currPore.pBCtype == pore::pressureBC)
+			if ( (currPore.pBCtype == pore::pressureBC) && (!currPore.isBCconservative) )
 			{
 				newPress = currPore.pBCvalue;
 				newAlfaQ = currPore.pBCliquidFract;

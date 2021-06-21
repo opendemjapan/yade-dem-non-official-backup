@@ -81,7 +81,7 @@ bool searchS2S::is_BC_circumference_pore(Alpha_shape_2& TT, Face_handle_2D pore_
 	{
 		Face_handle_2D	neighbor = pore_face->neighbor(i);
 		
-		if (TT.classify(neighbor, TT.get_alpha()) != TT.EXTERIOR) continue;
+		if (TT.classify(neighbor, TT.get_alpha()) == TT.EXTERIOR) continue;
 		
 		Point_2D		sEdge = pore_face->vertex(pore_face->ccw(i))->point();
 		Point_2D		eEdge = pore_face->vertex(pore_face->cw(i))->point();
@@ -203,7 +203,6 @@ searchS2S::findPoreConnections(
 								, std::ofstream&													debugFile
 								, std::ofstream&													errorFile
 								, shaleTools&														stools
-								, bool																addMissedChannelsS2S
 								, bool																addMissedChannelsS2SonBoundaries)
 {
 	bool														err = false;
@@ -478,24 +477,23 @@ searchS2S::findPoreConnections(
 	
 	
 	// UZUPEŁNIANIE BRAKUJĄCYCH KANAŁÓW S2S *************************************************************************
-	if (addMissedChannelsS2S)
-	{
-		err = false;
-		err = findAditionalPoreConnections_S2S(TT, scene, pores_individual_triangles, ret_channels, ret_centers, channelsMaterials, boundaryConditionsPointsStart,
-																	boundaryConditionsPointsEnd, nameOfDiffPermMaterial, changeHydrApertBetweenDifferentMaterials, channelsMaterials, true);
+	err = false;
+	err = findAditionalPoreConnections_S2S(TT, scene, pores_individual_triangles, ret_channels, ret_centers, channelsMaterials, boundaryConditionsPointsStart,
+																boundaryConditionsPointsEnd, nameOfDiffPermMaterial, changeHydrApertBetweenDifferentMaterials, channelsMaterials, true);
 
+	if (!err)
 		err = findAditionalPoreConnections_S2S(TT, scene, pores_individual_triangles, ret_channels, ret_centers, channelsMaterials, boundaryConditionsPointsStart,
-																	boundaryConditionsPointsEnd, nameOfDiffPermMaterial, changeHydrApertBetweenDifferentMaterials, channelsMaterials, false);
-	}
+																boundaryConditionsPointsEnd, nameOfDiffPermMaterial, changeHydrApertBetweenDifferentMaterials, channelsMaterials, false);
 
-	
-	ret_problems.resize(ret_channels.size(),false); // FIXME - niepotrzebne
-	
+
 	if (err)
 	{
 		std::cerr << "\nCRITICAL ERROR: Can't continue ading channels.\n\n";
 		exit(1);
 	}
+	
+	
+	ret_problems.resize(ret_channels.size(),false); // FIXME - niepotrzebne
 	// **************************************************************************************************************
 	
 	

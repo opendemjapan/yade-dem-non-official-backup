@@ -42,7 +42,7 @@ public:
 	void setPoreData(int, Face_handle_2D, Real, bool, int, Eigen::Vector3d, Eigen::Vector3d, Eigen::Vector3d, std::vector< Eigen::Vector3d >);
     void setPoreData(int, Face_handle_2D, Real, pore::pType, Real, std::vector< Eigen::Vector3d >);
 	void setPoreData(int, Face_handle_2D, Real, pore::pType, Real, bool, std::vector< Eigen::Vector3d >);
-	void setPoreData(int, Face_handle_2D, Real, pore::pType, Real, bool, int, Eigen::Vector3d, Eigen::Vector3d, Eigen::Vector3d, std::vector< Eigen::Vector3d >, Real);
+	void setPoreData(int, Face_handle_2D, Real, pore::pType, Real, bool, int, Eigen::Vector3d, Eigen::Vector3d, Eigen::Vector3d, std::vector< Eigen::Vector3d >, Real, bool);
 	void updatePoreToPoreConnectionData(int, Real, Real, Real, Real);
 	void setPoreVertexes(int, std::vector< Eigen::Vector3d >);
 	std::vector< Eigen::Vector3d > getPoreVertexes(int);
@@ -92,7 +92,7 @@ public:
 	void setLiquidPoreVelocity(int, Real);
 	Real getLiquidPoreVelocity(int);
 	pore::pType getPoreBCtype(int);
-	void setPoreBCvalue(int, Real);
+	void setPoreBCvalue(int, Real, bool);
 	void setPoreThermalBCvaluea(int, pore::thermalBCtype tType, Real, Real, Real);
 	void update_dVol(int, Real, Real, std::vector< Eigen::Vector3d >);
 	void setGasVelVector(int, Vector3r);
