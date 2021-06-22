@@ -1719,7 +1719,7 @@ bool flowTools::updatePressuresFromSolution(Real matrixAsize, fluidflowsystem& p
 		/* ********************************************************************************** */
 
 		/* Updating phases fractions in pores next (time n+1) in NEW GRID ******************* */
-		if ( (currPore.pBCtype == pore::pressureBC) || (currPore.pBCtype == pore::fluxBC) )
+		if ( ( (currPore.pBCtype == pore::pressureBC) && !currPore.isBCconservative ) || (currPore.pBCtype == pore::fluxBC) )
 			porecracksys._poresysList[gridStatus::newGrid].setPoreLiquidFracture_next(i, 1.0);
 		else
 			porecracksys._poresysList[gridStatus::newGrid].setPoreLiquidFracture_next(i, vectorAlfaQ[i]);
@@ -2001,7 +2001,7 @@ boost::tuple<int, Real, Real, Real, Real, Real> flowTools::getAvgVariables(pore 
 	
 	
 
-	if (newPore.pBCtype == pore::pressureBC)
+	if ( (newPore.pBCtype == pore::pressureBC) && !newPore.isBCconservative )
 	{
 		newPress = newPore.pBCvalue;
 		newAlfaQ = 1.0;
@@ -2279,7 +2279,7 @@ bool flowTools::transformOldPoresToNewPore(
 					newAvgTemperature = newPore.pBCthermalvalue;
 			}
 			
-			if (newPore.pBCtype == pore::pressureBC)
+			if ( (newPore.pBCtype == pore::pressureBC) && !newPore.isBCconservative )
 			{
 				newAvgPressure = newPore.pBCvalue;
 				_newAlfaQ = newPore.pBCliquidFract;
@@ -2756,7 +2756,7 @@ bool flowTools::transformOldPoresToNewPore(
 	/* CORRECT NEW ALFA Q AND PRESSURE ************************************* */
 	
 	/* RULE Number I */
-	if (newPore.pBCtype == pore::pressureBC)
+	if ( (newPore.pBCtype == pore::pressureBC) && (!newPore.isBCconservative) )
 	{
 		/* THIS PORE HAS PRESCRIBED PRESSURE BOUNDARY CONDITION */
 		if (includeEnegyEquation)

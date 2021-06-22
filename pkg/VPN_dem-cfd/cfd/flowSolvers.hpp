@@ -162,6 +162,7 @@ private:
 	void maxminVelocities(fluidflowsystem& porecracksys);
 	Real getAreaCorossedByChannel(Face_handle_2D, Face_handle_2D);
 	Real getThroatRadius(fluidflowsystem&, poreconnects, int);
+	Real getChannelLength(pore);
 
 };
 

@@ -1203,7 +1203,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 						
 						
 						
-						if ( svr_CompBoundFluxes )
+						if ( svr_CompBoundFluxes || (boost::to_upper_copy(isBCconservative[boundary_pore_iterator->second]) == "CONSERVATIVE") )
 						{
 							// Jeżeli zmienna svr_CompBoundFluxes = true, oblicz średnią wartość strumienia płynu na brzegach, na których zdefiniowano warunki brzegowe,
 							// to warunek brzegowy pressureBC jest przypisywany wyłącznie porom, które mają co najmniej 1 krawędź na brzegu próbki (przypadek 1).
@@ -2090,14 +2090,14 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 							if (ch_mat[ch_id].first)
 							{
 								pcWidth = flowIncreaseDiffPermMaterial_S2S * channelS2SapertureCoeff * initE0Stress;
-								
+
 								pcWidth_max = flowIncreaseDiffPermMaterial_S2S * channelS2SapertureCoeff * initE0Stress;
 								pcWidth_min = flowIncreaseDiffPermMaterial_S2S * channelS2SapertureCoeff * initEInfStress;
 							}
 							else
 							{
 								pcWidth = channelS2SapertureCoeff * initE0Stress;
-								
+
 								pcWidth_max = channelS2SapertureCoeff * initE0Stress;
 								pcWidth_min = channelS2SapertureCoeff * initEInfStress;
 							}
@@ -2109,6 +2109,10 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 							pcWidth_max = channelS2SapertureCoeff * initE0Stress;
 							pcWidth_min = channelS2SapertureCoeff * initEInfStress;
 						}
+						
+						if (id1 == id2)
+							// Kanał S2S pomiędzy kulką a brzegiem
+							pcWidth = (pcWidth_max + pcWidth_min) / 2.0;
 					}
 					else
 					{

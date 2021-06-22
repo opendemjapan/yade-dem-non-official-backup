@@ -58,6 +58,57 @@ flowSolvers::~flowSolvers()
 
 
 /*
+ * SINGLE & MULTI PHASE FLOW
+ * EXPLICIT & IMPLICIT SOLVER
+ * Function computes channel length from pore GC to boundary edge:
+ * poreI	- pore.
+ * 
+ * Function returns value of channel length.
+*/
+Real flowSolvers::getChannelLength(pore poreI)
+{
+	Real			_L = 0.0;
+	Face_handle_2D	poreI_face = poreI.poreFace;
+	K::Triangle_2	triangle( poreI_face ->vertex(0)->point() , poreI_face ->vertex(1)->point() , poreI_face ->vertex(2)->point());
+	Point_2D		ctr = CGAL::centroid(triangle);
+	Point_2D		ctr_BC_point( (poreI.ePointBoundEdge[0] + poreI.sPointBoundEdge[0]) / 2.0, (poreI.ePointBoundEdge[1] + poreI.sPointBoundEdge[1]) / 2.0 );
+	Vector3r		chVector(ctr_BC_point.x() - ctr.x(), ctr_BC_point.y() - ctr.y(), 0.0);
+	Vector3r		normToBound(0.0, 0.0, 0.0);
+	Vector3r		boundVector(poreI.ePointBoundEdge[0] - poreI.sPointBoundEdge[0], poreI.ePointBoundEdge[1] - poreI.sPointBoundEdge[1], 0.0);
+	
+	Eigen::Transform <Real , 3, Eigen::Affine > t = Eigen::Transform <Real, 3, Eigen::Affine>::Identity();
+	
+	t.rotate(Eigen::AngleAxisd( M_PI/2.0 , Vector3r::UnitZ () ));
+	normToBound = t * boundVector;
+	
+	Point_2D		testPoint;
+	Real			edgeLength = 0.0;
+	
+	edgeLength = boundVector.norm();
+	testPoint = Point_2D(ctr_BC_point.x() + (0.005 * edgeLength) * normToBound[0], ctr_BC_point.y() + (0.005 * edgeLength) * normToBound[1]);
+	
+	if (triangle.has_on_bounded_side(testPoint))
+		normToBound = (-1.0) * normToBound;
+	
+	Vector3r		normToBound_normalized = normToBound;
+	Vector3r		chVector_normalized = chVector;
+	
+	normToBound_normalized.normalize();
+	chVector_normalized.normalize();
+	
+	Real			acos = normToBound_normalized.dot(chVector_normalized);
+	
+	
+	chVector = acos * chVector;
+	_L = chVector.norm();
+
+	
+	return _L;
+}
+
+
+
+/*
  * MULTIPHASE FLOW
  * EXPLICIT SOLVER
  * Function computes max, min velocities
@@ -438,6 +489,7 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 	bool						pore_is_totaly_filled = false;
 	char						buffor[300];
 	std::pair<Real, Real>		densities;
+	bool						isToSmooth;
 
 
 	
@@ -455,7 +507,7 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 										_ufi, _ui, _uqs, _ups, _uq_avg, _up_avg, densities, fluxBClength, \
 										vel, fluxBC, tau_p, tau_q, tau_avg, _mieff, totalDP, capPressure, freeBCro, gasVelVect, liquidVelVect, \
 										velocityVect, gasVelPoreVect, liquidVelPoreVect, velocityPoreVect, currVect, gasVel, liquidVel, \
-										density, avg_Height, avg_gas_Height, avg_liquid_Height, chanCounter, buffor, \
+										density, avg_Height, avg_gas_Height, avg_liquid_Height, chanCounter, buffor, isToSmooth, \
 										avgPress, avgGasRe, avgLiquidRe, avgTemperature, count, gradP, mi, ro, gasVect, liquidVect, poreRe, maxPoreCapPressure, \
 										sumEffVelVect, sumEffVelocity, effVelocity, sumArea, area, tempVelVect, capilarPressTreshold, pore_is_totaly_filled, flowDir) \
 								shared(errRes, _opMode, _debugFile, vectorX, vectorAlfaQ, porecracksys, maxCapillaryPressure, prev_dT, _dTime, _errorFile, \
@@ -586,6 +638,8 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 		maxPoreCapPressure = 0.0;
 		capilarPressTreshold = 0.0;
 		
+		isToSmooth = false;
+		
 		
 		
 	
@@ -599,26 +653,26 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 			vectorX[indxI] = avgPress;
 			vectorAlfaQ[indxI] = ftools.roundAlfaQ(avgAlfaQ);
 
-			porecracksys._poresysList[gridStatus::newGrid].setGasRe(indxI, avgGasRe);
-			porecracksys._poresysList[gridStatus::newGrid].setLiquidRe(indxI, avgLiquidRe);
+			alfaQ_I = avgAlfaQ;
+			alfaP_I = 1.0 - alfaQ_I;
+
 			
-			densities = ftools.getFluidPhasesDensities(vectorX[indxI], avgTemperature);
+			densities = ftools.getFluidPhasesDensities(vectorX[indxI], aPore.temperature_prev);
 			roI_P_next = densities.first;
 			roI_Q_next = densities.second;
+		
+			roI_Q = roI_Q_next;
+			roI_P = roI_P_next;
+			
+			isToSmooth = true;
+		}
+		else
+		{
+			alfaQ_I = aPore.alfaQ_prev;
+			alfaP_I = 1.0 - alfaQ_I;
 
-
-			if (_opMode == runModeType::debugMode)
-			{
-				sprintf(buffor, "    New pressure        = %1.20e [Pa]\n", vectorX[indxI]); _debugFile << buffor;
-				sprintf(buffor, "    Old pressure        = %1.20e [Pa]\n", aPore.pPressure_prev); _debugFile << buffor;
-				sprintf(buffor, "    New alfa Q          = %1.20e [-]\n", vectorAlfaQ[indxI]); _debugFile << buffor;
-				sprintf(buffor, "    Old alfa Q          = %1.20e [-]\n", aPore.alfaQ_prev); _debugFile << buffor;
-
-				_debugFile.flush();
-			}
-
-
-			continue;
+			roI_Q = aPore.ro_Q_prev;
+			roI_P = aPore.ro_P_prev;
 		}
 
 		
@@ -626,20 +680,6 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 
 		switch (aPore.pBCtype)
 		{
-			case pore::pressureBC:
-				vectorX[indxI] = aPore.pBCvalue;
-				vectorAlfaQ[indxI] = aPore.pBCliquidFract;
-				
-				/* UPDATE DENSITIES ************************************************************** */
-				densities = ftools.getFluidPhasesDensities(vectorX[indxI], operatingTemperature);
-				roI_P_next = densities.first;
-				roI_Q_next = densities.second;
-							
-				porecracksys._poresysList[gridStatus::newGrid].setPoreGasRo_next(indxI, roI_P_next);
-				porecracksys._poresysList[gridStatus::newGrid].setPoreLiquidRo_next(indxI, roI_Q_next);
-				/* ******************************************************************************* */
-
-				break;
 			case pore::periodicBC:
 				/* NO MORE SUPPORTED */
 				std::cerr << "CRITICAL ERROR:   Periodic boundary conditions are not supported till now.\n";
@@ -652,6 +692,7 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 				errRes = flowTools::solveError;
 
 				break;
+			case pore::pressureBC:
 			case pore::free:
 			case pore::fluxBC:
 			case pore::noBC:
@@ -751,19 +792,35 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 							if ((alfaQ_I >= 1.0) && (alfaQ_J < 1.0))
 							{
 								// CAPILLARY FLOW FROM PORE I TO PORE J
+//								if (dP >= 0)
+//								{
+//									totalDP = dP + capPressure;
+//									flowDir = flowDirType::I_to_J;
+//								}
+//								else if ( (dP < 0) && (fabs(dP) > capPressure) )
+//								{
+//									totalDP = dP + capPressure;
+//									flowDir = flowDirType::J_to_I;
+//								}
+//								else if ( (dP < 0) && (fabs(dP) <= capPressure) )
+//								{
+//									totalDP = dP + capPressure;
+//									flowDir = flowDirType::no_flow;
+//								}
+								
 								if (dP >= 0)
 								{
-									totalDP = dP + capPressure;
+									totalDP = capPressure;
 									flowDir = flowDirType::I_to_J;
 								}
 								else if ( (dP < 0) && (fabs(dP) > capPressure) )
 								{
-									totalDP = dP + capPressure;
+									totalDP = 0.0;
 									flowDir = flowDirType::J_to_I;
 								}
 								else if ( (dP < 0) && (fabs(dP) <= capPressure) )
 								{
-									totalDP = dP + capPressure;
+									totalDP = capPressure;
 									flowDir = flowDirType::no_flow;
 								}
 								
@@ -772,19 +829,35 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 							else if ((alfaQ_J >= 1.0) && (alfaQ_I < 1.0))
 							{
 								// CAPILLARY FLOW FROM PORE J TO PORE I
+//								if (dP <= 0)
+//								{
+//									totalDP = dP - capPressure;
+//									flowDir = flowDirType::J_to_I;
+//								}
+//								else if ( (dP > 0) && (fabs(dP) > capPressure) )
+//								{
+//									totalDP = dP - capPressure;
+//									flowDir = flowDirType::no_flow;
+//								}
+//								else if ( (dP > 0) && (fabs(dP) <= capPressure) )
+//								{
+//									totalDP = dP - capPressure;
+//									flowDir = flowDirType::I_to_J;
+//								}
+								
 								if (dP <= 0)
 								{
-									totalDP = dP - capPressure;
+									totalDP = -capPressure;
 									flowDir = flowDirType::J_to_I;
 								}
 								else if ( (dP > 0) && (fabs(dP) > capPressure) )
 								{
-									totalDP = dP - capPressure;
+									totalDP = 0.0;
 									flowDir = flowDirType::no_flow;
 								}
 								else if ( (dP > 0) && (fabs(dP) <= capPressure) )
 								{
-									totalDP = dP - capPressure;
+									totalDP = -capPressure;
 									flowDir = flowDirType::I_to_J;
 								}
 								
@@ -827,13 +900,6 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 
 									break;
 								case capillary:
-//									if (flowDir == flowDirType::I_to_J)
-//										volFluxQ = -( ( pow(_H * (1.0 - alfaQ_J), 3.0) * totalDP ) / ( 12.0 * _mieff * _L ) );
-//									else if (flowDir == flowDirType::J_to_I)
-//										volFluxQ = -( ( pow(_H * (1.0 - alfaQ_I), 3.0) * totalDP ) / ( 12.0 * _mieff * _L ) );
-//									else
-//										volFluxQ = 0.0;
-									
 									volFluxQ = -( ( pow(_H, 3.0) * totalDP ) / ( 12.0 * _mieff * _L ) );
 									
 									volFluxP = 0.0;
@@ -977,13 +1043,6 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 
 								break;
 							case capillary:
-//								if (flowDir == flowDirType::I_to_J)
-//									vel = volFluxQ / (_H * (1.0 - alfaQ_J));
-//								else if (flowDir == flowDirType::J_to_I)
-//									vel = volFluxQ / (_H * (1.0 - alfaQ_I));
-//								else
-//									vel = 0.0;
-								
 								vel = volFluxQ / _H;
 								
 								vel_Q = fabs(vel);
@@ -1120,307 +1179,369 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 				/* ***************************************************************************** */
 
 
-				/* CORRECTING FLUXES FOR free BOUNDARY CONDITIONS ******************************** */
-				if (aPore.pBCtype == pore::free)
+				if (!isToSmooth)
 				{
-					freeBClength = sqrt(pow(aPore.ePointBoundEdge[0] - aPore.sPointBoundEdge[0], 2.0) + pow(aPore.ePointBoundEdge[1] - aPore.sPointBoundEdge[1], 2.0));
-					_mieff = liquidMi * _psFillRate + gasMi * (1.0 - _psFillRate);
-					freeVolFlux = -boundaryFreePermeability * (1.0 * freeBClength) * (aPore.pPressure_prev - _initialPressure) / (_mieff * (100.0 * maxSpecLength));
-
-					if (fullEOSmodel)
-						freeBCro = ftools.getLiquidPhaseDensity_RealGas_full(aPore.pPressure_prev, initFluidTemperature) * aPore.alfaQ_prev + ftools.getGasPhaseDensity_RealGas_full(aPore.pPressure_prev, initFluidTemperature) * aPore.alfaP_prev;
-					else
-						freeBCro = ftools.getLiquidPhaseDensity_RealGas(aPore.pPressure_prev, initFluidTemperature) * aPore.alfaQ_prev + ftools.getGasPhaseDensity_RealGas_full(aPore.pPressure_prev, initFluidTemperature) * aPore.alfaP_prev;
-
-
-					sumMassRateQ += freeVolFlux * freeBCro * aPore.alfaQ_prev;
-					sumMassRateP += freeVolFlux * freeBCro * aPore.alfaP_prev;
-
-					if (maxFreeBCflux < fabs(freeVolFlux))
-						maxFreeBCflux = fabs(freeVolFlux);
-
-					if (chanCounter > 0)
+					/* CORRECTING FLUXES FOR free BOUNDARY CONDITIONS ******************************** */
+					if (aPore.pBCtype == pore::free)
 					{
-						sumEffVelocity = sumEffVelocity / sumArea + freeVolFlux;
+						freeBClength = sqrt(pow(aPore.ePointBoundEdge[0] - aPore.sPointBoundEdge[0], 2.0) + pow(aPore.ePointBoundEdge[1] - aPore.sPointBoundEdge[1], 2.0));
+						_mieff = liquidMi * _psFillRate + gasMi * (1.0 - _psFillRate);
+						freeVolFlux = -boundaryFreePermeability * (1.0 * freeBClength) * (aPore.pPressure_prev - _initialPressure) / (_mieff * (100.0 * maxSpecLength));
+
+						if (fullEOSmodel)
+							freeBCro = ftools.getLiquidPhaseDensity_RealGas_full(aPore.pPressure_prev, initFluidTemperature) * aPore.alfaQ_prev + ftools.getGasPhaseDensity_RealGas_full(aPore.pPressure_prev, initFluidTemperature) * aPore.alfaP_prev;
+						else
+							freeBCro = ftools.getLiquidPhaseDensity_RealGas(aPore.pPressure_prev, initFluidTemperature) * aPore.alfaQ_prev + ftools.getGasPhaseDensity_RealGas_full(aPore.pPressure_prev, initFluidTemperature) * aPore.alfaP_prev;
+
+
+						sumMassRateQ += freeVolFlux * freeBCro * aPore.alfaQ_prev;
+						sumMassRateP += freeVolFlux * freeBCro * aPore.alfaP_prev;
+
+						if (maxFreeBCflux < fabs(freeVolFlux))
+							maxFreeBCflux = fabs(freeVolFlux);
+
+						if (chanCounter > 0)
+						{
+							sumEffVelocity = sumEffVelocity / sumArea + freeVolFlux;
+						}
+						else
+							sumEffVelocity = freeVolFlux * freeBClength;
+
+
+						/* CORRECT VELOCITY VECTORS IN PORE ******************************************** */
+						Vector3r	boundaryFluxVect = ftools.getVectorNormalToBoundary(aPore);
+
+						liquidVelPoreVect = 0.5 * (liquidVelPoreVect + freeVolFlux * boundaryFluxVect);
+						velocityPoreVect = 0.5 * (velocityPoreVect + freeVolFlux * boundaryFluxVect);
+
+						porecracksys._poresysList[gridStatus::newGrid].setLiquidVelVector(indxI, liquidVelPoreVect);
+						porecracksys._poresysList[gridStatus::newGrid].setVelocityVector(indxI, velocityPoreVect);
+						/* ***************************************************************************** */
 					}
-					else
-						sumEffVelocity = freeVolFlux * freeBClength;
-					
-					
-					/* CORRECT VELOCITY VECTORS IN PORE ******************************************** */
-					Vector3r	boundaryFluxVect = ftools.getVectorNormalToBoundary(aPore);
-
-					liquidVelPoreVect = 0.5 * (liquidVelPoreVect + freeVolFlux * boundaryFluxVect);
-					velocityPoreVect = 0.5 * (velocityPoreVect + freeVolFlux * boundaryFluxVect);
-
-					porecracksys._poresysList[gridStatus::newGrid].setLiquidVelVector(indxI, liquidVelPoreVect);
-					porecracksys._poresysList[gridStatus::newGrid].setVelocityVector(indxI, velocityPoreVect);
-					/* ***************************************************************************** */
-				}
 
 
-				/* ADD BC : FLUX *************************************************************** */
-				if (aPore.pBCtype == pore::fluxBC)
-				{
-					fluxBClength = sqrt(pow(aPore.ePointBoundEdge[0] - aPore.sPointBoundEdge[0], 2.0) + pow(aPore.ePointBoundEdge[1] - aPore.sPointBoundEdge[1], 2.0));
-					computeNewAlfaQ = false;
-					newAlfaQ = 1.0;
-					vectorAlfaQ[indxI] = newAlfaQ;
-
-					fluxBC = roI_Q * aPore.pBCvalue * fluxBClength * _dTime;
-					sumMassRateQ += fluxBC;
-					sumMassRateP = 0.0;
-
-					if (chanCounter > 0)
+					/* ADD BC : FLUX *************************************************************** */
+					if (aPore.pBCtype == pore::fluxBC)
 					{
-						sumArea += fluxBClength;
-						sumEffVelocity = (sumEffVelocity + aPore.pBCvalue*fluxBClength) / sumArea;
+						fluxBClength = sqrt(pow(aPore.ePointBoundEdge[0] - aPore.sPointBoundEdge[0], 2.0) + pow(aPore.ePointBoundEdge[1] - aPore.sPointBoundEdge[1], 2.0));
+						computeNewAlfaQ = false;
+						newAlfaQ = 1.0;
+						vectorAlfaQ[indxI] = newAlfaQ;
+
+						fluxBC = roI_Q * aPore.pBCvalue * fluxBClength * _dTime;
+						sumMassRateQ += fluxBC;
+						sumMassRateP = 0.0;
+
+						if (chanCounter > 0)
+						{
+							sumArea += fluxBClength;
+							sumEffVelocity = (sumEffVelocity + aPore.pBCvalue*fluxBClength) / sumArea;
+						}
+						else
+							sumEffVelocity = 0.0;
+
+
+						/* CORRECT VELOCITY VECTORS IN PORE ******************************************** */
+						Vector3r	boundaryFluxVect = ftools.getVectorNormalToBoundary(aPore);
+
+						liquidVelPoreVect = 0.5 * (liquidVelPoreVect + aPore.pBCvalue * boundaryFluxVect);
+						velocityPoreVect = 0.5 * (velocityPoreVect + aPore.pBCvalue * boundaryFluxVect);
+
+						porecracksys._poresysList[gridStatus::newGrid].setLiquidVelVector(indxI, liquidVelPoreVect);
+						porecracksys._poresysList[gridStatus::newGrid].setVelocityVector(indxI, velocityPoreVect);
+						/* ***************************************************************************** */
 					}
-					else
-						sumEffVelocity = 0.0;
-					
-					
-					/* CORRECT VELOCITY VECTORS IN PORE ******************************************** */
-					Vector3r	boundaryFluxVect = ftools.getVectorNormalToBoundary(aPore);
-						
-					liquidVelPoreVect = 0.5 * (liquidVelPoreVect + aPore.pBCvalue * boundaryFluxVect);
-					velocityPoreVect = 0.5 * (velocityPoreVect + aPore.pBCvalue * boundaryFluxVect);
-
-					porecracksys._poresysList[gridStatus::newGrid].setLiquidVelVector(indxI, liquidVelPoreVect);
-					porecracksys._poresysList[gridStatus::newGrid].setVelocityVector(indxI, velocityPoreVect);
-					/* ***************************************************************************** */
-				}
 
 
-				/* IF THERE IS NO FLUID FLOW *************************************************** */
-				if ( (sumMassRateQ == 0.0) && (sumMassRateP == 0.0) )
-				{
-					if (!updatePoreVolumes || (aPore.dVol == 0.0))
+					/* IF THERE IS NO FLUID FLOW *************************************************** */
+					if ( (sumMassRateQ == 0.0) && (sumMassRateP == 0.0) )
+					{
+						if (!updatePoreVolumes || (aPore.dVol == 0.0))
+						{
+							computeNewAlfaQ = false;
+							computeNewPressure = false;
+							newAlfaQ = alfaQ_I;
+
+							vectorX[indxI] = aPore.pPressure_prev;
+							vectorAlfaQ[indxI] = newAlfaQ;
+
+							roI_P_next = aPore.ro_P_prev;
+							roI_Q_next = aPore.ro_Q_prev;
+						}
+					}
+					else if (use_SNAP_OFF_model && includeCapillaryPressure && pore_is_totaly_filled)
 					{
 						computeNewAlfaQ = false;
 						computeNewPressure = false;
-						newAlfaQ = alfaQ_I;
-						
-						vectorX[indxI] = aPore.pPressure_prev;
+						newAlfaQ = 1.0;
+
 						vectorAlfaQ[indxI] = newAlfaQ;
-						
+						vectorX[indxI] = aPore.pPressure_prev;
+
 						roI_P_next = aPore.ro_P_prev;
 						roI_Q_next = aPore.ro_Q_prev;
 					}
-				}
-				else if (use_SNAP_OFF_model && includeCapillaryPressure && pore_is_totaly_filled)
-				{
-					computeNewAlfaQ = false;
-					computeNewPressure = false;
-					newAlfaQ = 1.0;
 					
-					vectorAlfaQ[indxI] = newAlfaQ;
-					vectorX[indxI] = aPore.pPressure_prev;
-
-					roI_P_next = aPore.ro_P_prev;
-					roI_Q_next = aPore.ro_Q_prev;
-				}
-				
-				
-				/* NEW PHASE FRACTIONS : VOLUME CHANGE INCLUDED ******************************** */
-				if (computeNewAlfaQ)
-				{
-					if ( (alfaQ_I >= fabs(1.0 - fractPrecision)) && (sumMassRateP == 0.0) )
-						newAlfaQ = 1.0;
-					else if ( (alfaP_I >= fabs(1.0 - fractPrecision)) && (sumMassRateQ == 0.0) )
-						newAlfaQ = 0.0;
-					else
+					
+					if ( (aPore.pBCtype == pore::pressureBC) && !aPore.isBCconservative)
 					{
-						alfaRes = ftools.compAlfaQ(indxI, roI_Q, roI_P, aPore.pVolume, aPore.pVolume+aPore.dVol, alfaQ_I, alfaP_I, sumMassRateQ, sumMassRateP, _errorFile, _dTime);
+						computeNewAlfaQ = false;
+						computeNewPressure = false;
 
-						if (!alfaRes.first)
+						vectorX[indxI] = aPore.pBCvalue;
+						
+						newAlfaQ = 1.0;
+						vectorAlfaQ[indxI] = newAlfaQ;
+
+
+						densities = ftools.getFluidPhasesDensities(vectorX[indxI], aPore.temperature_prev);
+						roI_P_next = densities.first;
+						roI_Q_next = densities.second;
+					}
+					else if ( (aPore.pBCtype == pore::pressureBC) && aPore.isBCconservative && aPore.isOnEdge)
+					{
+						// uproszczony sposób obliczeń - FIXME
+						computeNewAlfaQ = true;
+						computeNewPressure = true;
+						
+						fluxBClength = sqrt(pow(aPore.ePointBoundEdge[0] - aPore.sPointBoundEdge[0], 2.0) + pow(aPore.ePointBoundEdge[1] - aPore.sPointBoundEdge[1], 2.0));
+						_mieff = liquidMi * aPore.alfaQ_prev + gasMi * aPore.alfaP_prev;
+						
+						_L = getChannelLength(aPore);
+						
+						totalDP = aPore.pPressure_prev - aPore.pBCvalue;
+						volFluxQ = -( ( pow(_H * aPore.alfaQ_prev, 3.0) * totalDP ) / ( 12.0 * liquidMi * _L ) );
+						volFluxP = -( ( pow(_H * aPore.alfaP_prev, 3.0) * totalDP ) / ( 12.0 * gasMi * _L ) );
+						
+
+						vel_Q = volFluxQ / (_H * aPore.alfaQ_prev);
+						vel_P = volFluxP / (_H * aPore.alfaP_prev);
+
+						liquidVel = -( ( pow(_H, 3.0) * totalDP ) / ( 12.0 * _mieff * _L ) );
+						
+						sumMassRateQ += roI_Q * volFluxQ;
+						sumMassRateP += roI_P * volFluxP;
+						
+						if (chanCounter > 0)
 						{
-							newAlfaQ = alfaRes.second;
-							
-							if (skipTransformation && Runge_Kutta_correction)
-							{
-								Real	prev_Val = porecracksys._poresysList[gridStatus::oldGrid].getPoreAccess(j).alfaQ_prev;
-								Real	curr_Val = aPore.alfaQ_prev;
-								Real	next_Val = newAlfaQ;
+							sumArea += _H;
+							sumEffVelocity = (sumEffVelocity + liquidVel * _H) / sumArea;
+						}
+						else
+							sumEffVelocity = liquidVel;
+						
+						/* CORRECT VELOCITY VECTORS IN PORE ******************************************** */
+						Vector3r	boundaryFluxVect = ftools.getVectorNormalToBoundary(aPore);
 
-								newAlfaQ = ftools.correctSolution_RungeKutta(prev_Val, curr_Val, next_Val, prev_dT, _dTime);
+						liquidVelPoreVect = 0.5 * (liquidVelPoreVect + liquidVel * boundaryFluxVect);
+						velocityPoreVect = 0.5 * (velocityPoreVect + liquidVel * boundaryFluxVect);
+
+						porecracksys._poresysList[gridStatus::newGrid].setLiquidVelVector(indxI, liquidVelPoreVect);
+						porecracksys._poresysList[gridStatus::newGrid].setVelocityVector(indxI, velocityPoreVect);
+						/* ***************************************************************************** */
+					}
+
+
+					/* NEW PHASE FRACTIONS : VOLUME CHANGE INCLUDED ******************************** */
+					if (computeNewAlfaQ)
+					{
+						if ( (alfaQ_I >= fabs(1.0 - fractPrecision)) && (sumMassRateP == 0.0) )
+							newAlfaQ = 1.0;
+						else if ( (alfaP_I >= fabs(1.0 - fractPrecision)) && (sumMassRateQ == 0.0) )
+							newAlfaQ = 0.0;
+						else
+						{
+							alfaRes = ftools.compAlfaQ(indxI, roI_Q, roI_P, aPore.pVolume, aPore.pVolume+aPore.dVol, alfaQ_I, alfaP_I, sumMassRateQ, sumMassRateP, _errorFile, _dTime);
+
+							if (!alfaRes.first)
+							{
+								newAlfaQ = alfaRes.second;
+
+								if (skipTransformation && Runge_Kutta_correction)
+								{
+									Real	prev_Val = porecracksys._poresysList[gridStatus::oldGrid].getPoreAccess(j).alfaQ_prev;
+									Real	curr_Val = aPore.alfaQ_prev;
+									Real	next_Val = newAlfaQ;
+
+									newAlfaQ = ftools.correctSolution_RungeKutta(prev_Val, curr_Val, next_Val, prev_dT, _dTime);
+								}
+							}
+							else
+							{
+								std::cerr << "ERROR:   Computing new alfa Q value failed.\n";
+								errRes =  flowTools::solveNotConverged;
+								continue;
+							}
+						}
+					}
+					/* ***************************************************************************** */
+
+
+
+					/* NEW PRESSURE IN PORE ******************************************************** */
+					if (computeNewPressure)
+					{
+						gradP = 0.0;
+
+
+						if (newAlfaQ >= 1.0)
+						{
+							roI_Q_next = ( (roI_Q * aPore.pVolume * alfaQ_I + _dTime * sumMassRateQ) / ( (aPore.pVolume + aPore.dVol) * newAlfaQ) );
+
+							vectorX[indxI] = ftools.computePressure_IdealGas(flowTools::fluidType::liquid, roI_Q_next, operatingTemperature);
+
+							gradP = vectorX[indxI] - aPore.pPressure_prev;
+
+							if (fabs(gradP) > (maxGradPressure * aPore.pPressure_prev))
+							{
+								if (gradP < 0.0)
+									vectorX[indxI] = (1.0 - maxGradPressure/2.0) * aPore.pPressure_prev;
+								else
+									vectorX[indxI] = (1.0 + maxGradPressure/2.0) * aPore.pPressure_prev;
+
+								densities = ftools.getFluidPhasesDensities(vectorX[indxI], operatingTemperature);
+								roI_P_next = densities.first;
+								roI_Q_next = densities.second;
+							}
+							else
+							{
+								densities = ftools.getFluidPhasesDensities(vectorX[indxI], operatingTemperature);
+								roI_P_next = densities.first;
+							}
+						}
+						else if ( (newAlfaQ > 0.25) && (newAlfaQ < 1.0) )
+						{
+							roI_Q_next = ( (roI_Q * aPore.pVolume * alfaQ_I + _dTime * sumMassRateQ) / ( (aPore.pVolume + aPore.dVol) * newAlfaQ) );
+							roI_P_next = ( (roI_P * aPore.pVolume * alfaP_I + _dTime * sumMassRateP) / ( (aPore.pVolume + aPore.dVol) * (1.0-newAlfaQ)) );
+
+							vectorX[indxI] = ftools.computePressure_IdealGas(flowTools::fluidType::liquid, roI_Q_next, operatingTemperature);
+
+							gradP = vectorX[indxI] - aPore.pPressure_prev;
+
+							if (fabs(gradP) > (maxGradPressure * aPore.pPressure_prev))
+							{
+								if (gradP < 0.0)
+									vectorX[indxI] = (1.0 - maxGradPressure/2.0) * aPore.pPressure_prev;
+								else
+									vectorX[indxI] = (1.0 + maxGradPressure/2.0) * aPore.pPressure_prev;
+
+								densities = ftools.getFluidPhasesDensities(vectorX[indxI], operatingTemperature);
+								roI_P_next = densities.first;
+								roI_Q_next = densities.second;
 							}
 						}
 						else
 						{
-							std::cerr << "ERROR:   Computing new alfa Q value failed.\n";
-							errRes =  flowTools::solveNotConverged;
-							continue;
+							roI_P_next = ( (roI_P * aPore.pVolume * alfaP_I + _dTime * sumMassRateP) / ( (aPore.pVolume + aPore.dVol) * (1.0-newAlfaQ)) );
+							roI_Q_next = ( (roI_Q * aPore.pVolume * alfaQ_I + _dTime * sumMassRateQ) / ( (aPore.pVolume + aPore.dVol) * newAlfaQ) );
+
+							vectorX[indxI] = ftools.computePressure_IdealGas(flowTools::fluidType::gas, roI_P_next, operatingTemperature);
+
+							gradP = vectorX[indxI] - aPore.pPressure_prev;
+
+							if (fabs(gradP) > (maxGradPressure * aPore.pPressure_prev))
+							{
+								if (gradP < 0.0)
+									vectorX[indxI] = (1.0 - maxGradPressure/2.0) * aPore.pPressure_prev;
+								else
+									vectorX[indxI] = (1.0 + maxGradPressure/2.0) * aPore.pPressure_prev;
+
+								densities = ftools.getFluidPhasesDensities(vectorX[indxI], operatingTemperature);
+								roI_P_next = densities.first;
+								roI_Q_next = densities.second;
+							}
 						}
 					}
-				}
-				/* ***************************************************************************** */
+					/* ***************************************************************************** */
+
+
+					/* NEW ALFA Q IN PORE ********************************************************** */
+					if (computeNewAlfaQ)
+						vectorAlfaQ[indxI] = ftools.roundAlfaQ(newAlfaQ);
+					/* ***************************************************************************** */
 
 
 
-				/* NEW PRESSURE IN PORE ******************************************************** */
-				if (computeNewPressure)
-				{
-					gradP = 0.0;
+					// *******************************************************************************
+					// COMPUTING EFFECTIVE VELOCITY IN PORE FOR HEAT TRANSFER ************************
+					tempVelVect = velocityPoreVect;
+
+					tempVelVect.normalize();
+					sumEffVelVect = fabs(sumEffVelocity)*tempVelVect;
+
+					porecracksys._poresysList[gridStatus::newGrid].setEffVelocityVector(indxI, sumEffVelVect);
+
+					if (maxPoreVelocity < sumEffVelVect.norm())
+						maxPoreVelocity = sumEffVelVect.norm();
+					// *******************************************************************************
 
 
-					if (newAlfaQ >= 1.0)
+
+					/* REYNOLDS NUMBER IN PORE ***************************************************** */
+					if (computeNewPressure)
 					{
-						roI_Q_next = ( (roI_Q * aPore.pVolume * alfaQ_I + _dTime * sumMassRateQ) / ( (aPore.pVolume + aPore.dVol) * newAlfaQ) );
-						
-						vectorX[indxI] = ftools.computePressure_IdealGas(flowTools::fluidType::liquid, roI_Q_next, operatingTemperature);
-
-						gradP = vectorX[indxI] - aPore.pPressure_prev;
-
-						if (fabs(gradP) > (maxGradPressure * aPore.pPressure_prev))
-						{
-							if (gradP < 0.0)
-								vectorX[indxI] = (1.0 - maxGradPressure/2.0) * aPore.pPressure_prev;
-							else
-								vectorX[indxI] = (1.0 + maxGradPressure/2.0) * aPore.pPressure_prev;
-							
-							densities = ftools.getFluidPhasesDensities(vectorX[indxI], operatingTemperature);
-							roI_P_next = densities.first;
-							roI_Q_next = densities.second;
-						}
+						if (gasVelPoreVect.norm() >= 0.0)
+							poreRe = roI_P_next * gasVelPoreVect.norm() * avg_gas_Height / gasMi;
 						else
-						{
-							densities = ftools.getFluidPhasesDensities(vectorX[indxI], operatingTemperature);
-							roI_P_next = densities.first;
-						}
-					}
-					else if ( (newAlfaQ > 0.25) && (newAlfaQ < 1.0) )
-					{
-						roI_Q_next = ( (roI_Q * aPore.pVolume * alfaQ_I + _dTime * sumMassRateQ) / ( (aPore.pVolume + aPore.dVol) * newAlfaQ) );
-						roI_P_next = ( (roI_P * aPore.pVolume * alfaP_I + _dTime * sumMassRateP) / ( (aPore.pVolume + aPore.dVol) * (1.0-newAlfaQ)) );
-						
-						vectorX[indxI] = ftools.computePressure_IdealGas(flowTools::fluidType::liquid, roI_Q_next, operatingTemperature);
+							poreRe = 0.0;
 
-						gradP = vectorX[indxI] - aPore.pPressure_prev;
+						porecracksys._poresysList[gridStatus::newGrid].setGasRe(indxI, poreRe);
 
-						if (fabs(gradP) > (maxGradPressure * aPore.pPressure_prev))
-						{
-							if (gradP < 0.0)
-								vectorX[indxI] = (1.0 - maxGradPressure/2.0) * aPore.pPressure_prev;
-							else
-								vectorX[indxI] = (1.0 + maxGradPressure/2.0) * aPore.pPressure_prev;
-							
-							densities = ftools.getFluidPhasesDensities(vectorX[indxI], operatingTemperature);
-							roI_P_next = densities.first;
-							roI_Q_next = densities.second;
-						}
+
+						if (gasVelPoreVect.norm() >= 0.0)
+							poreRe = roI_Q_next * liquidVelPoreVect.norm() * avg_liquid_Height / liquidMi;
+						else
+							poreRe = 0.0;
+
+						porecracksys._poresysList[gridStatus::newGrid].setLiquidRe(indxI, poreRe);
+
+
+						mi = gasMi * (1.0 - vectorAlfaQ[indxI]) + liquidMi * vectorAlfaQ[indxI];
+						ro = roI_P_next * (1.0 - vectorAlfaQ[indxI]) + roI_Q_next * vectorAlfaQ[indxI];
+
+						if (velocityPoreVect.norm() > 0.0)
+							poreRe = ro * velocityPoreVect.norm() * avg_Height / mi;
+						else
+							poreRe = 0.0;
+
+						porecracksys._poresysList[gridStatus::newGrid].setFluidRe(indxI, poreRe);
 					}
 					else
 					{
-						roI_P_next = ( (roI_P * aPore.pVolume * alfaP_I + _dTime * sumMassRateP) / ( (aPore.pVolume + aPore.dVol) * (1.0-newAlfaQ)) );
-						roI_Q_next = ( (roI_Q * aPore.pVolume * alfaQ_I + _dTime * sumMassRateQ) / ( (aPore.pVolume + aPore.dVol) * newAlfaQ) );
-						
-						vectorX[indxI] = ftools.computePressure_IdealGas(flowTools::fluidType::gas, roI_P_next, operatingTemperature);
-
-						gradP = vectorX[indxI] - aPore.pPressure_prev;
-
-						if (fabs(gradP) > (maxGradPressure * aPore.pPressure_prev))
-						{
-							if (gradP < 0.0)
-								vectorX[indxI] = (1.0 - maxGradPressure/2.0) * aPore.pPressure_prev;
-							else
-								vectorX[indxI] = (1.0 + maxGradPressure/2.0) * aPore.pPressure_prev;
-							
-							densities = ftools.getFluidPhasesDensities(vectorX[indxI], operatingTemperature);
-							roI_P_next = densities.first;
-							roI_Q_next = densities.second;
-						}
-					}
-				}
-				/* ***************************************************************************** */
+						porecracksys._poresysList[gridStatus::newGrid].setGasRe(indxI, roI_P * gasVelPoreVect.norm() * avg_gas_Height / gasMi);
+						porecracksys._poresysList[gridStatus::newGrid].setLiquidRe(indxI, roI_Q * liquidVelPoreVect.norm() * avg_liquid_Height / liquidMi);
 
 
-				/* NEW ALFA Q IN PORE ********************************************************** */
-				if (computeNewAlfaQ)
-					vectorAlfaQ[indxI] = ftools.roundAlfaQ(newAlfaQ);
-				/* ***************************************************************************** */
-				
-				
-				
-				// *******************************************************************************
-				// COMPUTING EFFECTIVE VELOCITY IN PORE FOR HEAT TRANSFER ************************
-				tempVelVect = velocityPoreVect;
+						mi = gasMi * (1.0 - vectorAlfaQ[indxI]) + liquidMi * vectorAlfaQ[indxI];
+						ro = roI_P * (1.0 - vectorAlfaQ[indxI]) + roI_Q * vectorAlfaQ[indxI];
 
-				tempVelVect.normalize();
-				sumEffVelVect = fabs(sumEffVelocity)*tempVelVect;
-
-				porecracksys._poresysList[gridStatus::newGrid].setEffVelocityVector(indxI, sumEffVelVect);
-				
-				if (maxPoreVelocity < sumEffVelVect.norm())
-					maxPoreVelocity = sumEffVelVect.norm();
-				// *******************************************************************************
-
-
-
-				/* REYNOLDS NUMBER IN PORE ***************************************************** */
-				if (computeNewPressure)
-				{
-					if (gasVelPoreVect.norm() >= 0.0)
-						poreRe = roI_P_next * gasVelPoreVect.norm() * avg_gas_Height / gasMi;
-					else
-						poreRe = 0.0;
-
-					porecracksys._poresysList[gridStatus::newGrid].setGasRe(indxI, poreRe);
-					
-					
-					if (gasVelPoreVect.norm() >= 0.0)
-						poreRe = roI_Q_next * liquidVelPoreVect.norm() * avg_liquid_Height / liquidMi;
-					else
-						poreRe = 0.0;
-					
-					porecracksys._poresysList[gridStatus::newGrid].setLiquidRe(indxI, poreRe);
-
-
-					mi = gasMi * (1.0 - vectorAlfaQ[indxI]) + liquidMi * vectorAlfaQ[indxI];
-					ro = roI_P_next * (1.0 - vectorAlfaQ[indxI]) + roI_Q_next * vectorAlfaQ[indxI];
-
-					if (velocityPoreVect.norm() > 0.0)
 						poreRe = ro * velocityPoreVect.norm() * avg_Height / mi;
-					else
-						poreRe = 0.0;
-							
-					porecracksys._poresysList[gridStatus::newGrid].setFluidRe(indxI, poreRe);
-				}
-				else
-				{
-					porecracksys._poresysList[gridStatus::newGrid].setGasRe(indxI, roI_P * gasVelPoreVect.norm() * avg_gas_Height / gasMi);
-					porecracksys._poresysList[gridStatus::newGrid].setLiquidRe(indxI, roI_Q * liquidVelPoreVect.norm() * avg_liquid_Height / liquidMi);
+						if (poreRe < 0.0)
+							poreRe = 0.0;
+						else if (poreRe > 100000.0)
+							poreRe = 100000.0;
+
+						porecracksys._poresysList[gridStatus::newGrid].setFluidRe(indxI, poreRe);
+					}
+					/* ***************************************************************************** */
 
 
-					mi = gasMi * (1.0 - vectorAlfaQ[indxI]) + liquidMi * vectorAlfaQ[indxI];
-					ro = roI_P * (1.0 - vectorAlfaQ[indxI]) + roI_Q * vectorAlfaQ[indxI];
-					
-					poreRe = ro * velocityPoreVect.norm() * avg_Height / mi;
-					if (poreRe < 0.0)
-						poreRe = 0.0;
-					else if (poreRe > 100000.0)
-						poreRe = 100000.0;
 
-					porecracksys._poresysList[gridStatus::newGrid].setFluidRe(indxI, poreRe);
-				}
-				/* ***************************************************************************** */
+					/* UPDATE DENSITIES ************************************************************** */
+					porecracksys._poresysList[gridStatus::newGrid].setPoreGasRo_next(indxI, roI_P_next);
+					porecracksys._poresysList[gridStatus::newGrid].setPoreLiquidRo_next(indxI, roI_Q_next);
+					/* ******************************************************************************* */
 
-			
-				
-				/* UPDATE DENSITIES ************************************************************** */
-				porecracksys._poresysList[gridStatus::newGrid].setPoreGasRo_next(indxI, roI_P_next);
-				porecracksys._poresysList[gridStatus::newGrid].setPoreLiquidRo_next(indxI, roI_Q_next);
-				/* ******************************************************************************* */
-				
-				
 
-				if (_opMode == runModeType::debugMode)
-				{
-					gasVect = porecracksys._poresysList[gridStatus::newGrid].getGasVelVector(indxI);
-					liquidVect = porecracksys._poresysList[gridStatus::newGrid].getLiquidVelVector(indxI);
 
-					poreDEBUGinfo(_debugFile, aPore, indxI, vectorX, newAlfaQ, alfaQ_I, sumMassRateQ, fluxBC,
-								sumMassRateP, roI_Q, roI_Q_next, roI_P, roI_P_next, gasVect, liquidVect, freeVolFlux, Vector3r(0.0, 0.0, 0.0), false);
+					if (_opMode == runModeType::debugMode)
+					{
+						gasVect = porecracksys._poresysList[gridStatus::newGrid].getGasVelVector(indxI);
+						liquidVect = porecracksys._poresysList[gridStatus::newGrid].getLiquidVelVector(indxI);
+
+						poreDEBUGinfo(_debugFile, aPore, indxI, vectorX, newAlfaQ, alfaQ_I, sumMassRateQ, fluxBC,
+									sumMassRateP, roI_Q, roI_Q_next, roI_P, roI_P_next, gasVect, liquidVect, freeVolFlux, Vector3r(0.0, 0.0, 0.0), false);
+					}
 				}
 
 				break;
@@ -2961,19 +3082,35 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Non_Isothermal(int
 							if ((alfaQ_I >= 1.0) && (alfaQ_J < 1.0))
 							{
 								// CAPILLARY FLOW FROM PORE I TO PORE J
+//								if (dP >= 0)
+//								{
+//									totalDP = dP + capPressure;
+//									flowDir = flowDirType::I_to_J;
+//								}
+//								else if ( (dP < 0) && (fabs(dP) > capPressure) )
+//								{
+//									totalDP = dP + capPressure;
+//									flowDir = flowDirType::J_to_I;
+//								}
+//								else if ( (dP < 0) && (fabs(dP) <= capPressure) )
+//								{
+//									totalDP = dP + capPressure;
+//									flowDir = flowDirType::no_flow;
+//								}
+								
 								if (dP >= 0)
 								{
-									totalDP = dP + capPressure;
+									totalDP = capPressure;
 									flowDir = flowDirType::I_to_J;
 								}
 								else if ( (dP < 0) && (fabs(dP) > capPressure) )
 								{
-									totalDP = dP + capPressure;
+									totalDP = 0.0;
 									flowDir = flowDirType::J_to_I;
 								}
 								else if ( (dP < 0) && (fabs(dP) <= capPressure) )
 								{
-									totalDP = dP + capPressure;
+									totalDP = capPressure;
 									flowDir = flowDirType::no_flow;
 								}
 								
@@ -2982,19 +3119,35 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Non_Isothermal(int
 							else if ((alfaQ_J >= 1.0) && (alfaQ_I < 1.0))
 							{
 								// CAPILLARY FLOW FROM PORE J TO PORE I
+//								if (dP <= 0)
+//								{
+//									totalDP = dP - capPressure;
+//									flowDir = flowDirType::J_to_I;
+//								}
+//								else if ( (dP > 0) && (fabs(dP) > capPressure) )
+//								{
+//									totalDP = dP - capPressure;
+//									flowDir = flowDirType::no_flow;
+//								}
+//								else if ( (dP > 0) && (fabs(dP) <= capPressure) )
+//								{
+//									totalDP = dP - capPressure;
+//									flowDir = flowDirType::I_to_J;
+//								}
+								
 								if (dP <= 0)
 								{
-									totalDP = dP - capPressure;
+									totalDP = -capPressure;
 									flowDir = flowDirType::J_to_I;
 								}
 								else if ( (dP > 0) && (fabs(dP) > capPressure) )
 								{
-									totalDP = dP - capPressure;
+									totalDP = 0.0;
 									flowDir = flowDirType::no_flow;
 								}
 								else if ( (dP > 0) && (fabs(dP) <= capPressure) )
 								{
-									totalDP = dP - capPressure;
+									totalDP = -capPressure;
 									flowDir = flowDirType::I_to_J;
 								}
 								
@@ -3037,7 +3190,6 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Non_Isothermal(int
 
 									break;
 								case capillary:
-									_mieff = liquidMi;
 									volFluxQ = -( ( pow(_H, 3.0) * totalDP ) / ( 12.0 * _mieff * _L ) );
 									volFluxP = 0.0;
 
@@ -3479,7 +3631,7 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Non_Isothermal(int
 					}
 
 
-					if (aPore.pBCtype == pore::pressureBC)
+					if ( (aPore.pBCtype == pore::pressureBC) && !aPore.isBCconservative)
 					{
 						computeNewAlfaQ = false;
 						computeNewPressure = false;
@@ -3493,6 +3645,48 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Non_Isothermal(int
 						densities = ftools.getFluidPhasesDensities(vectorX[indxI], aPore.temperature_prev);
 						roI_P_next = densities.first;
 						roI_Q_next = densities.second;
+					}
+					else if ( (aPore.pBCtype == pore::pressureBC) && aPore.isBCconservative && aPore.isOnEdge)
+					{
+						// uproszczony sposób obliczeń - FIXME
+						computeNewAlfaQ = true;
+						computeNewPressure = true;
+						
+						fluxBClength = sqrt(pow(aPore.ePointBoundEdge[0] - aPore.sPointBoundEdge[0], 2.0) + pow(aPore.ePointBoundEdge[1] - aPore.sPointBoundEdge[1], 2.0));
+						_mieff = liquidMi * aPore.alfaQ_prev + gasMi * aPore.alfaP_prev;
+						
+						_L = getChannelLength(aPore);
+						
+						totalDP = aPore.pPressure_prev - aPore.pBCvalue;
+						volFluxQ = -( ( pow(_H * aPore.alfaQ_prev, 3.0) * totalDP ) / ( 12.0 * liquidMi * _L ) );
+						volFluxP = -( ( pow(_H * aPore.alfaP_prev, 3.0) * totalDP ) / ( 12.0 * gasMi * _L ) );
+						
+
+						vel_Q = volFluxQ / (_H * aPore.alfaQ_prev);
+						vel_P = volFluxP / (_H * aPore.alfaP_prev);
+
+						liquidVel = -( ( pow(_H, 3.0) * totalDP ) / ( 12.0 * _mieff * _L ) );
+						
+						sumMassRateQ += roI_Q * volFluxQ;
+						sumMassRateP += roI_P * volFluxP;
+						
+						if (chnCounter > 0)
+						{
+							sumArea += _H;
+							sumEffVelocity = (sumEffVelocity + liquidVel * _H) / sumArea;
+						}
+						else
+							sumEffVelocity = liquidVel;
+						
+						/* CORRECT VELOCITY VECTORS IN PORE ******************************************** */
+						Vector3r	boundaryFluxVect = ftools.getVectorNormalToBoundary(aPore);
+
+						liquidVelPoreVect = 0.5 * (liquidVelPoreVect + liquidVel * boundaryFluxVect);
+						velocityPoreVect = 0.5 * (velocityPoreVect + liquidVel * boundaryFluxVect);
+
+						porecracksys._poresysList[gridStatus::newGrid].setLiquidVelVector(indxI, liquidVelPoreVect);
+						porecracksys._poresysList[gridStatus::newGrid].setVelocityVector(indxI, velocityPoreVect);
+						/* ***************************************************************************** */
 					}
 
 

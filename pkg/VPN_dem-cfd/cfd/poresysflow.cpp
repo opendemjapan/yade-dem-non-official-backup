@@ -420,7 +420,7 @@ bool poresysflow::initPoreSystem(Real psInitPress, Real psInitTemp, Real psFillR
 
 		if (includeEnegyEquation)
 		{
-			Real cp_eff = ( (currPore.pBCtype == pore::fluxBC) || (currPore.pBCtype == pore::pressureBC) ) ? currPore.liquid_cp : (currPore.gas_cp * (1.0 - psFillRate) + currPore.liquid_cp * psFillRate);
+			Real cp_eff = ( (currPore.pBCtype == pore::fluxBC) || ( (currPore.pBCtype == pore::pressureBC) && !currPore.isBCconservative ) ) ? currPore.liquid_cp : (currPore.gas_cp * (1.0 - psFillRate) + currPore.liquid_cp * psFillRate);
 			Real energy = cp_eff * (initTemperature - fluidRefrenceTemperature);
 
 
@@ -2186,6 +2186,56 @@ Real poresysflow::computeAvgFlux(int boundNo, std::map< int, std::vector< int > 
 /*
  * SINGLE & MULTI PHASE FLOW
  * EXPLICIT & IMPLICIT SOLVER
+ * Function computes channel length from pore GC to boundary edge:
+ * poreI	- pore.
+ * 
+ * Function returns value of channel length.
+*/
+Real poresysflow::getChannelLength(pore poreI)
+{
+	Real			_L = 0.0;
+	Face_handle_2D	poreI_face = poreI.poreFace;
+	K::Triangle_2	triangle( poreI_face ->vertex(0)->point() , poreI_face ->vertex(1)->point() , poreI_face ->vertex(2)->point());
+	Point_2D		ctr = CGAL::centroid(triangle);
+	Point_2D		ctr_BC_point( (poreI.ePointBoundEdge[0] + poreI.sPointBoundEdge[0]) / 2.0, (poreI.ePointBoundEdge[1] + poreI.sPointBoundEdge[1]) / 2.0 );
+	Vector3r		chVector(ctr_BC_point.x() - ctr.x(), ctr_BC_point.y() - ctr.y(), 0.0);
+	Vector3r		normToBound(0.0, 0.0, 0.0);
+	Vector3r		boundVector(poreI.ePointBoundEdge[0] - poreI.sPointBoundEdge[0], poreI.ePointBoundEdge[1] - poreI.sPointBoundEdge[1], 0.0);
+	
+	Eigen::Transform <Real , 3, Eigen::Affine > t = Eigen::Transform <Real, 3, Eigen::Affine>::Identity();
+	
+	t.rotate(Eigen::AngleAxisd( M_PI/2.0 , Vector3r::UnitZ () ));
+	normToBound = t * boundVector;
+	
+	Point_2D		testPoint;
+	Real			edgeLength = 0.0;
+	
+	edgeLength = boundVector.norm();
+	testPoint = Point_2D(ctr_BC_point.x() + (0.005 * edgeLength) * normToBound[0], ctr_BC_point.y() + (0.005 * edgeLength) * normToBound[1]);
+	
+	if (triangle.has_on_bounded_side(testPoint))
+		normToBound = (-1.0) * normToBound;
+	
+	Vector3r		normToBound_normalized = normToBound;
+	Vector3r		chVector_normalized = chVector;
+	
+	normToBound_normalized.normalize();
+	chVector_normalized.normalize();
+	
+	Real			acos = normToBound_normalized.dot(chVector_normalized);
+	
+	
+	chVector = acos * chVector;
+	_L = chVector.norm();
+
+	
+	return _L;
+}
+
+
+/*
+ * SINGLE & MULTI PHASE FLOW
+ * EXPLICIT & IMPLICIT SOLVER
  * Function computes value of flux of fluid flowing through the boundary for a single pore:
  * currPore	- pore.
  * 
@@ -2213,6 +2263,8 @@ Real poresysflow::computeFlux(pore poreI)
 		{
 			for (int i = 0; i < conNo; i++)
 			{
+				Real	mieff = liquidMi * poreI.alfaQ_next + gasMi * poreI.alfaP_next;
+				
 				ductNo = poreI.ductsList[i];
 				currDuct = porecracksys._poresysList[gridStatus::newGrid].getConnectionAccess(ductNo);
 
@@ -2225,14 +2277,43 @@ Real poresysflow::computeFlux(pore poreI)
 				_L = currDuct.chLength;
 				dP = poreI.pPressure_next - poreJ.pPressure_next;
 
-				volFlux = -(pow(_e, 3.0) * dP) / (12.0 * liquidMi * _L);
+				volFlux = -(pow(_e, 3.0) * dP) / (12.0 * mieff * _L);
 				sumFluxes += volFlux;
 			}
 		}
 	}
 	else
 	{
+		Real	avg_H = 0.0;
+		int		counter = 0;
+		
 		dP = poreI.pPressure_next - poreI.pBCvalue;
+		
+		if (conNo > 0)
+		{
+			for (int i = 0; i < conNo; i++)
+			{
+				ductNo = poreI.ductsList[i];
+				currDuct = porecracksys._poresysList[gridStatus::newGrid].getConnectionAccess(ductNo);
+
+				if (currDuct.isILLduct) continue;
+
+				counter += 1;
+
+				avg_H += currDuct.chWidth;
+			}
+		}
+		
+		if (counter > 0)
+		{
+			Real	mieff = liquidMi * poreI.alfaQ_next + gasMi * poreI.alfaP_next;
+			
+			avg_H = avg_H / counter;
+			_L = getChannelLength(poreI);
+			sumFluxes = -(pow(avg_H, 3.0) * dP) / (12.0 * mieff * _L);
+		}
+		else
+			sumFluxes = 0.0;
 	}
 	
 	// Sign of flux is changed due to convention:

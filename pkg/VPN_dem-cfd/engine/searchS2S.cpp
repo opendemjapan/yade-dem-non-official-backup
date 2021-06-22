@@ -74,49 +74,58 @@ bool searchS2S::is_BC_circumference_pore(Alpha_shape_2& TT, Face_handle_2D pore_
 {
 	bool			isOnBoundary = false;
 	int				noBC = (int)BC_start_points.size();
-	searchS2S		addS2S;
+	
 	
 	
 	for (int i = 0; i < 3; i++)
 	{
 		Face_handle_2D	neighbor = pore_face->neighbor(i);
 		
-		if (TT.classify(neighbor, TT.get_alpha()) == TT.EXTERIOR) continue;
-		
-		Point_2D		sEdge = pore_face->vertex(pore_face->ccw(i))->point();
-		Point_2D		eEdge = pore_face->vertex(pore_face->cw(i))->point();
-		Segment_2D		edge_seg(sEdge, eEdge);
-		
-		for (int j = 0; j < noBC; j++)
+		if (TT.classify(neighbor, TT.get_alpha()) == TT.INTERIOR)
 		{
-			Point_2D	sBC(BC_start_points[j][0], BC_start_points[j][1]);
-			Point_2D	eBC(BC_end_points[j][0], BC_end_points[j][1]);
-			Segment_2D	BC_seg(sBC, eBC);
+			Point_2D		sEdge = pore_face->vertex(pore_face->ccw(i))->point();
+			Point_2D		eEdge = pore_face->vertex(pore_face->cw(i))->point();
+			Segment_2D		edge_seg(sEdge, eEdge);
 			
-			
-			if (CGAL::do_intersect(edge_seg, BC_seg))
+			for (int j = 0; j < noBC; j++)
 			{
-				CGAL::cpp11::result_of<Kexact::Intersect_2(Kexact::Segment_2, Kexact::Segment_2)>::type intersect_Exact;
-				IK_to_EK				to_exact;
-				EK_to_IK				to_inexact;
-				Kexact::Segment_2		BC_exact;
-				Kexact::Segment_2		edge_exact;
+				Point_2D	sBC(BC_start_points[j][0], BC_start_points[j][1]);
+				Point_2D	eBC(BC_end_points[j][0], BC_end_points[j][1]);
+				Segment_2D	BC_seg(sBC, eBC);
 
 
-				BC_exact = to_exact(BC_seg);
-				edge_exact = to_exact(edge_seg);
+				if (CGAL::do_intersect(edge_seg, BC_seg))
+				{
+					CGAL::cpp11::result_of<Kexact::Intersect_2(Kexact::Segment_2, Kexact::Segment_2)>::type intersect_Exact;
+					IK_to_EK				to_exact;
+					EK_to_IK				to_inexact;
+					Kexact::Segment_2		BC_exact;
+					Kexact::Segment_2		edge_exact;
 
-				intersect_Exact = CGAL::intersection(BC_exact, edge_exact);
 
-				if (intersect_Exact)
-				{ 
-					isOnBoundary = true;
-					break;
+					BC_exact = to_exact(BC_seg);
+					edge_exact = to_exact(edge_seg);
+
+					intersect_Exact = CGAL::intersection(BC_exact, edge_exact);
+
+					if (intersect_Exact)
+					{ 
+						Kexact::Point_2*	point_intersect_Exact;
+
+						point_intersect_Exact   = boost::get< Kexact::Point_2 >(&*intersect_Exact);
+
+						if (bool(point_intersect_Exact))
+						{
+							isOnBoundary = true;
+							break;
+						}
+					}
 				}
 			}
-			
 		}
 	}
+	
+
 	
 	return isOnBoundary;
 }
@@ -783,20 +792,20 @@ bool searchS2S::isSphereInCorner(Real minDomX, Real maxDomX, Real minDomY, Real 
 	Real	dist_LD = sqrt(pow((pos[0] - minDomX), 2.0) + pow((pos[1] - minDomY), 2.0));
 
 	// Top left corner
-	Real	dist_LU = sqrt(pow((pos[0] - minDomX), 2.0) + pow((pos[1] - maxDomY), 2.0));
+	Real	dist_LU = sqrt(pow((pos[0] - minDomX), 2.0) + pow((maxDomY - pos[1]), 2.0));
 	
 	// Bottom right corner
-	Real	dist_RD = sqrt(pow((pos[0] - maxDomX), 2.0) + pow((pos[1] - minDomY), 2.0));
+	Real	dist_RD = sqrt(pow((maxDomX - pos[0]), 2.0) + pow((pos[1] - minDomY), 2.0));
 
 	// Top right corner
-	Real	dist_RU = sqrt(pow((pos[0] - maxDomX), 2.0) + pow((pos[1] - maxDomY), 2.0));
+	Real	dist_RU = sqrt(pow((maxDomX - pos[0]), 2.0) + pow((maxDomY - pos[1]), 2.0));
 
 	
 	
-	if (dist_LD < (radius * 1.5)) isInCorner = true;
-	if (dist_LU < (radius * 1.5)) isInCorner = true;
-	if (dist_RD < (radius * 1.5)) isInCorner = true;
-	if (dist_RU < (radius * 1.5)) isInCorner = true;
+	if (dist_LD < (radius * 1.1)) isInCorner = true;
+	if (dist_LU < (radius * 1.1)) isInCorner = true;
+	if (dist_RD < (radius * 1.1)) isInCorner = true;
+	if (dist_RU < (radius * 1.1)) isInCorner = true;
 	
 	
 	return isInCorner;
@@ -834,7 +843,7 @@ bool searchS2S::findAditionalPoreConnections_S2S_on_boundaries(
 	pores_to_check.clear();
 	pores_on_boundaries.clear();
 	
-	// PRZYGOTOWANIE SZYBKICH KONTENERÓW
+	// WYZNACZENIE MIN. MAX. DOMENY
 	bodyList.clear();
 	for (long int bid = 0; bid < bodyNo; bid++)
 	{
@@ -868,30 +877,37 @@ bool searchS2S::findAditionalPoreConnections_S2S_on_boundaries(
 	
 	// ZNALEZNIENIE PORÓW LĘŻĄCYCH NA BRZEGACH UKŁADU I NIE MAJĄCYCH WARUNKU BRZEGOWEGO
 	por_ID = 0;
+
 	for (std::vector<std::set<Face_handle_2D>>::iterator por_it = pores_individual_triangles.begin(); por_it != pores_individual_triangles.end(); por_it++, por_ID++)
 	{
 		Face_handle_2D		currFace = *por_it->begin();
+		bool				por_to_check = false;
+		int					vertID = -1;
 		
-		
-		// POR LEŻEY NA BRZEGU
 		for (int i = 0; i < 3; i++)
 		{
 			Face_handle_2D		neighbor = currFace->neighbor(i);
-
-			if (TT.classify(neighbor, TT.get_alpha()) == TT.EXTERIOR)
+			
+			if (TT.classify(neighbor, TT.get_alpha()) != TT.INTERIOR)
 			{
-				if (!is_BC_circumference_pore(TT, currFace, boundaryConditionsPointsStart, boundaryConditionsPointsEnd))
-				{
-					pores_on_boundaries.insert( std::pair<int, std::pair<Face_handle_2D, int>>(por_ID, std::pair<Face_handle_2D, int>(currFace, i)) );
-					break;
-				}
+				por_to_check = true;
+				vertID = i;
+				break;
 			}
 		}
+		
+		
+		if (por_to_check)
+		{
+			// POR LEŻEY NA BRZEGU
+			if (!is_BC_circumference_pore(TT, currFace, boundaryConditionsPointsStart, boundaryConditionsPointsEnd))
+				// POR NIE MA ZADANEGO WARUNKU BRZEGOWEGO
+				pores_on_boundaries.insert( std::pair<int, std::pair<Face_handle_2D, int>>(por_ID, std::pair<Face_handle_2D, int>(currFace, vertID)) );
+		}
 	}
-	
 
 	
-	// PRZEJAZD PO WSZYSTKICH PORACH NA BRZEGU
+	// PRZEJAZD PO WSZYSTKICH PORACH NA BRZEGU BEZ WARUNKU BRZEGOWEGO
 	for (std::map<int, std::pair<Face_handle_2D, int>>::iterator por_it = pores_on_boundaries.begin(); por_it != pores_on_boundaries.end(); por_it++)
 	{
 		Face_handle_2D		currFace = por_it->second.first;
@@ -947,7 +963,7 @@ bool searchS2S::findAditionalPoreConnections_S2S_on_boundaries(
 		}
 	}
 	
-	
+
 	
 	// ************************************************************
 	// Dodanie sąsiadów stykających się poprzez kanał S2S *********
