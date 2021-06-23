@@ -12,6 +12,7 @@
 #include <pkg/VPN_dem-cfd/engine/grid.hpp>
 #include <pkg/VPN_dem-cfd/engine/CGAL_shale.hpp>
 #include <pkg/VPN_dem-cfd/engine/searchS2S.hpp>
+#include <pkg/VPN_dem-cfd/engine/meshGenerator.hpp>
 
 #include <boost/tuple/tuple_comparison.hpp>
 #include <core/Scene.hpp>
@@ -2112,7 +2113,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 						
 						if (id1 == id2)
 							// Kanał S2S pomiędzy kulką a brzegiem
-							pcWidth = (pcWidth_max + pcWidth_min) / 2.0;
+							pcWidth = pcWidth_min;
 					}
 					else
 					{
@@ -4506,6 +4507,7 @@ void VPNengine::clearDRAWcontainers()
 		writeResultsVTU = writeVTU();
 		atools = alphaShapeTools();
 		_dataGrid = grid();
+		meshgener = meshGenerator();
 		/* *************************************** */
 		
 
@@ -4793,22 +4795,7 @@ void VPNengine::clearDRAWcontainers()
 		
 		// *************************************************************************************************
 		// Determine contacts between spheres: PART I
-		for (const auto& I : *scene->interactions)
-		{
-			//if (!I->isReal()) continue;
-			
-			const Body::id_t& id1 = I->getId1();
-			const Body::id_t& id2 = I->getId2();
-			const Sphere* s1 = dynamic_cast<Sphere*>(((*(scene->bodies))[id1])->shape.get());
-			const Sphere* s2 = dynamic_cast<Sphere*>(((*(scene->bodies))[id2])->shape.get());
-			
-			if (s1 and s2)
-			{
-				// cracks allowed only between spheres
-				cracksSetOfAllInteractionsEver.insert(std::make_pair(std::min(id1,id2),std::max(id1,id2)));
-				cracksSetOfCurrentInteractions.insert(std::make_pair(std::min(id1,id2),std::max(id1,id2)));
-			}
-		}
+		meshgener.determineContacts(scene, cracksSetOfAllInteractionsEver, cracksSetOfCurrentInteractions);
 		
 		if (isPerformanceProfilerON)
 			timeMarker_1 = perfomanceProfiler("Determining contacts between spheres: PART I took", timeMarker_1);

@@ -820,7 +820,7 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 								}
 								else if ( (dP < 0) && (fabs(dP) <= capPressure) )
 								{
-									totalDP = capPressure;
+									totalDP = 0.0;
 									flowDir = flowDirType::no_flow;
 								}
 								
@@ -857,7 +857,7 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 								}
 								else if ( (dP > 0) && (fabs(dP) <= capPressure) )
 								{
-									totalDP = -capPressure;
+									totalDP = 0.0;
 									flowDir = flowDirType::I_to_J;
 								}
 								
@@ -3110,7 +3110,7 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Non_Isothermal(int
 								}
 								else if ( (dP < 0) && (fabs(dP) <= capPressure) )
 								{
-									totalDP = capPressure;
+									totalDP = 0.0;
 									flowDir = flowDirType::no_flow;
 								}
 								
@@ -3147,7 +3147,7 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Non_Isothermal(int
 								}
 								else if ( (dP > 0) && (fabs(dP) <= capPressure) )
 								{
-									totalDP = -capPressure;
+									totalDP = 0.0;
 									flowDir = flowDirType::I_to_J;
 								}
 								

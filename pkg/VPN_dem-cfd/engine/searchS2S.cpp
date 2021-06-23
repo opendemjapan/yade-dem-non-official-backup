@@ -195,7 +195,7 @@ boost::tuple<
 	>
 searchS2S::findPoreConnections(
 								Alpha_shape_2&														TT
-								, Scene* scene
+								, Scene*															scene
 								, std::set<std::pair<Face_handle_2D, Body::id_t> >&					faces_InsideSpheres2d_sphereId
 								, bool																check_extra_channels
 								, std::set<std::pair<int,int> >&									extra_chan

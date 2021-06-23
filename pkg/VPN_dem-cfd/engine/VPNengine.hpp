@@ -29,6 +29,7 @@
 #include <pkg/VPN_dem-cfd/cfd/shaleflow.hpp>
 #include <pkg/VPN_dem-cfd/engine/writeVTU.hpp>
 #include <pkg/VPN_dem-cfd/engine/searchS2S.hpp>
+#include <pkg/VPN_dem-cfd/engine/meshGenerator.hpp>
 
 #include <pkg/VPN_dem-cfd/engine/exprtk.hpp>
 
@@ -276,6 +277,7 @@ class VPNengine : public Engine
 		writeVTU														writeResultsVTU;
 		alphaShapeTools													atools;
 		searchS2S														searchs2s;
+		meshGenerator													meshgener;
 
 		// Bounding box of spheres
 		Real															BB_x_min;
