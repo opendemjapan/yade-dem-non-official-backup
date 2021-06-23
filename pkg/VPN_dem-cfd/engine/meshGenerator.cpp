@@ -64,10 +64,11 @@ meshGenerator::~meshGenerator()
 bool meshGenerator::pointInSphere(Vector3r spherePos, Real sphereRad, Vector3r point)
 {
 	bool		isInSphere = false;
+	
 	Vector3r	difference = spherePos - point;
-	Real		distance = fabs(difference.norm());
+	Real		distance = fabs(difference.norm())*0.99999999;
   
-  
+
 	if (distance <= sphereRad)
 		isInSphere = true;
 	
@@ -465,12 +466,13 @@ void meshGenerator::drawCircles_v1(
 				rel_point_on_circle = Vector3r( r*std::cos(angle), r*std::sin(angle), 0);
 
 
+				Vector3r	check_point = pos + rel_point_on_circle;
+				
 				// make sure that point on circle NEVER is farther away than any contact for this sphere
 				for (std::set< boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id2 */ > >::iterator contact_it = all_contacts_for_some_sphere_id[id].begin()
 				  ; contact_it != all_contacts_for_some_sphere_id[id].end()
 				  ; contact_it++ )
 				{
-					std::cerr << "---------- DEBUG:    Analiza kontaktów kulki  id1 = " << id << "\n";
 					Body::id_t					id2 = contact_it->get<4>();
 					const shared_ptr<Body>&		b2(scene->bodies->operator [](id2));
 					Real						radius = 0.0;
@@ -489,11 +491,9 @@ void meshGenerator::drawCircles_v1(
 					rel_cont = contact - pos;
 					dot_prod = rel_cont.dot(rel_point_on_circle);
 
-					std::cerr << "---------- DEBUG:    Przed próbą rozpoznania kontaktu pomiędzy kulkami   id1 = " << id << ",   id2 = " << id2 << "\n";
-					if ( pointInSphere(pos, r, rel_point_on_circle) && pointInSphere(pos2, radius, rel_point_on_circle) )
-					//if ( dot_prod > 0 )
+
+					if ( pointInSphere(pos, r, check_point) && pointInSphere(pos2, radius, check_point) )
 					{ 
-						std::cerr << "---------- DEBUG:    Rozpoznał wstępnie kontak pomiędzy kulkami   id1 = " << id << ",   id2 = " << id2 << "\n";
 						// są po tej samej stronie, trzeba zbadać dokładniej
 						//Real dist = (rel_cont).norm();
 						// z pliku ./Tejchman/LUPKI/wzorek-na-promien--polowe-dlugosci-kanalu.nb
@@ -515,7 +515,6 @@ void meshGenerator::drawCircles_v1(
 
 						if (Cos_current >= Cos_trigger)
 						{
-							std::cerr << "---------- DEBUG:    Rozpoznał prawdziwy kontak pomiędzy kulkami   id1 = " << id << ",   id2 = " << id2 << "\n";
 							// ok, jesteśmy "w strefie rażenia", tzn punkt znajduje się wewnątrz innej kulki
 							// trzeba go przesunąć
 							// Uwaga: punkt może w zasadzie być wewnątrz kilku kulek. Trzeba to jakoś uwzględnić
@@ -529,8 +528,6 @@ void meshGenerator::drawCircles_v1(
 							rel_point_on_circle *= scaleFactor;
 						}
 					}
-					else
-						std::cerr << "---------- DEBUG:    Kontak nie rozpoznany pomiędzy kulkami   id1 = " << id << ",   id2 = " << id2 << "\n";
 				}
 				
 
