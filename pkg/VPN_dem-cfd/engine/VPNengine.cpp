@@ -1204,7 +1204,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 						
 						
 						
-						if ( svr_CompBoundFluxes || (boost::to_upper_copy(isBCconservative[boundary_pore_iterator->second]) == "CONSERVATIVE") )
+						if ( svr_CompBoundFluxes || ( ((int)isBCconservative.size() > 0) && boost::to_upper_copy(isBCconservative[boundary_pore_iterator->second]) == "CONSERVATIVE" ) )
 						{
 							// Jeżeli zmienna svr_CompBoundFluxes = true, oblicz średnią wartość strumienia płynu na brzegach, na których zdefiniowano warunki brzegowe,
 							// to warunek brzegowy pressureBC jest przypisywany wyłącznie porom, które mają co najmniej 1 krawędź na brzegu próbki (przypadek 1).
@@ -4809,7 +4809,8 @@ void VPNengine::clearDRAWcontainers()
 
 			// *************************************************************************************************
 			// Determine contacts between spheres: PART II
-			meshgener.determineContacts_part_II(scene, cracksSetOfAllInteractionsEver, cracksSetOfCurrentInteractions, contacts, all_contacts_for_some_sphere_id, contactsList, first, writeSpheresContacts);
+			meshgener.determineContacts_part_II(scene, cracksSetOfAllInteractionsEver, cracksSetOfCurrentInteractions, contacts,
+									all_contacts_for_some_sphere_id, contactsList, first, writeSpheresContacts);
 
 			if (isPerformanceProfilerON)
 				timeMarker_1 = perfomanceProfiler("Determining contacts between spheres: PART II took", timeMarker_1);
@@ -4819,8 +4820,13 @@ void VPNengine::clearDRAWcontainers()
 
 			//*************************************************************************************************
 			// Draw circles around spheres, and add sphere centers:
+//			meshgener.drawCircles_v1(scene, cellMaterials, first, writeSpheresContacts, maxSphereRadius, spheresList, avgDiameter, countSpheres, minRadius,
+//									all_contacts_for_some_sphere_id, points_2d, all_points_around_some_sphere_id, noOutOfBox, centers_2d, angleInc,
+//									BB_x_min, BB_x_max, BB_y_min, BB_y_max);
+			
 			meshgener.drawCircles(scene, cellMaterials, first, writeSpheresContacts, maxSphereRadius, spheresList, avgDiameter, countSpheres, minRadius,
-									all_contacts_for_some_sphere_id, points_2d, all_points_around_some_sphere_id, noOutOfBox, centers_2d, angleInc, BB_x_min, BB_x_max, BB_y_min, BB_y_max);
+									all_contacts_for_some_sphere_id, points_2d, all_points_around_some_sphere_id, noOutOfBox, centers_2d, angleInc,
+									BB_x_min, BB_x_max, BB_y_min, BB_y_max);
 
 			if (first)
 				avgDiameter = avgDiameter / countSpheres;

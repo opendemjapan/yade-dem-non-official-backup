@@ -61,6 +61,20 @@ meshGenerator::~meshGenerator()
 }
 
 
+bool meshGenerator::pointInSphere(Vector3r spherePos, Real sphereRad, Vector3r point)
+{
+	bool		isInSphere = false;
+	Vector3r	difference = spherePos - point;
+	Real		distance = fabs(difference.norm())*0.99999;
+  
+  
+	if (distance <= sphereRad)
+		isInSphere = true;
+	
+  return isInSphere;
+}
+
+
 
 void meshGenerator::determineContacts_part_I(
 										Scene*											scene
@@ -93,7 +107,7 @@ void meshGenerator::determineContacts_part_II(
 										, std::set<std::pair<Body::id_t,Body::id_t> >&																cracksSetOfAllInteractionsEver
 										, std::set<std::pair<Body::id_t,Body::id_t> >&																cracksSetOfCurrentInteractions
 										, std::vector<Vector3r>&																					contacts
-										, std::map<Body::id_t, std::set< boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */ > > >&	all_contacts_for_some_sphere_id
+										, std::map<Body::id_t, std::set< boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id2 */ > > >&	all_contacts_for_some_sphere_id
 										, std::multimap< Body::id_t, Body::id_t>&																	contactsList
 										, bool																										first
 										, bool																										writeSpheresContacts)
@@ -143,8 +157,8 @@ void meshGenerator::determineContacts_part_II(
 			if (first && writeSpheresContacts)
 				contactsList.insert(std::pair<Body::id_t, Body::id_t>(id1, id2));
 
-			all_contacts_for_some_sphere_id[id1].insert(boost::make_tuple(Point_2D(contact.x(),contact.y()),r1,r2,len));
-			all_contacts_for_some_sphere_id[id2].insert(boost::make_tuple(Point_2D(contact.x(),contact.y()),r2,r1,len));
+			all_contacts_for_some_sphere_id[id1].insert(boost::make_tuple(Point_2D(contact.x(),contact.y()),r1,r2,len,id2));
+			all_contacts_for_some_sphere_id[id2].insert(boost::make_tuple(Point_2D(contact.x(),contact.y()),r2,r1,len,id1));
 		}
 	}
 }
@@ -161,7 +175,7 @@ void meshGenerator::drawCircles(
 										, Real&																										avgDiameter
 										, int&																										countSpheres
 										, Real&																										minRadius
-										, std::map<Body::id_t, std::set< boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */ > > >&	all_contacts_for_some_sphere_id
+										, std::map<Body::id_t, std::set< boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id2 */ > > >&	all_contacts_for_some_sphere_id
 										, std::vector<Point_2D>&																					points_2d
 										, std::map<Body::id_t , std::vector<Point_2D> >&															all_points_around_some_sphere_id
 										, int&																										noOutOfBox
@@ -263,7 +277,7 @@ void meshGenerator::drawCircles(
 
 
 				// make sure that point on circle NEVER is farther away than any contact for this sphere
-				for (std::set< boost::tuple<Point_2D , Real /* r1 */ , Real /* r2*/ , Real /* d */  > >::iterator contact_it = all_contacts_for_some_sphere_id[id].begin()
+				for (std::set< boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id2 */ > >::iterator contact_it = all_contacts_for_some_sphere_id[id].begin()
 				  ; contact_it != all_contacts_for_some_sphere_id[id].end()
 				  ; contact_it++ )
 				{
@@ -309,6 +323,216 @@ void meshGenerator::drawCircles(
 						}
 					}
 				}
+
+				point_on_circle = pos + rel_point_on_circle ; //( pos.x()+r*std::cos(angle) , pos.y()+r*std::sin(angle) , 0);
+				the_point = Point_2D( point_on_circle.x() , point_on_circle.y() );
+
+				// Points can't exceed the bounding box
+				if ( (the_point.x() >= BB_x_min) && (the_point.x() <= BB_x_max) && (the_point.y() >= BB_y_min) && (the_point.y() <= BB_y_max) )
+				{
+					points_2d.push_back( the_point );
+					all_points_around_some_sphere_id[id].push_back(the_point);
+				}
+				else
+					noOutOfBox++;
+			};
+
+			// Points can't exceed the bounding box
+			if ( (pos.x() >= BB_x_min) && (pos.x() <= BB_x_max) && (pos.y() >= BB_y_min) && (pos.y() <= BB_y_max) )
+			{
+				centers_2d.insert(std::make_pair(Point_2D(pos.x(),pos.y()),id)); // add next point in circle
+				points_2d.push_back(Point_2D(pos.x(),pos.y()));	 // add sphere center
+			}
+			else
+				noOutOfBox++;
+		}
+	}
+}
+
+
+
+
+void meshGenerator::drawCircles_v1(
+										Scene*																										scene
+										, std::map<Body::id_t, std::tuple<Real, Real, Real, Real>>&													cellMaterials
+										, bool																										first
+										, bool																										writeSpheresContacts
+										, Real&																										maxSphereRadius
+										, std::map< Body::id_t, std::pair< Vector3r, Real > >&														spheresList
+										, Real&																										avgDiameter
+										, int&																										countSpheres
+										, Real&																										minRadius
+										, std::map<Body::id_t, std::set< boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id2 */ > > >&	all_contacts_for_some_sphere_id
+										, std::vector<Point_2D>&																					points_2d
+										, std::map<Body::id_t , std::vector<Point_2D> >&															all_points_around_some_sphere_id
+										, int&																										noOutOfBox
+										, std::set<std::pair<Point_2D, Body::id_t > >&																centers_2d
+										, Real																										angleInc
+										, Real																										BB_x_min
+										, Real																										BB_x_max
+										, Real																										BB_y_min
+										, Real																										BB_y_max)
+{
+	long size = scene->bodies->size();
+	long bid = 0;
+
+	// PRIVATE IN PARALLEL MODE
+	Body::id_t			id;
+	Vector3r			pos;
+	Vector3r			pos2;
+	const Sphere*		s;
+	const Sphere*		s2;
+	const ElastMat*		e1;
+	Real				r = 0.0;
+	Real				cp = 0.0;
+	Real				lambda = 0.0;
+	Real				density = 0.0;
+	Real				expanscoeff = 0.0;
+	Real				angle = 0.0;
+	Vector3r			rel_point_on_circle(0.0, 0.0, 0.0);
+	Point_2D			contactP;
+	Vector3r			contact(0.0, 0.0, 0.0);
+	Vector3r			rel_cont(0.0, 0.0, 0.0);
+	Real				dot_prod = 0.0;
+	Real				r1 = 0.0;
+	Real				r2 = 0.0;
+	Real				d  = 0.0;
+	Real				y1 = 0.0;
+	Real				Cos_trigger = 0.0;
+	Real				Cos_current = 0.0;
+	Real				new_len = 0.0;
+	Real				scaleFactor = 0.0;
+	Vector3r			point_on_circle(0.0, 0.0, 0.0);
+	Point_2D			the_point;
+	Real				circleAngle = Mathr::TWO_PI;
+
+
+	if (first) avgDiameter = 0.0;
+	noOutOfBox = 0;
+	maxSphereRadius = -1e20;
+
+
+	for (bid = 0; bid < size; bid++)
+	{
+		const shared_ptr<Body>& b(scene->bodies->operator [](bid));
+
+		if (!b) continue;
+
+		id = b->getId();
+		pos = b->state->pos;
+		s = dynamic_cast<Sphere*>(b->shape.get());
+		e1 = dynamic_cast<ElastMat*>(((*(scene->bodies))[id])->material.get());
+
+
+		if (s)
+		{
+			r = s->radius;
+			cp = e1->specheat;
+			lambda = e1->heattranscoeff;
+			density = e1->density;
+			expanscoeff = e1->thermexpancoeff;
+
+			cellMaterials.insert( std::pair<Body::id_t, std::tuple< Real, Real, Real, Real >>( id, std::tuple<Real, Real, Real, Real>( cp, lambda, density, expanscoeff ) ) );
+
+			maxSphereRadius = std::max(maxSphereRadius, r);
+
+			if (first && writeSpheresContacts)
+				spheresList.insert( std::pair<Body::id_t, std::pair< Vector3r, Real >>(id, std::pair< Vector3r, Real >(pos, r))  );
+
+			if (first)
+			{
+				avgDiameter += 2.0*r;
+				countSpheres += 1;
+			}
+
+			minRadius = std::min(r,minRadius);
+
+
+			for (angle = 0; angle < circleAngle; angle += angleInc)
+			{
+				//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+				//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+				//////////                                                                                                              //////////
+				//////////                                         DEFORMACJE KULEK                                                     //////////
+				//////////                                                                                                              //////////
+				//////////            Jak zrobić uniwersalną reprezentację dowolnych scenariuszy deformacji tych kulek                  //////////
+				//////////            żeby odtworzyć geometrię przepływu.                                                               //////////
+				//////////            żeby się wklęsały dla wyższego ciśnienia                                                          //////////
+				//////////                                                                                                              //////////
+				//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+				//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+				rel_point_on_circle = Vector3r( r*std::cos(angle), r*std::sin(angle), 0);
+
+
+				// make sure that point on circle NEVER is farther away than any contact for this sphere
+				for (std::set< boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id2 */ > >::iterator contact_it = all_contacts_for_some_sphere_id[id].begin()
+				  ; contact_it != all_contacts_for_some_sphere_id[id].end()
+				  ; contact_it++ )
+				{
+					std::cerr << "---------- DEBUG:    Analiza kontaktów kulki  id1 = " << id << "\n";
+					Body::id_t					id2 = contact_it->get<4>();
+					const shared_ptr<Body>&		b2(scene->bodies->operator [](id2));
+					Real						radius = 0.0;
+					
+					if (!b2) continue;
+					
+					s2 = dynamic_cast<Sphere*>(b2->shape.get());
+					
+					if (!s2) continue;
+					
+					pos2 = b2->state->pos;
+					radius = s2->radius;
+					
+					contactP = contact_it->get<0>();
+					contact = Vector3r(contactP.x(), contactP.y() ,0);
+					rel_cont = contact - pos;
+					dot_prod = rel_cont.dot(rel_point_on_circle);
+
+					std::cerr << "---------- DEBUG:    Przed próbą rozpoznania kontaktu pomiędzy kulkami   id1 = " << id << ",   id2 = " << id2 << "\n";
+					if ( pointInSphere(pos, r, rel_point_on_circle) && pointInSphere(pos2, radius, rel_point_on_circle) )
+					//if ( dot_prod > 0 )
+					{ 
+						std::cerr << "---------- DEBUG:    Rozpoznał wstępnie kontak pomiędzy kulkami   id1 = " << id << ",   id2 = " << id2 << "\n";
+						// są po tej samej stronie, trzeba zbadać dokładniej
+						//Real dist = (rel_cont).norm();
+						// z pliku ./Tejchman/LUPKI/wzorek-na-promien--polowe-dlugosci-kanalu.nb
+						//             ____     d       → to odległość między kulkami
+						//      __,,,--  | -    r1,r2   → to promienie kulek
+						// ,,,--  r1    x|  -   x       → to poszukiwana wartość z twierdzenia Pitagorasa - połowa długości "kanału" czyli ile kulki się nachodzą
+						// -------------------
+						//           d     r2
+						// // FIXME (22) patrz dużo wyżej: albo używam sztywność, albo liczę geometrycznie punkt według
+						// // FIXME (22) patrz dużo wyżej  ./Tejchman/LUPKI/wzorek-na-promien--polowe-dlugosci-kanalu.nb
+						// // FIXME (22) one prowadzą do różnych współrzędnych punktów kontaktu
+						// // FIXME (22) obecnie zostanę przy geometrycznym liczeniu, ignorującym sztywność.
+						r1 = contact_it->get<1>();
+						r2 = contact_it->get<2>();
+						d  = contact_it->get<3>();
+						y1 = (d*d + r1*r1 - r2*r2)/(2*d);
+						Cos_trigger = y1/r1;
+						Cos_current = rel_cont.normalized().dot( rel_point_on_circle.normalized() );
+
+						if (Cos_current >= Cos_trigger)
+						{
+							std::cerr << "---------- DEBUG:    Rozpoznał prawdziwy kontak pomiędzy kulkami   id1 = " << id << ",   id2 = " << id2 << "\n";
+							// ok, jesteśmy "w strefie rażenia", tzn punkt znajduje się wewnątrz innej kulki
+							// trzeba go przesunąć
+							// Uwaga: punkt może w zasadzie być wewnątrz kilku kulek. Trzeba to jakoś uwzględnić
+							//// jakoś tak to przeskaluję, że wykorzystam lambdę skalującą
+							//// kóra wynosi 0 gdy jest na samym brzegu strefy rażenia (tzn. Cos_current == Cos_trigger)
+							//// a wynosi    1 gdy jest dokładnie na punkcie kontaktu, czyli Cos_current == 1
+
+							new_len = y1/Cos_current;
+
+							scaleFactor = new_len / r1;
+							rel_point_on_circle *= scaleFactor;
+						}
+					}
+					else
+						std::cerr << "---------- DEBUG:    Kontak nie rozpoznany pomiędzy kulkami   id1 = " << id << ",   id2 = " << id2 << "\n";
+				}
+				
 
 				point_on_circle = pos + rel_point_on_circle ; //( pos.x()+r*std::cos(angle) , pos.y()+r*std::sin(angle) , 0);
 				the_point = Point_2D( point_on_circle.x() , point_on_circle.y() );

@@ -413,7 +413,7 @@ class VPNengine : public Engine
 		std::set<std::pair<Point_2D, Body::id_t > >	centers_2d;
 		std::vector<Point_2D>						points_2d;
 
-		std::map<Body::id_t, std::set< boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */ > > >	all_contacts_for_some_sphere_id;
+		std::map<Body::id_t, std::set< boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id2 */ > > >	all_contacts_for_some_sphere_id;
 		std::map<Body::id_t , std::vector<Point_2D> >															all_points_around_some_sphere_id;
 		boost::tuple<std::vector<boost::tuple<int/*pore1*/,int/*pore2*/,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >
 					, std::vector<Vector3r>
