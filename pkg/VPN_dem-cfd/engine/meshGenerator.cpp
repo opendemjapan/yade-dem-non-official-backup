@@ -65,7 +65,7 @@ bool meshGenerator::pointInSphere(Vector3r spherePos, Real sphereRad, Vector3r p
 {
 	bool		isInSphere = false;
 	Vector3r	difference = spherePos - point;
-	Real		distance = fabs(difference.norm())*0.99999;
+	Real		distance = fabs(difference.norm());
   
   
 	if (distance <= sphereRad)

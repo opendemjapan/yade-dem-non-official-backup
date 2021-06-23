@@ -792,30 +792,14 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 							if ((alfaQ_I >= 1.0) && (alfaQ_J < 1.0))
 							{
 								// CAPILLARY FLOW FROM PORE I TO PORE J
-//								if (dP >= 0)
-//								{
-//									totalDP = dP + capPressure;
-//									flowDir = flowDirType::I_to_J;
-//								}
-//								else if ( (dP < 0) && (fabs(dP) > capPressure) )
-//								{
-//									totalDP = dP + capPressure;
-//									flowDir = flowDirType::J_to_I;
-//								}
-//								else if ( (dP < 0) && (fabs(dP) <= capPressure) )
-//								{
-//									totalDP = dP + capPressure;
-//									flowDir = flowDirType::no_flow;
-//								}
-								
 								if (dP >= 0)
 								{
-									totalDP = capPressure;
+									totalDP = dP + capPressure;
 									flowDir = flowDirType::I_to_J;
 								}
 								else if ( (dP < 0) && (fabs(dP) > capPressure) )
 								{
-									totalDP = 0.0;
+									totalDP = dP + capPressure;
 									flowDir = flowDirType::J_to_I;
 								}
 								else if ( (dP < 0) && (fabs(dP) <= capPressure) )
@@ -824,35 +808,35 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 									flowDir = flowDirType::no_flow;
 								}
 								
+//								if (dP >= 0)
+//								{
+//									totalDP = capPressure;
+//									flowDir = flowDirType::I_to_J;
+//								}
+//								else if ( (dP < 0) && (fabs(dP) > capPressure) )
+//								{
+//									totalDP = 0.0;
+//									flowDir = flowDirType::J_to_I;
+//								}
+//								else if ( (dP < 0) && (fabs(dP) <= capPressure) )
+//								{
+//									totalDP = 0.0;
+//									flowDir = flowDirType::no_flow;
+//								}
+								
 								_mieff = liquidMi * alfaQ_J + gasMi * (1.0 - alfaQ_J);
 							}
 							else if ((alfaQ_J >= 1.0) && (alfaQ_I < 1.0))
 							{
 								// CAPILLARY FLOW FROM PORE J TO PORE I
-//								if (dP <= 0)
-//								{
-//									totalDP = dP - capPressure;
-//									flowDir = flowDirType::J_to_I;
-//								}
-//								else if ( (dP > 0) && (fabs(dP) > capPressure) )
-//								{
-//									totalDP = dP - capPressure;
-//									flowDir = flowDirType::no_flow;
-//								}
-//								else if ( (dP > 0) && (fabs(dP) <= capPressure) )
-//								{
-//									totalDP = dP - capPressure;
-//									flowDir = flowDirType::I_to_J;
-//								}
-								
 								if (dP <= 0)
 								{
-									totalDP = -capPressure;
+									totalDP = dP - capPressure;
 									flowDir = flowDirType::J_to_I;
 								}
 								else if ( (dP > 0) && (fabs(dP) > capPressure) )
 								{
-									totalDP = 0.0;
+									totalDP = dP - capPressure;
 									flowDir = flowDirType::no_flow;
 								}
 								else if ( (dP > 0) && (fabs(dP) <= capPressure) )
@@ -860,6 +844,22 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 									totalDP = 0.0;
 									flowDir = flowDirType::I_to_J;
 								}
+								
+//								if (dP <= 0)
+//								{
+//									totalDP = -capPressure;
+//									flowDir = flowDirType::J_to_I;
+//								}
+//								else if ( (dP > 0) && (fabs(dP) > capPressure) )
+//								{
+//									totalDP = 0.0;
+//									flowDir = flowDirType::no_flow;
+//								}
+//								else if ( (dP > 0) && (fabs(dP) <= capPressure) )
+//								{
+//									totalDP = 0.0;
+//									flowDir = flowDirType::I_to_J;
+//								}
 								
 								_mieff = liquidMi * alfaQ_I + gasMi * (1.0 - alfaQ_I);
 							}
@@ -3082,30 +3082,14 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Non_Isothermal(int
 							if ((alfaQ_I >= 1.0) && (alfaQ_J < 1.0))
 							{
 								// CAPILLARY FLOW FROM PORE I TO PORE J
-//								if (dP >= 0)
-//								{
-//									totalDP = dP + capPressure;
-//									flowDir = flowDirType::I_to_J;
-//								}
-//								else if ( (dP < 0) && (fabs(dP) > capPressure) )
-//								{
-//									totalDP = dP + capPressure;
-//									flowDir = flowDirType::J_to_I;
-//								}
-//								else if ( (dP < 0) && (fabs(dP) <= capPressure) )
-//								{
-//									totalDP = dP + capPressure;
-//									flowDir = flowDirType::no_flow;
-//								}
-								
 								if (dP >= 0)
 								{
-									totalDP = capPressure;
+									totalDP = dP + capPressure;
 									flowDir = flowDirType::I_to_J;
 								}
 								else if ( (dP < 0) && (fabs(dP) > capPressure) )
 								{
-									totalDP = 0.0;
+									totalDP = dP + capPressure;
 									flowDir = flowDirType::J_to_I;
 								}
 								else if ( (dP < 0) && (fabs(dP) <= capPressure) )
@@ -3114,35 +3098,35 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Non_Isothermal(int
 									flowDir = flowDirType::no_flow;
 								}
 								
+//								if (dP >= 0)
+//								{
+//									totalDP = capPressure;
+//									flowDir = flowDirType::I_to_J;
+//								}
+//								else if ( (dP < 0) && (fabs(dP) > capPressure) )
+//								{
+//									totalDP = 0.0;
+//									flowDir = flowDirType::J_to_I;
+//								}
+//								else if ( (dP < 0) && (fabs(dP) <= capPressure) )
+//								{
+//									totalDP = 0.0;
+//									flowDir = flowDirType::no_flow;
+//								}
+								
 								_mieff = liquidMi * alfaQ_J + gasMi * (1.0 - alfaQ_J);
 							}
 							else if ((alfaQ_J >= 1.0) && (alfaQ_I < 1.0))
 							{
 								// CAPILLARY FLOW FROM PORE J TO PORE I
-//								if (dP <= 0)
-//								{
-//									totalDP = dP - capPressure;
-//									flowDir = flowDirType::J_to_I;
-//								}
-//								else if ( (dP > 0) && (fabs(dP) > capPressure) )
-//								{
-//									totalDP = dP - capPressure;
-//									flowDir = flowDirType::no_flow;
-//								}
-//								else if ( (dP > 0) && (fabs(dP) <= capPressure) )
-//								{
-//									totalDP = dP - capPressure;
-//									flowDir = flowDirType::I_to_J;
-//								}
-								
 								if (dP <= 0)
 								{
-									totalDP = -capPressure;
+									totalDP = dP - capPressure;
 									flowDir = flowDirType::J_to_I;
 								}
 								else if ( (dP > 0) && (fabs(dP) > capPressure) )
 								{
-									totalDP = 0.0;
+									totalDP = dP - capPressure;
 									flowDir = flowDirType::no_flow;
 								}
 								else if ( (dP > 0) && (fabs(dP) <= capPressure) )
@@ -3150,6 +3134,22 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Non_Isothermal(int
 									totalDP = 0.0;
 									flowDir = flowDirType::I_to_J;
 								}
+								
+//								if (dP <= 0)
+//								{
+//									totalDP = -capPressure;
+//									flowDir = flowDirType::J_to_I;
+//								}
+//								else if ( (dP > 0) && (fabs(dP) > capPressure) )
+//								{
+//									totalDP = 0.0;
+//									flowDir = flowDirType::no_flow;
+//								}
+//								else if ( (dP > 0) && (fabs(dP) <= capPressure) )
+//								{
+//									totalDP = 0.0;
+//									flowDir = flowDirType::I_to_J;
+//								}
 								
 								_mieff = liquidMi * alfaQ_I + gasMi * (1.0 - alfaQ_I);
 							}
