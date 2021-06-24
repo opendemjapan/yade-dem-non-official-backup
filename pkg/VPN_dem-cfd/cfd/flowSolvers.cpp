@@ -755,7 +755,7 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 						
 						
 						/* CHECK SNAPP-OFF MECHANISM *************************************************** */
-						if (use_SNAP_OFF_model && includeCapillaryPressure && (flowRegime != capillary) && (_H >= liquidMinCapillaryAperture) && (_H <= liquidMaxCapillaryAperture) )
+						if (use_SNAP_OFF_model && includeCapillaryPressure && (flowRegime != capillary) && (_H >= liquidMinCapillaryAperture) && (_H <= liquidMaxCapillaryAperture) && currDuct.ductBetween2Spheres)
 						{
 							capilarPressTreshold = liquidInterfacialTension * (cos(liquidContactAngle * M_PI / 180.0) - sin(liquidContactAngle * M_PI / 180.0)) / (_H / 2.0);
 
@@ -780,17 +780,16 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 						/* DEFINE CAPILLARY PRESSURE *************************************************** */
 						if (flowRegime == capillary)
 						{
-							Real	cap_radius = getThroatRadius(porecracksys, currDuct, indxI);
-							
-
-							capPressure = 2.0 * liquidInterfacialTension * cos(liquidContactAngle * M_PI / 180.0) / cap_radius;
-
-							if (maxPoreCapPressure < fabs(capPressure))
-								maxPoreCapPressure = fabs(capPressure);
-							
-							
 							if ((alfaQ_I >= 1.0) && (alfaQ_J < 1.0))
 							{
+								Real	cap_radius = getThroatRadius(porecracksys, currDuct, indxJ);
+							
+
+								capPressure = 2.0 * liquidInterfacialTension * cos(liquidContactAngle * M_PI / 180.0) / cap_radius;
+
+								if (maxPoreCapPressure < fabs(capPressure))
+									maxPoreCapPressure = fabs(capPressure);
+							
 								// CAPILLARY FLOW FROM PORE I TO PORE J
 								if (dP >= 0)
 								{
@@ -812,6 +811,14 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 							}
 							else if ((alfaQ_J >= 1.0) && (alfaQ_I < 1.0))
 							{
+								Real	cap_radius = getThroatRadius(porecracksys, currDuct, indxI);
+							
+
+								capPressure = 2.0 * liquidInterfacialTension * cos(liquidContactAngle * M_PI / 180.0) / cap_radius;
+
+								if (maxPoreCapPressure < fabs(capPressure))
+									maxPoreCapPressure = fabs(capPressure);
+								
 								// CAPILLARY FLOW FROM PORE J TO PORE I
 								if (dP <= 0)
 								{
@@ -3013,7 +3020,7 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Non_Isothermal(int
 						
 						
 						/* CHECK SNAPP-OFF MECHANISM *************************************************** */
-						if (use_SNAP_OFF_model && includeCapillaryPressure && (flowRegime != capillary) && (_H >= liquidMinCapillaryAperture) && (_H <= liquidMaxCapillaryAperture) )
+						if (use_SNAP_OFF_model && includeCapillaryPressure && (flowRegime != capillary) && (_H >= liquidMinCapillaryAperture) && (_H <= liquidMaxCapillaryAperture) && currDuct.ductBetween2Spheres)
 						{
 							capilarPressTreshold = liquidInterfacialTension * (cos(liquidContactAngle * M_PI / 180.0) - sin(liquidContactAngle * M_PI / 180.0)) / (_H / 2.0);
 
@@ -3038,17 +3045,16 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Non_Isothermal(int
 						/* DEFINE CAPILLARY PRESSURE *************************************************** */
 						if (flowRegime == capillary)
 						{
-							Real	cap_radius = getThroatRadius(porecracksys, currDuct, indxI);
-							
-
-							capPressure = 2.0 * liquidInterfacialTension * cos(liquidContactAngle * M_PI / 180.0) / cap_radius;
-
-							if (maxPoreCapPressure < fabs(capPressure))
-								maxPoreCapPressure = fabs(capPressure);
-							
-							
 							if ((alfaQ_I >= 1.0) && (alfaQ_J < 1.0))
 							{
+								Real	cap_radius = getThroatRadius(porecracksys, currDuct, indxJ);
+							
+
+								capPressure = 2.0 * liquidInterfacialTension * cos(liquidContactAngle * M_PI / 180.0) / cap_radius;
+								
+								if (maxPoreCapPressure < fabs(capPressure))
+									maxPoreCapPressure = fabs(capPressure);
+								
 								// CAPILLARY FLOW FROM PORE I TO PORE J
 								if (dP >= 0)
 								{
@@ -3070,6 +3076,14 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Non_Isothermal(int
 							}
 							else if ((alfaQ_J >= 1.0) && (alfaQ_I < 1.0))
 							{
+								Real	cap_radius = getThroatRadius(porecracksys, currDuct, indxI);
+							
+
+								capPressure = 2.0 * liquidInterfacialTension * cos(liquidContactAngle * M_PI / 180.0) / cap_radius;
+								
+								if (maxPoreCapPressure < fabs(capPressure))
+									maxPoreCapPressure = fabs(capPressure);
+								
 								// CAPILLARY FLOW FROM PORE J TO PORE I
 								if (dP <= 0)
 								{
