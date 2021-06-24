@@ -166,7 +166,7 @@ void meshGenerator::determineContacts_part_II(
 
 
 
-void meshGenerator::drawCircles(
+void meshGenerator::drawCircles_v1(
 										Scene*																										scene
 										, std::map<Body::id_t, std::tuple<Real, Real, Real, Real>>&													cellMaterials
 										, bool																										first
@@ -353,7 +353,7 @@ void meshGenerator::drawCircles(
 
 
 
-void meshGenerator::drawCircles_v1(
+void meshGenerator::drawCircles(
 										Scene*																										scene
 										, std::map<Body::id_t, std::tuple<Real, Real, Real, Real>>&													cellMaterials
 										, bool																										first

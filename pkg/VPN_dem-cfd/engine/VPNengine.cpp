@@ -4820,7 +4820,7 @@ void VPNengine::clearDRAWcontainers()
 
 			//*************************************************************************************************
 			// Draw circles around spheres, and add sphere centers:
-			meshgener.drawCircles_v1(scene, cellMaterials, first, writeSpheresContacts, maxSphereRadius, spheresList, avgDiameter, countSpheres, minRadius,
+			meshgener.drawCircles(scene, cellMaterials, first, writeSpheresContacts, maxSphereRadius, spheresList, avgDiameter, countSpheres, minRadius,
 									all_contacts_for_some_sphere_id, points_2d, all_points_around_some_sphere_id, noOutOfBox, centers_2d, angleInc,
 									BB_x_min, BB_x_max, BB_y_min, BB_y_max);
 
