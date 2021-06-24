@@ -742,7 +742,7 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 
 
 						/* DEFINE FLOW REGIME ********************************************************** */
-						if ( (includeCapillaryPressure && (_H >= liquidMinCapillaryAperture) && (_H <= liquidMaxCapillaryAperture)) 
+						if ( (includeCapillaryPressure && (_H >= liquidMinCapillaryAperture) && (_H <= liquidMaxCapillaryAperture) && currDuct.ductBetween2Spheres) 
 								&& (((alfaQ_I >= 1.0) && (alfaQ_J < 1.0)) || ((alfaQ_J >= 1.0) && (alfaQ_I < 1.0))) )
 							flowRegime = capillary;
 						else if (faceAlfaQ >= fabs(1.0 - fractPrecision))
@@ -808,22 +808,6 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 									flowDir = flowDirType::no_flow;
 								}
 								
-//								if (dP >= 0)
-//								{
-//									totalDP = capPressure;
-//									flowDir = flowDirType::I_to_J;
-//								}
-//								else if ( (dP < 0) && (fabs(dP) > capPressure) )
-//								{
-//									totalDP = 0.0;
-//									flowDir = flowDirType::J_to_I;
-//								}
-//								else if ( (dP < 0) && (fabs(dP) <= capPressure) )
-//								{
-//									totalDP = 0.0;
-//									flowDir = flowDirType::no_flow;
-//								}
-								
 								_mieff = liquidMi * alfaQ_J + gasMi * (1.0 - alfaQ_J);
 							}
 							else if ((alfaQ_J >= 1.0) && (alfaQ_I < 1.0))
@@ -844,22 +828,6 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 									totalDP = dP - capPressure;
 									flowDir = flowDirType::I_to_J;
 								}
-								
-//								if (dP <= 0)
-//								{
-//									totalDP = -capPressure;
-//									flowDir = flowDirType::J_to_I;
-//								}
-//								else if ( (dP > 0) && (fabs(dP) > capPressure) )
-//								{
-//									totalDP = 0.0;
-//									flowDir = flowDirType::no_flow;
-//								}
-//								else if ( (dP > 0) && (fabs(dP) <= capPressure) )
-//								{
-//									totalDP = 0.0;
-//									flowDir = flowDirType::I_to_J;
-//								}
 								
 								_mieff = liquidMi * alfaQ_I + gasMi * (1.0 - alfaQ_I);
 							}
@@ -3034,7 +3002,7 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Non_Isothermal(int
 
 						/* DEFINE FLOW REGIME ********************************************************** */
 						if ( (includeCapillaryPressure && (_H >= liquidMinCapillaryAperture) && (_H <= liquidMaxCapillaryAperture)) 
-								&& (((alfaQ_I >= 1.0) && (alfaQ_J < 1.0)) || ((alfaQ_J >= 1.0) && (alfaQ_I < 1.0))) )
+								&& (((alfaQ_I >= 1.0) && (alfaQ_J < 1.0)) || ((alfaQ_J >= 1.0) && (alfaQ_I < 1.0))) && currDuct.ductBetween2Spheres)
 							flowRegime = capillary;
 						else if (faceAlfaQ >= fabs(1.0 - fractPrecision))
 							flowRegime = liquid_only;
@@ -3098,22 +3066,6 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Non_Isothermal(int
 									flowDir = flowDirType::no_flow;
 								}
 								
-//								if (dP >= 0)
-//								{
-//									totalDP = capPressure;
-//									flowDir = flowDirType::I_to_J;
-//								}
-//								else if ( (dP < 0) && (fabs(dP) > capPressure) )
-//								{
-//									totalDP = 0.0;
-//									flowDir = flowDirType::J_to_I;
-//								}
-//								else if ( (dP < 0) && (fabs(dP) <= capPressure) )
-//								{
-//									totalDP = 0.0;
-//									flowDir = flowDirType::no_flow;
-//								}
-								
 								_mieff = liquidMi * alfaQ_J + gasMi * (1.0 - alfaQ_J);
 							}
 							else if ((alfaQ_J >= 1.0) && (alfaQ_I < 1.0))
@@ -3134,22 +3086,6 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Non_Isothermal(int
 									totalDP = dP - capPressure;
 									flowDir = flowDirType::I_to_J;
 								}
-								
-//								if (dP <= 0)
-//								{
-//									totalDP = -capPressure;
-//									flowDir = flowDirType::J_to_I;
-//								}
-//								else if ( (dP > 0) && (fabs(dP) > capPressure) )
-//								{
-//									totalDP = 0.0;
-//									flowDir = flowDirType::no_flow;
-//								}
-//								else if ( (dP > 0) && (fabs(dP) <= capPressure) )
-//								{
-//									totalDP = 0.0;
-//									flowDir = flowDirType::I_to_J;
-//								}
 								
 								_mieff = liquidMi * alfaQ_I + gasMi * (1.0 - alfaQ_I);
 							}
