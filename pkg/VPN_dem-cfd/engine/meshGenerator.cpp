@@ -503,7 +503,6 @@ void meshGenerator::drawCircles(
 						// -------------------
 						//           d     r2
 						// // FIXME (22) patrz dużo wyżej: albo używam sztywność, albo liczę geometrycznie punkt według
-						// // FIXME (22) patrz dużo wyżej  ./Tejchman/LUPKI/wzorek-na-promien--polowe-dlugosci-kanalu.nb
 						// // FIXME (22) one prowadzą do różnych współrzędnych punktów kontaktu
 						// // FIXME (22) obecnie zostanę przy geometrycznym liczeniu, ignorującym sztywność.
 						r1 = contact_it->get<1>();
