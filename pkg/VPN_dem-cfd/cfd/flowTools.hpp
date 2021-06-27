@@ -162,6 +162,7 @@ public:
 	
 	
 	std::pair<Real, Real>				increaseFlux(poreconnects, Real, Real);
+	std::pair<Real, Real>				increaseFlux(Real, Real);
 	void								writeToErrorFile(char [], std::ofstream&);
 	
 	

@@ -2064,6 +2064,31 @@ std::pair<Real, Real> flowTools::increaseFlux(poreconnects cDuct, Real vFluxQ, R
 
 
 /*
+ * SINGLE & MULTI PHASE FLOW
+ * EXPLICIT SOLVER
+ * Function computes increassed volumetric flux at time step n+1:
+ * vFlux	- volumetric flux (m3/s).
+ * 
+ * Function returns inreassed flux.
+ */
+std::pair<Real, Real> flowTools::increaseFlux(Real vFluxQ, Real vFluxP)
+{
+	Real					incFluxQ = 0.0;
+	Real					incFluxP = 0.0;
+	std::pair<Real, Real>	incFlux;
+	
+	
+	incFluxQ = vFluxQ * increaseUpStreamFlowCoeff;
+	incFluxP = vFluxP * increaseUpStreamFlowCoeff;
+
+	
+	incFlux = std::pair< Real, Real >(incFluxQ, incFluxP);
+	
+	return incFlux;
+}
+
+
+/*
  * Function writes message to error file:
  * errStr	- string containing message to write.
  * 
