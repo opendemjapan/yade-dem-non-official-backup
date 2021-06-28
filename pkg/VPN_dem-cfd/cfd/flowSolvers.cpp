@@ -60,13 +60,14 @@ flowSolvers::~flowSolvers()
 /*
  * SINGLE & MULTI PHASE FLOW
  * EXPLICIT & IMPLICIT SOLVER
- * Function computes channel length from pore GC to boundary edge:
- * poreI	- pore.
+ * Function computes channel's parameters (from pore GC to boundary edge):
+ * poreI	- pore,
+ * area		- area of boundary face.
  * 
- * Function returns value of channel height, length and channel's vector.
+ * Function returns area of boundary face, value of channel height, length and channel's vector.
 */
 //         _H,             _L,  channel's vector
-std::pair<Real, std::pair<Real, Vector3r>> flowSolvers::getChannelLength(pore poreI, Real& area)
+std::pair<Real, std::pair<Real, Vector3r>> flowSolvers::getBoundaryChannelData(pore poreI, Real& area)
 {
 	Real			_L = 0.0;
 	Face_handle_2D	poreI_face = poreI.poreFace;
@@ -771,7 +772,7 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 						else
 						{
 							//         _H,             _L,  channel's vector
-							std::pair<Real, std::pair<Real, Vector3r>>	ductData = getChannelLength(aPore, area);
+							std::pair<Real, std::pair<Real, Vector3r>>	ductData = getBoundaryChannelData(aPore, area);
 								
 							indxJ = -1;
 							
@@ -2497,7 +2498,7 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Isothermal(int _op
 					{
 						// uproszczony sposób obliczeń - FIXME
 						//         _H,             _L,  channel's vector
-						std::pair<Real, std::pair<Real, Vector3r>>	ductData = getChannelLength(aPore, area);
+						std::pair<Real, std::pair<Real, Vector3r>>	ductData = getBoundaryChannelData(aPore, area);
 						
 						computeNewAlfaQ = true;
 						computeNewPressure = true;
@@ -3037,6 +3038,9 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Non_Isothermal(int
 		por_on_main_flow_path = false;
 		
 
+		
+		
+		
 		if (aPore.isToSmooth && (aPore.pBCtype != pore::pressureBC))
 		{
 			boost::tie(count, avgPress, avgAlfaQ, avgGasRe, avgLiquidRe, avgTemperature) = ftools.getAvgVariables(aPore, porecracksys);
@@ -3149,7 +3153,7 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Non_Isothermal(int
 						else
 						{
 							//         _H,             _L,  channel's vector
-							std::pair<Real, std::pair<Real, Vector3r>>	ductData = getChannelLength(aPore, area);
+							std::pair<Real, std::pair<Real, Vector3r>>	ductData = getBoundaryChannelData(aPore, area);
 							
 							indxJ = -1;
 							
@@ -3550,6 +3554,9 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Non_Isothermal(int
 								break;
 						}
 
+						
+						
+						
 						if (!is_fictitious_duct)
 						{
 							porecracksys._poresysList[gridStatus::newGrid].setGasVelocity_next(aPore.ductsList[i], vel_P);

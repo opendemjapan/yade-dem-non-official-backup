@@ -1504,6 +1504,9 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 									debugFile.flush();
 								}
 								
+								if (isConserv)
+									std::cerr << "------- DEBUG: pressureBC is conservative in por  " << pore_id << "\n";
+								
 								sumPoresVolume += *vol_it;
 
 							break;
