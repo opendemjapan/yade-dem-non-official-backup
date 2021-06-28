@@ -1090,28 +1090,6 @@ bool flowTools::checkILLducts(gridStatus grid, fluidflowsystem& porecracksys)
 }
 
 
-/*
- * SINGLE PHASE FLOW
- * EXPLICIT & IMPLICIT SOLVER
- * Function redefines boundary conditions, only if boundary fluxes must be computed.
- * 
- * Function returns nothing.
- */
-void flowTools::redefineBoundaryConditions(fluidflowsystem& porecracksys)
-{
-	pore	checkPore;
-	
-	
-	for (int i = 0; i < (int)porecracksys._poresysList[gridStatus::newGrid].getPoresNo(); i++)
-	{
-		checkPore = porecracksys._poresysList[gridStatus::newGrid].getPoreAccess(i);
-		
-		if ( (checkPore.pBCtype == pore::pressureBC) && (!checkPore.isOnEdge) )
-			porecracksys._poresysList[gridStatus::newGrid].setPoreBoundaryCond(i, pore::noBC);
-	}
-}
-
-
 void flowTools::update_volumes_in_pores(fluidflowsystem& porecracksys)
 {
 	for (int i = 0; i < (int)porecracksys._poresysList[gridStatus::newGrid].getPoresNo(); i++)

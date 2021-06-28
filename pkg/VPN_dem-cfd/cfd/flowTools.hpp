@@ -125,7 +125,6 @@ public:
 	/* PUBLIC METHODS ***************************************************************************** */
 	
 	bool								checkILLducts(gridStatus, fluidflowsystem&);
-	void								redefineBoundaryConditions(fluidflowsystem&);
 	void								update_volumes_in_pores(fluidflowsystem&);
 	void								detectIllPores(fluidflowsystem&, Real, Real, Real, int, std::ofstream&, int, int);
 	void								detectIllCells(fluidflowsystem&, Real, Real, int, std::ofstream&, int, int);
