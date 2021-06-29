@@ -713,7 +713,7 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 
 				if (chanNo  > 0)
 				{	
-					if ( aPore.isBCconservative && (chanNo > 0) )
+					if ( aPore.isBCconservative )
 					{
 						add_pressureBC_duct = true;
 						chanNo += 1;

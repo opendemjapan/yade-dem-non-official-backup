@@ -109,15 +109,17 @@ public:
 	
 	/* PUBLIC METHODS ***************************************************************************** */
 	
-	flowTools::solMessageType flowsolver_EOS_IdealGas_Isothermal(int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&, fluidflowsystem&, Real&, Real, Real, std::ofstream&,
-												Real&, Real, Real&, flowTools&, int, int, bool);
+	flowTools::solMessageType					flowsolver_EOS_IdealGas_Isothermal(int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&, fluidflowsystem&, Real&, Real, Real, std::ofstream&,
+																					Real&, Real, Real&, flowTools&, int, int, bool);
 	
-	flowTools::solMessageType flowsolver_EOS_RealGas_Isothermal(int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&, fluidflowsystem&, Real&, Real, Real, std::ofstream&,
-												Real&, Real, Real&, flowTools&, int, int, bool);
+	flowTools::solMessageType					flowsolver_EOS_RealGas_Isothermal(int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&, fluidflowsystem&, Real&, Real, Real, std::ofstream&,
+																					Real&, Real, Real&, flowTools&, int, int, bool);
 	
 	
-	flowTools::solMessageType flowsolver_EOS_RealGas_Non_Isothermal(int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&, fluidflowsystem&, Real&, Real, Real, std::ofstream&,
-												Real&, Real, Real&, flowTools&, bool, int, int);
+	flowTools::solMessageType					flowsolver_EOS_RealGas_Non_Isothermal(int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&, fluidflowsystem&, Real&, Real, Real, std::ofstream&,
+																						Real&, Real, Real&, flowTools&, bool, int, int);
+	
+	std::pair<Real, std::pair<Real, Vector3r>>	getBoundaryChannelData(pore, Real&);
 	
 	/* ******************************************************************************************** */
 	
@@ -162,7 +164,6 @@ private:
 	void maxminVelocities(fluidflowsystem& porecracksys);
 	Real getAreaCorossedByChannel(Face_handle_2D, Face_handle_2D);
 	Real getThroatRadius(fluidflowsystem&, poreconnects, int);
-	std::pair<Real, std::pair<Real, Vector3r>> getBoundaryChannelData(pore, Real&);
 
 };
 

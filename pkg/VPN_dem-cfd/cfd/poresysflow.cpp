@@ -1462,7 +1462,7 @@ std::pair<bool, Real> poresysflow::runSimulation(Real prev_dT, Real curr_dT, Rea
 
 	/* ****************************************************** */
 	/* COMPUTE PORE FLUXES NORMAL TO BOUNDARIES ************** */
-	if (computePoreFluxes && (_psFillRate == 1.0) && (skippedIter >= _writeResIterToSkip) && run_in_DEM_THM_mode)
+	if ( run_in_DEM_THM_mode && computePoreFluxes && (_psFillRate == 1.0) && (skippedIter >= _writeResIterToSkip) )
 	{
 		pairsBoundPore.clear();
 		boundFluxesList.clear();
@@ -1470,7 +1470,7 @@ std::pair<bool, Real> poresysflow::runSimulation(Real prev_dT, Real curr_dT, Rea
 		computeFluxesOnBoundaries(pairsBoundPore, boundFluxesList);
 		if (isPerformanceProfilerON) timeMarker_1 = perfomanceProfiler("Running computeFluxesOnBoundaries", timeMarker_1);
 	}
-	else if (computePoreFluxes && (_psFillRate != 1.0) && run_in_DEM_THM_mode)
+	else if ( run_in_DEM_THM_mode && computePoreFluxes && (_psFillRate != 1.0) )
 	{
 		if (!isQuietMode)
 			std::cerr << "\nWARNING: Boundary fluxes can be computed only for pores fully filled with water.\n\n";
@@ -2177,7 +2177,10 @@ Real poresysflow::computeAvgFlux(int boundNo, std::map< int, std::vector< int > 
 		sumFlux += flux;
 	}
 	
-	avgFlux = sumFlux / sumLength;			/* Average flux rate on boundary (m3/s) - fluid flowing through 1 m2 : equivalent to velocity of fluid flowing through the boundary */
+	if (sumLength > 0.0)
+		avgFlux = sumFlux / sumLength;			/* Average flux rate on boundary (m3/s) - fluid flowing through 1 m2 : equivalent to velocity of fluid flowing through the boundary */
+	else
+		avgFlux = 0.0;
 	
 	return avgFlux;
 }
@@ -2243,28 +2246,50 @@ Real poresysflow::getChannelLength(pore poreI)
 */
 Real poresysflow::computeFlux(pore poreI)
 {
-	int conNo = 0;
-	poreconnects currDuct;
-	int indxJ;
-	Real sumFluxes = 0.0;
-	int ductNo;
-	Real volFlux = 0.0;
-	Real _e = 0.0;
-	Real _L = 0.0;
-	Real dP = 0.0;
-	pore poreJ;
+	int				conNo = 0;
+	poreconnects	currDuct;
+	int				indxJ;
+	Real			sumFluxes = 0.0;
+	int				ductNo;
+	Real			volFlux = 0.0;
+	Real			_e = 0.0;
+	Real			_L = 0.0;
+	Real			dP = 0.0;
+	pore			poreJ;
+	Real			avg_H = 0.0;
+	int				counter = 0;
+	Real			mieff = 0.0;
+	Real			area = 0.0;
+	Real			alfaQ_J = 0.0;
 	
 
 	conNo = poreI.ductsList.size();
 	
-	if (!poreI.isBCconservative)
+	if (conNo > 0)
 	{
-		if (conNo > 0)
+		if ( poreI.isBCconservative )
+		{
+			//         _H,             _L,  channel's vector
+			std::pair<Real, std::pair<Real, Vector3r>>	ductData = fsolvers.getBoundaryChannelData(poreI, area);
+
+			alfaQ_J = poreI.pBCliquidFract;
+			mieff = liquidMi * alfaQ_J + gasMi * (1.0 - alfaQ_J);
+
+			_e = ductData.first * channelT2TapertureCoeff;;
+			_L = ductData.second.first;
+			dP = poreI.pPressure_next - poreI.pBCvalue;
+			
+			if (_L > 0.0)
+				volFlux = -(pow(_e, 3.0) * dP) / (12.0 * mieff * _L);
+			else
+				volFlux = 0.0;
+			
+			sumFluxes = -volFlux;
+		}
+		else
 		{
 			for (int i = 0; i < conNo; i++)
 			{
-				Real	mieff = liquidMi * poreI.alfaQ_next + gasMi * poreI.alfaP_next;
-				
 				ductNo = poreI.ductsList[i];
 				currDuct = porecracksys._poresysList[gridStatus::newGrid].getConnectionAccess(ductNo);
 
@@ -2273,48 +2298,23 @@ Real poresysflow::computeFlux(pore poreI)
 				indxJ = poreI.poreDuctsList[i];
 				poreJ = porecracksys._poresysList[gridStatus::newGrid].getPoreAccess(indxJ);
 
+				alfaQ_J = poreI.alfaQ_next;
+				mieff = liquidMi * alfaQ_J + gasMi * (1.0 - alfaQ_J);
+				
 				_e = currDuct.chWidth;
 				_L = currDuct.chLength;
 				dP = poreI.pPressure_next - poreJ.pPressure_next;
 
-				volFlux = -(pow(_e, 3.0) * dP) / (12.0 * mieff * _L);
+				if (_L > 0.0)
+					volFlux = -(pow(_e, 3.0) * dP) / (12.0 * mieff * _L);
+				else
+					volFlux = 0.0;
+
 				sumFluxes += volFlux;
 			}
 		}
 	}
-	else
-	{
-		Real	avg_H = 0.0;
-		int		counter = 0;
-		
-		dP = poreI.pPressure_next - poreI.pBCvalue;
-		
-		if (conNo > 0)
-		{
-			for (int i = 0; i < conNo; i++)
-			{
-				ductNo = poreI.ductsList[i];
-				currDuct = porecracksys._poresysList[gridStatus::newGrid].getConnectionAccess(ductNo);
 
-				if (currDuct.isILLduct) continue;
-
-				counter += 1;
-
-				avg_H += currDuct.chWidth;
-			}
-		}
-		
-		if (counter > 0)
-		{
-			Real	mieff = liquidMi * poreI.alfaQ_next + gasMi * poreI.alfaP_next;
-			
-			avg_H = avg_H / counter;
-			_L = getChannelLength(poreI);
-			sumFluxes = -(pow(avg_H, 3.0) * dP) / (12.0 * mieff * _L);
-		}
-		else
-			sumFluxes = 0.0;
-	}
 	
 	// Sign of flux is changed due to convention:
 	//		- positive sign means fluid flow into domain
