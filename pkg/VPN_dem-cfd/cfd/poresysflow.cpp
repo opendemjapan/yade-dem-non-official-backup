@@ -360,7 +360,6 @@ bool poresysflow::initPoreSystem(Real psInitPress, Real psInitTemp, Real psFillR
 	fsolvers.fractPrecision = fractPrecision;
 	fsolvers.maxGradPressure = maxGradPressure;
 	fsolvers.heatBCinPoreVolume = heatBCinPoreVolume;
-	fsolvers.Runge_Kutta_correction = Runge_Kutta_correction;
 	/* ************************************************** */
 
 
@@ -556,8 +555,6 @@ bool poresysflow::initCellSystem(Real csInitTemp)
 	
 	esolvers.heatCorrectCoeff = heatCorrectCoeff;
 	esolvers.heatBCinPoreVolume = heatBCinPoreVolume;
-	
-	esolvers.Runge_Kutta_correction = Runge_Kutta_correction;
 	/* ************************************************** */
 
 

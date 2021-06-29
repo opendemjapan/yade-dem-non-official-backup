@@ -225,8 +225,6 @@ public:
 	void								checkNeighbors(fluidflowsystem& porecracksys, std::ofstream&);
 	
 	Real								getSaturationTemperature(Real);
-	
-	Real								correctSolution_RungeKutta(Real, Real, Real, Real, Real);
 	/* ******************************************************************************************** */
 	
 	

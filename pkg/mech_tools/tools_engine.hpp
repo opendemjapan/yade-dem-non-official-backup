@@ -30,6 +30,7 @@ class tools_engine : public Engine
     
     private:
         // VARIABLES
+		Real	forTestOnly;
         
         // METHODS
     
@@ -54,8 +55,8 @@ class tools_engine : public Engine
                 ((Real,testProperty,6.0,,"This is property only for tests (an example)."))      // An example
                 
                 , // Init
-		, // Ctor
-
+				, // Ctor : konstruktor
+				forTestOnly = 0.0;
                 , // Py
         )
         DECLARE_LOGGER;

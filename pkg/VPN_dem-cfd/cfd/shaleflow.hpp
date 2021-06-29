@@ -183,7 +183,6 @@ public:
 	void setHeatCorrectCoeff(Real);
 	void setHeatBCinPoreVolume(bool);
 	void setHeatEnergyMatPropCurrent(bool);
-	void setRunge_Kutta_correction(bool);
 	void setRun_in_DEM_THM_mode(bool);
 	void setPathFinder_bottom_circle_coeff(Real);
 	void setPathFinder_vertical_limits(bool);

@@ -5393,37 +5393,4 @@ Real flowTools::getSaturationTemperature(Real pressure)
 }
 
 
-/*
- * SINGLE & MULTI PHASE FLOW
- * EXPLICIT & IMPLICIT SOLVER
- * !!! ONLY FOR 2D PROBLEMS. MUST BE MODIFIED FOR 3D PROBLEMS. !!!
- * Function computes function value at n+1 time step using Runge-Kutta algorithm:
- * 
- * prev_value	- function value at time step n-1,
- * curr_value	- function value at time step n,
- * next_value	- function value at time step n+1.
- * 
- * Function returns approximated function value at time step n+1.
-*/
-Real flowTools::correctSolution_RungeKutta(Real prev_value, Real curr_value, Real next_value, Real prev_dT, Real curr_dT)
-{
-	Real	approxFucValue = next_value;
-	
-	if (prev_dT <= 0.0) return approxFucValue;
-	if (curr_dT <= 0.0) return approxFucValue;
-	
-	long double	prev_slope = ((long double)curr_value - (long double)prev_value) / (long double)prev_dT;
-	long double	next_slope = ((long double)next_value - (long double)curr_value) / (long double)curr_dT;
-	long double	k1 = (prev_slope + next_slope) / 2.0;
-	long double	k2 = (long double)curr_value + k1 * (long double)curr_dT / 2.0;
-	long double	k3 = (long double)curr_value + k2 * (long double)curr_dT / 2.0;
-	long double	k4 = (long double)curr_value + k3 * (long double)curr_dT;
-	
-	
-	approxFucValue = (long double)curr_value + ( (1.0/6.0)*k1 + (1.0/3.0)*k2 + (1.0/3.0)*k3 + (1.0/6.0)*k4 ) * (long double)curr_dT;
-	
-	
-	return (Real)approxFucValue;
-}
-
 } // end of namespace YADE

@@ -104,7 +104,6 @@ public:
 	Real heatCorrectCoeff;						/* correction coefficient (Volume of sphere/Volume of cylinder). Default value is 1.0 - no correction */
 	bool heatBCinPoreVolume;					/* boundary condition can be assigned to pore edge or to pore volume. If true BC is assigned to pore volume, if false BC is assigned to pore edge. */
 	bool heatEnergyMatPropCurrent;				/* Material properties in energy conservation equation for current time step. If true - material properties in energy cons. eq. for current phases fractions, if false - for previous time step. */
-	bool Runge_Kutta_correction;				/* If true, computes variables at time step n+1 using Runge-Kutta fourth order algorithm. */
 
     /* WRITE RESULTS TO FILE */
     bool writeMultiResFiles;					/* The results must be written to one file per iteration. No - false, Yes - true. */

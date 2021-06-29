@@ -1010,7 +1010,6 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 			Real	roundOrder = pow(10.0, (Real)svr_FractRoundOrder);
 			
 			_dataExc.setFractRoundOrder						( (int)roundOrder );
-			_dataExc.setRunge_Kutta_correction				(svr_Runge_Kutta_correction);
 			/* ******************************************************* */
 			
 			_dataExc.setEnergyEquationON					(svr_IncludeEnergyEquation);

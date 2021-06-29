@@ -2447,16 +2447,6 @@ flowTools::solMessageType energySolvers::energySolver_in_fluid(int _opMode, std:
 
 
 				vectorT[i] = T_next;
-				
-//				if (skipTransformation && Runge_Kutta_correction)
-//				{
-//					Real	prev_Val = porecracksys._poresysList[gridStatus::oldGrid].getPoreAccess(i).temperature_prev;
-//					Real	curr_Val = pore_c0.temperature_prev;
-//					Real	next_Val = vectorT[i];
-//
-//					vectorT[i] = ftools.correctSolution_RungeKutta(prev_Val, curr_Val, next_Val, prev_dT, _dTime);
-//				}
-				
 				vectorE[i] = eff_cp_next * (vectorT[i] - fluidRefrenceTemperature);
 
 
@@ -2624,16 +2614,6 @@ flowTools::solMessageType energySolvers::energySolver_in_solid(int _opMode, std:
 
 
 			vectorT[counter] = T_next;
-			
-//			if (skipTransformation && Runge_Kutta_correction)
-//			{
-//				Real	prev_Val = porecracksys._spheresysList[gridStatus::oldGrid].cellsList[i].prev_Temperature;
-//				Real	curr_Val = cell_c0.prev_Temperature;
-//				Real	next_Val = vectorT[counter];
-//
-//				vectorT[counter] = ftools.correctSolution_RungeKutta(prev_Val, curr_Val, next_Val, prev_dT, _dTime);
-//			}
-			
 			vectorE[counter] = cp * (vectorT[counter] - fluidRefrenceTemperature);
 		}
 

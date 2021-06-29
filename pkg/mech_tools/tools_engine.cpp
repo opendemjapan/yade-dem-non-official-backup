@@ -85,13 +85,14 @@ void tools_engine::action()
             id = b->getId();
             pos = b->state->pos;
             s = dynamic_cast<Sphere*>(b->shape.get());
-            e = dynamic_cast<ElastMat*>(((*(scene->bodies))[id])->material.get());
+            
+			
+            if (!s) continue;
+
+			// IF THE SPHERE EXISTS DO WHAT YOU WANT TO DO
+			e = dynamic_cast<ElastMat*>(((*(scene->bodies))[id])->material.get());
 
 
-            if (s)
-            {
-                // IF THE SPHERE EXISTS DO WHAT YOU WANT TO DO
-            }
         }
     }
     
@@ -100,22 +101,23 @@ void tools_engine::action()
     // LOOP OVER THE INTERACTIONS IN THE SCENE
     for (const auto& I : *scene->interactions)
     {
-        //if (!I->isReal()) continue;
+        if (!I->isReal()) continue;
 
         const Body::id_t&		id1 = I->getId1();
         const Body::id_t&		id2 = I->getId2();
         const Sphere*			s1 = dynamic_cast<Sphere*>(((*(scene->bodies))[id1])->shape.get());			// sphere object 1
         const Sphere*			s2 = dynamic_cast<Sphere*>(((*(scene->bodies))[id2])->shape.get());			// sphere object 2
-        const ElastMat*			e1 = dynamic_cast<ElastMat*>(((*(scene->bodies))[id1])->material.get());	// material of sphere 1
-        const ElastMat*			e2 = dynamic_cast<ElastMat*>(((*(scene->bodies))[id2])->material.get());	// material of sphere 2
+        
+		
+		if (!s1 || !s2) continue;
+		
+
+		// IF THE SPHERES EXIST DO WHAT YOU WANT TO DO
+		const ElastMat*			e1 = dynamic_cast<ElastMat*>(((*(scene->bodies))[id1])->material.get());	// material of sphere 1
+		const ElastMat*			e2 = dynamic_cast<ElastMat*>(((*(scene->bodies))[id2])->material.get());	// material of sphere 2
 		const NormShearPhys*	phys = dynamic_cast<NormShearPhys*>(I->phys.get());
-		
-		
-        if (s1 and s2)
-        {
-			// IF THE SPHERES EXIST DO WHAT YOU WANT TO DO
 			
-        }
+
     }
 }
 

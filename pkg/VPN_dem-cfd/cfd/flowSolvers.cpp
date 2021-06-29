@@ -1378,18 +1378,7 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 							alfaRes = ftools.compAlfaQ(indxI, roI_Q, roI_P, aPore.pVolume, aPore.pVolume+aPore.dVol, alfaQ_I, alfaP_I, sumMassRateQ, sumMassRateP, _errorFile, _dTime);
 
 							if (!alfaRes.first)
-							{
 								newAlfaQ = alfaRes.second;
-
-								if (skipTransformation && Runge_Kutta_correction)
-								{
-									Real	prev_Val = porecracksys._poresysList[gridStatus::oldGrid].getPoreAccess(j).alfaQ_prev;
-									Real	curr_Val = aPore.alfaQ_prev;
-									Real	next_Val = newAlfaQ;
-
-									newAlfaQ = ftools.correctSolution_RungeKutta(prev_Val, curr_Val, next_Val, prev_dT, _dTime);
-								}
-							}
 							else
 							{
 								std::cerr << "ERROR:   Computing new alfa Q value failed.\n";
@@ -2558,19 +2547,7 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Isothermal(int _op
 							alfaRes = ftools.compAlfaQ_RealGas(flowTools::solvers, aPore, operatingTemperature, roI_Q, roI_P, aPore.pVolume, aPore.pVolume+aPore.dVol, alfaQ_I, alfaP_I, sumMassRateQ, sumMassRateP, _dTime);
 
 							if (!alfaRes.first)
-							{
 								newAlfaQ = alfaRes.second;
-
-								if (skipTransformation && Runge_Kutta_correction)
-								{
-									Real	prev_Val = porecracksys._poresysList[gridStatus::oldGrid].getPoreAccess(j).alfaQ_prev;
-									Real	curr_Val = aPore.alfaQ_prev;
-									Real	next_Val = newAlfaQ;
-
-									newAlfaQ = ftools.correctSolution_RungeKutta(prev_Val, curr_Val, next_Val, prev_dT, _dTime);
-								}
-
-							}
 							else
 							{
 								std::cerr << "ERROR:   Computing new alfa Q value failed.\n";
@@ -3827,18 +3804,7 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Non_Isothermal(int
 								alfaRes = ftools.compAlfaQ_RealGas(flowTools::solvers, aPore, aPore.temperature_prev, roI_Q, roI_P, aPore.pVolume, aPore.pVolume+aPore.dVol, alfaQ_I, alfaP_I, sumMassRateQ, sumMassRateP, _dTime);
 
 							if (!alfaRes.first)
-							{
 								newAlfaQ = alfaRes.second;
-								
-								if (skipTransformation && Runge_Kutta_correction)
-								{
-									Real	prev_Val = porecracksys._poresysList[gridStatus::oldGrid].getPoreAccess(j).alfaQ_prev;
-									Real	curr_Val = aPore.alfaQ_prev;
-									Real	next_Val = newAlfaQ;
-									
-									newAlfaQ = ftools.correctSolution_RungeKutta(prev_Val, curr_Val, next_Val, prev_dT, _dTime);
-								}
-							}
 							else
 								errRes = flowTools::solveNotConverged;
 						}

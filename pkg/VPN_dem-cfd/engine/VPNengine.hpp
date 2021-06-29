@@ -559,7 +559,6 @@ class VPNengine : public Engine
 			((bool,svr_UpdatePoreVolumes,false,,"FLUID: Computes volume increase at each iteration and transfers data to CFD module. true - update volumes, false do not update volumes."))
 			((Real,svr_UpdatePoreVolLimit,1e-5,,"FLUID: Limit of pore volume change at 1 time-step = volume change / pore vlolume."))
 			((Real,svr_maxGradPressure,0.1,,"FLUID: maximum pressure gradient."))
-			((bool,svr_Runge_Kutta_correction,false,,"FLUID/HEAT: If true, computes variables at time step n+1 using Runge-Kutta fourth order algorithm."))
 			
 			// HEAT TRANSFER SOLVER AND RUN DEFINITIONS
 			((bool,svr_IncludeEnergyEquation,false,,"HEAT: is energy transport (heat transfer) included?"))

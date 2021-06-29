@@ -99,7 +99,6 @@ public:
 	Real avgDiameter;
 	Real porosity;
 	
-	bool Runge_Kutta_correction;				/* If true, computes variables at time step n+1 using Runge-Kutta fourth order algorithm. */
 	Real fractPrecision;						/* Precision value of computing liquid fraction */
 	Real maxGradPressure;						/* Maximum pressure gradient */
 	bool heatBCinPoreVolume;					/* boundary condition can be assigned to pore edge or to pore volume. If true BC is assigned to pore volume, if false BC is assigned to pore edge. */

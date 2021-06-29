@@ -2067,12 +2067,6 @@ void shaleflow::setHeatEnergyMatPropCurrent(bool heMatProp)
 }
 
 
-void shaleflow::setRunge_Kutta_correction(bool cRK)
-{
-	simFlowPoresys.Runge_Kutta_correction = cRK;
-}
-
-
 void shaleflow::setRun_in_DEM_THM_mode(bool run)
 {
 	simFlowPoresys.run_in_DEM_THM_mode = run;
