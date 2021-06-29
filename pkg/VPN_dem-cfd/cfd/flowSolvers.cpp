@@ -231,7 +231,7 @@ Real flowSolvers::getAreaCorossedByChannel(Face_handle_2D face_c0, Face_handle_2
 }
 
 
-void flowSolvers::channelDEBUGinfo(std::ofstream& _debugFile, pore aPore, int ductNo, flowSolvers::flowType flowRegime, Real _H, Real _L, Real totalDP, Real faceAlfaQ,
+void flowSolvers::channelDEBUGinfo(std::ofstream& _debugFile, int ductNo, int poreNo, flowSolvers::flowType flowRegime, Real _H, Real _L, Real totalDP, Real faceAlfaQ,
 									Real massRateQ, Real massRateP, Real volFluxQ, Real volFluxP, Real tau_avg, Real capPressure, Real _P_dimless,
 									Real _Ups, Real _ufi, Real _q_q, Real _q_p, Real _uqs, Real _ups, Real _uq_avg, Real _up_avg,
 									Vector3r velocityVect, Real effVelocity, Real area, bool energysolver)
@@ -239,7 +239,7 @@ void flowSolvers::channelDEBUGinfo(std::ofstream& _debugFile, pore aPore, int du
 	char						buffor[300];
 	
 
-	sprintf(buffor, "            Duct no = %i\n", (int)aPore.ductsList[ductNo]); _debugFile << buffor;
+	sprintf(buffor, "            Duct no = %i\n", ductNo); _debugFile << buffor;
 	sprintf(buffor, "                Flow regime    = %d\n", flowRegime); _debugFile << buffor;
 	sprintf(buffor, "                Duct width     = %1.20e m\n", _H); _debugFile << buffor;
 	sprintf(buffor, "                Duct length    = %1.20e m\n", _L); _debugFile << buffor;
@@ -1198,7 +1198,12 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_IdealGas_Isothermal(int _o
 						if (!is_fictitious_duct)
 						{
 							if (_opMode == runModeType::debugMode)
-								channelDEBUGinfo(_debugFile, aPore, i, flowRegime, _H, _L, totalDP, faceAlfaQ, massRateQ, massRateP, volFluxQ, volFluxP, tau_avg, capPressure, _P_dimless,
+								channelDEBUGinfo(_debugFile, currDuct.chNumber, i, flowRegime, _H, _L, totalDP, faceAlfaQ, massRateQ, massRateP, volFluxQ, volFluxP, tau_avg, capPressure, _P_dimless,
+												_Ups, _ufi, _q_q, _q_p, _uqs, _ups, _uq_avg, _up_avg, Vector3r(0.0, 0.0, 0.0), 0.0, 0.0, false);
+						}
+						else
+						{
+							channelDEBUGinfo(_debugFile, -1, i, flowRegime, _H, _L, totalDP, faceAlfaQ, massRateQ, massRateP, volFluxQ, volFluxP, tau_avg, capPressure, _P_dimless,
 												_Ups, _ufi, _q_q, _q_p, _uqs, _ups, _uq_avg, _up_avg, Vector3r(0.0, 0.0, 0.0), 0.0, 0.0, false);
 						}
 					}
@@ -2335,7 +2340,7 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Isothermal(int _op
 
 
 						if (_opMode == runModeType::debugMode)
-							channelDEBUGinfo(_debugFile, aPore, i, flowRegime, _H, _L, totalDP, faceAlfaQ, massRateQ, massRateP, volFluxQ, volFluxP, tau_avg, capPressure, _P_dimless,
+							channelDEBUGinfo(_debugFile, currDuct.chNumber, i, flowRegime, _H, _L, totalDP, faceAlfaQ, massRateQ, massRateP, volFluxQ, volFluxP, tau_avg, capPressure, _P_dimless,
 												_Ups, _ufi, _q_q, _q_p, _uqs, _ups, _uq_avg, _up_avg, Vector3r(0.0, 0.0, 0.0), 0.0, 0.0, false);
 					}
 
@@ -3620,7 +3625,13 @@ flowTools::solMessageType flowSolvers::flowsolver_EOS_RealGas_Non_Isothermal(int
 						if (!is_fictitious_duct)
 						{
 							if (_opMode == runModeType::debugMode)
-								channelDEBUGinfo(_debugFile, aPore, i, flowRegime, _H, _L, totalDP, faceAlfaQ, massRateQ, massRateP, volFluxQ, volFluxP, tau_avg, capPressure, _P_dimless,
+								channelDEBUGinfo(_debugFile, currDuct.chNumber, i, flowRegime, _H, _L, totalDP, faceAlfaQ, massRateQ, massRateP, volFluxQ, volFluxP, tau_avg, capPressure, _P_dimless,
+											_Ups, _ufi, _q_q, _q_p, _uqs, _ups, _uq_avg, _up_avg, velocityVect, effVelocity, area, true);
+						}
+						else
+						{
+							if (_opMode == runModeType::debugMode)
+								channelDEBUGinfo(_debugFile, -1, i, flowRegime, _H, _L, totalDP, faceAlfaQ, massRateQ, massRateP, volFluxQ, volFluxP, tau_avg, capPressure, _P_dimless,
 											_Ups, _ufi, _q_q, _q_p, _uqs, _ups, _uq_avg, _up_avg, velocityVect, effVelocity, area, true);
 						}
 					}

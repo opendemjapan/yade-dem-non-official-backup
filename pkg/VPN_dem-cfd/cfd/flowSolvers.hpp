@@ -153,7 +153,7 @@ private:
 		capillary
 	};
 	
-	void channelDEBUGinfo(std::ofstream& _debugFile, pore aPore, int ductNo, flowSolvers::flowType flowRegime, Real _H, Real _L, Real totalDP, Real faceAlfaQ,
+	void channelDEBUGinfo(std::ofstream& _debugFile, int ductNo, int poreNo, flowSolvers::flowType flowRegime, Real _H, Real _L, Real totalDP, Real faceAlfaQ,
 									Real massRateQ, Real massRateP, Real volFluxQ, Real volFluxP, Real tau_avg, Real capPressure, Real _P_dimless,
 									Real _Ups, Real _ufi, Real _q_q, Real _q_p, Real _uqs, Real _ups, Real _uq_avg, Real _up_avg,
 									Vector3r velocityVect, Real effVelocity, Real area, bool energysolver);

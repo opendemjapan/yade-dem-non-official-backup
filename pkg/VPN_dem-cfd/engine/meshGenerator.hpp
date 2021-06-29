@@ -51,9 +51,9 @@ public:
 	
 	
 	void	determineContacts_part_I(
-										Scene*											scene
-										, std::set<std::pair<Body::id_t,Body::id_t> >&	cracksSetOfAllInteractionsEver
-										, std::set<std::pair<Body::id_t,Body::id_t> >&	cracksSetOfCurrentInteractions);
+										Scene*																										scene
+										, std::set<std::pair<Body::id_t,Body::id_t> >&																cracksSetOfAllInteractionsEver
+										, std::set<std::pair<Body::id_t,Body::id_t> >&																cracksSetOfCurrentInteractions);
 	
 	void	determineContacts_part_II(
 										Scene*																										scene

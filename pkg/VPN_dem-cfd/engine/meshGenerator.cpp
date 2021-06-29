@@ -558,15 +558,15 @@ void meshGenerator::drawCircles(
 
 
 void meshGenerator::addContactPoints(
-										std::vector<Vector3r>&																						contacts
-										, std::vector<Point_2D>																						points_2d
-										, int&																										noOutOfBox
-										, Real																										BB_x_min
-										, Real																										BB_x_max
-										, Real																										BB_y_min
-										, Real																										BB_y_max
-										, Real																										minRadius
-										, Real																										angleInc)
+										std::vector<Vector3r>&		contacts
+										, std::vector<Point_2D>		points_2d
+										, int&						noOutOfBox
+										, Real						BB_x_min
+										, Real						BB_x_max
+										, Real						BB_y_min
+										, Real						BB_y_max
+										, Real						minRadius
+										, Real						angleInc)
 {
 	Real	minDistCheckSq = std::pow( angleInc * minRadius / 3.0 , 2.0);
 	
