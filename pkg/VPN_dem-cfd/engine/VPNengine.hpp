@@ -611,7 +611,7 @@ class VPNengine : public Engine
 
 			// PARALLEL MODE DEFINITIONS
 			((int,chunkNo,1,,"FLUID: Number of chunks (default is 1)"))
-			((int,parallelRemeshingCoresNo,0,,"FLUID: Number of cores in parallel processing (default is 1)"))
+			((int,parallelRemeshingCoresNo,1,,"FLUID: Number of cores in parallel processing (default is 1) used for remeshing"))
 
 
 			// WHAT AND HOW TO PLOT

@@ -802,10 +802,10 @@ bool searchS2S::isSphereInCorner(Real minDomX, Real maxDomX, Real minDomY, Real 
 
 	
 	
-	if (dist_LD < (radius * 1.1)) isInCorner = true;
-	if (dist_LU < (radius * 1.1)) isInCorner = true;
-	if (dist_RD < (radius * 1.1)) isInCorner = true;
-	if (dist_RU < (radius * 1.1)) isInCorner = true;
+	if (dist_LD < (radius * 1.5)) isInCorner = true;
+	if (dist_LU < (radius * 1.5)) isInCorner = true;
+	if (dist_RD < (radius * 1.5)) isInCorner = true;
+	if (dist_RU < (radius * 1.5)) isInCorner = true;
 	
 	
 	return isInCorner;
