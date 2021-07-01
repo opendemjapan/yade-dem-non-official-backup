@@ -651,22 +651,18 @@ bool searchS2S::findAditionalPoreConnections_S2S(
 			const shared_ptr<Body>&		b2(scene->bodies->operator [](id_body_2));
 
 			
-			if (b1)
-			{
-				if (b2)
-				{
-					const Sphere*	s1 = dynamic_cast<Sphere*>(b1->shape.get());
-					const Sphere*	s2 = dynamic_cast<Sphere*>(b2->shape.get());
+			if (!b1)					continue;
+			if (!b2)					continue;
+
+			const Sphere*	s1 = dynamic_cast<Sphere*>(b1->shape.get());
+			const Sphere*	s2 = dynamic_cast<Sphere*>(b2->shape.get());
 					
-					if (s1)
-					{
-						if (s2)
-							checkRadius = (s1->radius > s2->radius) ? (s2->radius * 1.0) : (s1->radius * 1.0);
-					}
-				}
-			}
+			if (!s1)					continue;
+			if (!s2)					continue;
 			
-			if (checkRadius == 0.0)													continue;
+			checkRadius = (s1->radius > s2->radius) ? (s2->radius * 1.0) : (s1->radius * 1.0);
+
+			if (checkRadius == 0.0)		continue;
 
 			
 			
@@ -706,7 +702,7 @@ bool searchS2S::findAditionalPoreConnections_S2S(
 			}
 			
 			
-			if (!found)																continue;
+			if (!found)	continue;
 			
 
 

@@ -725,12 +725,12 @@ public:
 		((bool,drawAlfaShapes,false,,"CFD: draw Alpha_Shape_2D of the specimen"))
 		((Vector3r,drawCircPoreColor,Vector3r(1.0,0.0,0.0),/* Attributes: hidden, readonly, etc */,"Circumference pores colors."))
 		((Vector3r,drawSphereColor,Vector3r(0.1,0.1,0.1),/* Attributes: hidden, readonly, etc */,"Spheres colors."))
-		((bool,drawSphereTriangles,false,,"Whether draw trinagles in spheres"))
+		((bool,drawSphereTriangles,true,,"Whether draw trinagles in spheres"))
 		((Real,lineThickness,1.0,,"Thickness for drawing lines"))
 		((Vector3r,crack_drawColor_T2T,Vector3r(1.0,0.0,0.0),/* Attributes: hidden, readonly, etc */,"Circumference pores colors."))
 		((Vector3r,crack_drawColor_S2S,Vector3r(1.0,0.0,0.0),/* Attributes: hidden, readonly, etc */,"Circumference pores colors."))
 		((Real,crack_lineThickness,6.0,,"Thickness for drawing lines"))
-		//((ptr_to_VPNengine,vpnDrawEngine,,Attr::hidden,"Associated :yref:`VPNengine` object."))
+		//((boost::shared_ptr<VPNengine>,vpnDrawEngine,,Attr::hidden,"Associated :yref:`VPNengine` object."))
 	);
 	
 	
