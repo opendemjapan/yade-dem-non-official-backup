@@ -557,7 +557,7 @@ class VPNengine : public Engine
 			((int, svr_FractRoundOrder,0,,"FLUID: Rounding order in computing liquid fraction (out of upper and lower limits: 1.0 and 0.0). Must be integer value in the range of <0, 14>. Default value is 0. 0 - means do not round value."))
 			((bool,svr_CompBoundFluxes,false,,"FLUID: Computes total flux (m3/s) of fluid flowing through boundaries (true)."))
 			((bool,svr_UpdatePoreVolumes,false,,"FLUID: Computes volume increase at each iteration and transfers data to CFD module. true - update volumes, false do not update volumes."))
-			((Real,svr_UpdatePoreVolLimit,1e-5,,"FLUID: Limit of pore volume change at 1 time-step = volume change / pore vlolume."))
+			((Real,svr_UpdatePoreVolLimit,1e-8,,"FLUID: Limit of pore volume change at 1 time-step = volume change / pore vlolume."))
 			((Real,svr_maxGradPressure,0.1,,"FLUID: maximum pressure gradient."))
 			
 			// HEAT TRANSFER SOLVER AND RUN DEFINITIONS

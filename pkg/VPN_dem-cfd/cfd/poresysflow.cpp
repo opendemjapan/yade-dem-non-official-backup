@@ -1686,20 +1686,12 @@ flowTools::solMessageType poresysflow::runFluidFlowExplicitSolver(int matrixAsiz
 	/* COMPUTE PORE PRESSURE IN VECTOR X AND LIQUID FRACTIONS IN VECTOR ALFAQ*/
 	if (includeEnegyEquation)
 		// ENERGY EQUATION IS TO BE SOLVED
-		err = fsolvers.flowsolver_EOS_RealGas_Non_Isothermal(_opMode, _debugFile, vectorX,
-								vectorAlfaQ, porecracksys, maxCapillaryPressure, prev_dT, curr_dT, _errorFile,
-								maxPoreVelocity, maxSpecLength, maxFreeBCflux, ftools, skipTransformation, coresNumber, chunkNo);
+		err = fsolvers.flowsolver_Non_Isothermal_Conditions(_opMode, _debugFile, vectorX, vectorAlfaQ, porecracksys, maxCapillaryPressure, prev_dT, curr_dT, _errorFile,
+														maxPoreVelocity, maxSpecLength, maxFreeBCflux, ftools, skipTransformation, coresNumber, chunkNo);
 	else
-	{
 		// ENERGY EQUATION ISN'T TO BE SOLVED
-		if (gasEOS_IdealGas_model)
-			// USE EQUATION OF STATE FOR IDEAL GAS
-			err = fsolvers.flowsolver_EOS_IdealGas_Isothermal(_opMode, _debugFile, vectorX, vectorAlfaQ, porecracksys, maxCapillaryPressure, prev_dT,
-																curr_dT, _errorFile, maxPoreVelocity, maxSpecLength, maxFreeBCflux, ftools, coresNumber, chunkNo, skipTransformation);
-		else
-			err = fsolvers.flowsolver_EOS_RealGas_Isothermal(_opMode, _debugFile, vectorX, vectorAlfaQ, porecracksys, maxCapillaryPressure, prev_dT, curr_dT, _errorFile,
-										maxPoreVelocity, maxSpecLength, maxFreeBCflux, ftools, coresNumber, chunkNo, skipTransformation);
-	}
+		err = fsolvers.flowsolver_Isothermal_Conditions(_opMode, _debugFile, vectorX, vectorAlfaQ, porecracksys, maxCapillaryPressure, prev_dT,
+													curr_dT, _errorFile, maxPoreVelocity, maxSpecLength, maxFreeBCflux, ftools, coresNumber, chunkNo, skipTransformation);
 
 	
 	

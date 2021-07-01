@@ -108,14 +108,11 @@ public:
 	
 	/* PUBLIC METHODS ***************************************************************************** */
 	
-	flowTools::solMessageType					flowsolver_EOS_IdealGas_Isothermal(int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&, fluidflowsystem&, Real&, Real, Real, std::ofstream&,
-																					Real&, Real, Real&, flowTools&, int, int, bool);
-	
-	flowTools::solMessageType					flowsolver_EOS_RealGas_Isothermal(int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&, fluidflowsystem&, Real&, Real, Real, std::ofstream&,
+	flowTools::solMessageType					flowsolver_Isothermal_Conditions(int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&, fluidflowsystem&, Real&, Real, Real, std::ofstream&,
 																					Real&, Real, Real&, flowTools&, int, int, bool);
 	
 	
-	flowTools::solMessageType					flowsolver_EOS_RealGas_Non_Isothermal(int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&, fluidflowsystem&, Real&, Real, Real, std::ofstream&,
+	flowTools::solMessageType					flowsolver_Non_Isothermal_Conditions(int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&, fluidflowsystem&, Real&, Real, Real, std::ofstream&,
 																						Real&, Real, Real&, flowTools&, bool, int, int);
 	
 	std::pair<Real, std::pair<Real, Vector3r>>	getBoundaryChannelData(pore, Real&);

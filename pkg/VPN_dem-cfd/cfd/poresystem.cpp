@@ -1151,7 +1151,7 @@ void poresystem::setPoreThermalBCvaluea(int pNo, pore::thermalBCtype tType, Real
 
 void poresystem::update_dVol(int pNo, Real newVol, Real dVol, std::vector< Eigen::Vector3d > vert)
 {
-	_poreList[pNo].pVolume = _poreList[pNo].pVolume_next;
+	_poreList[pNo].pVolume = newVol - dVol;
 	_poreList[pNo].pVolume_next = newVol;
 	_poreList[pNo].dVol = dVol;
 	_poreList[pNo].vertexes = vert;

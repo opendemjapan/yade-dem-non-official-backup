@@ -1732,6 +1732,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 						Real							dVol = _dataGrid.retrieveVolumeIncrease(curr_face);
 						std::vector< Eigen::Vector3d >	vertexes = _dataGrid.retrieveNewVertexes(curr_face);
 
+
 						// UPDATE VOLUME CHANGES
 						_dataExc.update_dVol(gridType, pore_id, newVol, dVol, vertexes);
 					}
