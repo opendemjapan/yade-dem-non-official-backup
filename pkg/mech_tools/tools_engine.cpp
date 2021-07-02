@@ -68,8 +68,8 @@ void tools_engine::action()
     {
         long                size = scene->bodies->size();		// number of the bodies in the scene
         long                bid = 0;							// body position in the bodies list
-        Body::id_t			id;									// body ID
-        Vector3r			pos;								// position of body
+        Body::id_t			id = 0;								// body ID
+        Vector3r			pos(0.0, 0.0, 0.0);					// position of body
         const Sphere*		s;									// sphere object
         const ElastMat*		e;									// material of the sphere
 
@@ -87,12 +87,14 @@ void tools_engine::action()
             s = dynamic_cast<Sphere*>(b->shape.get());
             
 			
-            if (!s) continue;
+            if (!s) continue;	// if there is no sphere skip it
 
 			// IF THE SPHERE EXISTS DO WHAT YOU WANT TO DO
 			e = dynamic_cast<ElastMat*>(((*(scene->bodies))[id])->material.get());
 
-
+			if (!e) continue;	// if there is no material definition skip it
+			
+			
         }
     }
     
@@ -101,7 +103,7 @@ void tools_engine::action()
     // LOOP OVER THE INTERACTIONS IN THE SCENE
     for (const auto& I : *scene->interactions)
     {
-        if (!I->isReal()) continue;
+        if (!I->isReal()) continue;		// Interaction checking. If it isn't real skip it. USE IT IF IT IS REASONABLE !!!.
 
         const Body::id_t&		id1 = I->getId1();
         const Body::id_t&		id2 = I->getId2();
@@ -119,6 +121,9 @@ void tools_engine::action()
 			
 
     }
+	
+	
+	return;
 }
 
 
