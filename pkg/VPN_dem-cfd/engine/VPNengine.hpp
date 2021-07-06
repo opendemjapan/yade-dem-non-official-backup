@@ -564,7 +564,7 @@ class VPNengine : public Engine
 			((bool,svr_IncludeFullEOSmodel,false,,"HEAT: apply full model of real gas for both phases (heat transfer)? false - for gas phase Real Gas model and for liquid phase barotropic fluid model, true - or gas and liquid phase Real Gas model."))
 			((Real,svr_heatCorrectCoeff,1.5,,"HEAT: correction coefficient (Volume of sphere/Volume of cylinder). Default value is 1.0 - no correction."))
 			((bool,svr_heatBCinPoreVolume,false,,"HEAT: boundary condition can be assigned to pore edge or to pore volume. If true BC is assigned to pore volume, if false BC is assigned to pore edge."))
-			((bool,svr_heatEnergyMatPropCurrent,true,,"HEAT: Material properties in energy conservation equation for current time step. If true - material properties in energy cons. eq. for current phases fractions, if false - for previous time step."))
+			((bool,svr_heatEnergyMatPropCurrent,true,,"HEAT: Material properties in energy conservation equation for current time step. If true - material properties in energy cons. eq. for current time staep, if false - for previous time step."))
 
 
 			// ILL TRIANGLES DETECTION AND MESH QUALITY IMPROVEMENT
@@ -595,12 +595,17 @@ class VPNengine : public Engine
 			// HOW TO CONTROL PATH FINDER (SNIFFER)
 			((Real,increasePeakFlowCoeff,1,,"FLUID: Inrease coefficient of flow intensity through the fracture leading channel S2S."))
 			((Real,increaseUpStreamFlowCoeff,1,,"FLUID: Coefficient of flow intensity increase along the upstream path of channels T2T."))
+			
 			((bool,use_pathFinder_Global_Criterion,true,,"FLUID: true - length and main flow path vetor are computed for total current flow path, false - length and main flow path vetor are computed for cleared zero values of start point."))
 			((Real,pathFinder_circle_coeff,0.35,,"FLUID and CRACK PREDICTION MODE: pathFinder_circle_coeff * max. specimen dimension = radius of circle in which pathFinder is to be searching the main flow path."))
+			((Real,lengthWeightValue,0.4,,"FLUID: Weigth of path distance in sniffer."))
+			
+			
+			// ONLY FOR run_in_DEM_THM_mode=false
 			((Real,pathFinder_bottom_circle_coeff,0.1,,"CRACK PREDICTION MODE: pathFinder_bottom_circle_coeff * max. specimen dimension = radius of circle in which crack_pathFinder is to be searching the start points."))
 			((bool,pathFinder_vertical_limits,true,,"CRACK PREDICTION MODE: true - the crack search limits are vertical, false - the crack search limits are horizontal."))
 			((std::string,pathFinder_weight,"",,"CRACK PREDICTION MODE: string defining expression for computing graph weights."))
-			((Real,lengthWeightValue,0.4,,"FLUID: Weigth of path distance in sniffer."))
+			
 
 
 			// DEBUG DEFINITIONS
@@ -640,6 +645,7 @@ class VPNengine : public Engine
 			((bool,writeMainPathTrackerToFile,false,,"FLUID: true - if you want to write to file how main flow path is generatud."))
 			((bool,writeCrackPathFinderResultsTofile,false,,"CRACK PREDICTION MODE: Do you want to write results to file of VTU format? No - false, Yes - true."))
 
+			
 			// DEBUG INFO ABOUT NORMAL FORCES BETWEEN SPHERES
 			((bool,writeForcesToFile,false,,"FLUID: Are the normal forces to be written to file?"))
 			((Real,writeForcesOverStressValue,0.0,,"FLUID: Min. limit of stress value to write to file."))
