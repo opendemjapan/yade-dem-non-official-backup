@@ -99,14 +99,14 @@ bool shaleflow::setPoreToPoreSys(int psNo, int pNo, Real pVo, std::vector< Eigen
  * false    - if no error occured,
  * true     - if error occured.
  */
-bool shaleflow::setPoreToPoreSys(int psNo, int pNo, Real pVo, bool isOnEd)
+bool shaleflow::setPoreToPoreSys(int psNo, int pNo, Face_handle_2D face, Real pVo, bool isOnEd)
 {
     bool err = false;
 
     if (psNo < _maxPoresysNo)
     {
         if (pNo < simFlowPoresys.porecracksys._poresysList[psNo].getPoresNo())
-            simFlowPoresys.porecracksys._poresysList[psNo].setPoreData(pNo, pVo, isOnEd);
+            simFlowPoresys.porecracksys._poresysList[psNo].setPoreData(pNo, face, pVo, isOnEd);
         else
             err = true;
     }

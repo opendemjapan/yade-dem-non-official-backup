@@ -238,7 +238,7 @@ void poresystem::setPoreData(int pNo, Real pVol, std::vector< Eigen::Vector3d > 
 }
 
 
-void poresystem::setPoreData(int pNo, Real pVol, bool isOnEd)
+void poresystem::setPoreData(int pNo, Face_handle_2D face, Real pVol, bool isOnEd)
 {
 	if (_poresNo > pNo)
 	{
@@ -314,7 +314,7 @@ void poresystem::setPoreData(int pNo, Real pVol, bool isOnEd)
 		_poreList[pNo].prev_Energy = 0.0;
 		_poreList[pNo].next_Energy = 0.0;
 		
-		_poreList[pNo].poreFace = nullptr;
+		_poreList[pNo].poreFace = face;
 		_poreList[pNo].Nu_number = 0.0;
 		_poreList[pNo].energySource_S2S = 0.0;
 		_poreList[pNo].diffusionEnergySource_S2S = 0.0;

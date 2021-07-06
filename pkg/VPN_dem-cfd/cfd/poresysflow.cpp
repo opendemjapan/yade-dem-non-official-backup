@@ -272,6 +272,7 @@ bool poresysflow::initPoreSystem(Real psInitPress, Real psInitTemp, Real psFillR
 	/* INITIALIZATION OF TOOLS MODULE ******************* */
 	ftools.gasEOS_IdealGas_model = gasEOS_IdealGas_model;
 	ftools.fullEOSmodel = fullEOSmodel;
+	ftools.includeEnegyEquation = includeEnegyEquation;
 
 	ftools.P_ref = P_ref;
 	ftools.gasCompressFactor = gasCompressFactor;
@@ -319,6 +320,7 @@ bool poresysflow::initPoreSystem(Real psInitPress, Real psInitTemp, Real psFillR
 	/* INITIALIZATION OF SOLVER MODULE ****************** */
 	fsolvers.gasEOS_IdealGas_model = gasEOS_IdealGas_model;
 	fsolvers.fullEOSmodel = fullEOSmodel;
+	fsolvers.includeEnegyEquation = includeEnegyEquation;
 
 	fsolvers.P_ref = P_ref;
 	fsolvers._initialPressure = _initialPressure;
@@ -1684,14 +1686,8 @@ flowTools::solMessageType poresysflow::runFluidFlowExplicitSolver(int matrixAsiz
 	
 
 	/* COMPUTE PORE PRESSURE IN VECTOR X AND LIQUID FRACTIONS IN VECTOR ALFAQ*/
-	if (includeEnegyEquation)
-		// ENERGY EQUATION IS TO BE SOLVED
-		err = fsolvers.flowsolver_Non_Isothermal_Conditions(_opMode, _debugFile, vectorX, vectorAlfaQ, porecracksys, maxCapillaryPressure, prev_dT, curr_dT, _errorFile,
-														maxPoreVelocity, maxSpecLength, maxFreeBCflux, ftools, skipTransformation, coresNumber, chunkNo);
-	else
-		// ENERGY EQUATION ISN'T TO BE SOLVED
-		err = fsolvers.flowsolver_Isothermal_Conditions(_opMode, _debugFile, vectorX, vectorAlfaQ, porecracksys, maxCapillaryPressure, prev_dT,
-													curr_dT, _errorFile, maxPoreVelocity, maxSpecLength, maxFreeBCflux, ftools, coresNumber, chunkNo, skipTransformation);
+	err = fsolvers.flow_solver(_opMode, _debugFile, vectorX, vectorAlfaQ, porecracksys, maxCapillaryPressure, prev_dT, curr_dT, _errorFile,
+										maxPoreVelocity, maxSpecLength, maxFreeBCflux, ftools, skipTransformation, coresNumber, chunkNo);
 
 	
 	
@@ -2178,56 +2174,6 @@ Real poresysflow::computeAvgFlux(int boundNo, std::map< int, std::vector< int > 
 /*
  * SINGLE & MULTI PHASE FLOW
  * EXPLICIT & IMPLICIT SOLVER
- * Function computes channel length from pore GC to boundary edge:
- * poreI	- pore.
- * 
- * Function returns value of channel length.
-*/
-Real poresysflow::getChannelLength(pore poreI)
-{
-	Real			_L = 0.0;
-	Face_handle_2D	poreI_face = poreI.poreFace;
-	K::Triangle_2	triangle( poreI_face ->vertex(0)->point() , poreI_face ->vertex(1)->point() , poreI_face ->vertex(2)->point());
-	Point_2D		ctr = CGAL::centroid(triangle);
-	Point_2D		ctr_BC_point( (poreI.ePointBoundEdge[0] + poreI.sPointBoundEdge[0]) / 2.0, (poreI.ePointBoundEdge[1] + poreI.sPointBoundEdge[1]) / 2.0 );
-	Vector3r		chVector(ctr_BC_point.x() - ctr.x(), ctr_BC_point.y() - ctr.y(), 0.0);
-	Vector3r		normToBound(0.0, 0.0, 0.0);
-	Vector3r		boundVector(poreI.ePointBoundEdge[0] - poreI.sPointBoundEdge[0], poreI.ePointBoundEdge[1] - poreI.sPointBoundEdge[1], 0.0);
-	
-	Eigen::Transform <Real , 3, Eigen::Affine > t = Eigen::Transform <Real, 3, Eigen::Affine>::Identity();
-	
-	t.rotate(Eigen::AngleAxisd( M_PI/2.0 , Vector3r::UnitZ () ));
-	normToBound = t * boundVector;
-	
-	Point_2D		testPoint;
-	Real			edgeLength = 0.0;
-	
-	edgeLength = boundVector.norm();
-	testPoint = Point_2D(ctr_BC_point.x() + (0.005 * edgeLength) * normToBound[0], ctr_BC_point.y() + (0.005 * edgeLength) * normToBound[1]);
-	
-	if (triangle.has_on_bounded_side(testPoint))
-		normToBound = (-1.0) * normToBound;
-	
-	Vector3r		normToBound_normalized = normToBound;
-	Vector3r		chVector_normalized = chVector;
-	
-	normToBound_normalized.normalize();
-	chVector_normalized.normalize();
-	
-	Real			acos = normToBound_normalized.dot(chVector_normalized);
-	
-	
-	chVector = acos * chVector;
-	_L = chVector.norm();
-
-	
-	return _L;
-}
-
-
-/*
- * SINGLE & MULTI PHASE FLOW
- * EXPLICIT & IMPLICIT SOLVER
  * Function computes value of flux of fluid flowing through the boundary for a single pore:
  * currPore	- pore.
  * 
@@ -2259,7 +2205,7 @@ Real poresysflow::computeFlux(pore poreI)
 		if ( poreI.isBCconservative )
 		{
 			//         _H,             _L,  channel's vector
-			std::pair<Real, std::pair<Real, Vector3r>>	ductData = fsolvers.getBoundaryChannelData(poreI, area);
+			std::pair<Real, std::pair<Real, Vector3r>>	ductData = ftools.getBoundaryChannelData(poreI, area);
 
 			alfaQ_J = poreI.pBCliquidFract;
 			mieff = liquidMi * alfaQ_J + gasMi * (1.0 - alfaQ_J);

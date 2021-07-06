@@ -347,7 +347,6 @@ private:
 	
 	
     /* FLUID FLOW PRIVATE METHODS ******************************************* */
-	Real							getChannelLength(pore);
     bool							checkFluidFlowSystem(Real);
     flowTools::solMessageType		solveFluidFlowEquations(bool, Real, Real);
     bool							transformResultsInPoresFromOldGridToNewGrid(fluidflowsystem& porecracksys, int, int);

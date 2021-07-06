@@ -49,6 +49,7 @@ public:
 	bool use_SNAP_OFF_model;					/* is SNAP-OFF capillary model included? */
 	bool gasEOS_IdealGas_model;					/* true - solver will use Equation of State for Ideal Gas, false - solver will use for gas Equation of State for Real Gas (Peng-Robinson) and baratropic fluid model for liquid */
 	bool fullEOSmodel;							/* true - solver will use for gas Equation of State for Real Gas (Peng-Robinson) and baratropic fluid model for liquid, false - solver will use for gas Equation of State for Real Gas (Peng-Robinson) and baratropic fluid model for liquid */
+	bool includeEnegyEquation;					/* variable sets whether include Energy Equation into the solution: true - include, false - don't include */
 	
 	
 	Real liquidMinCapillaryAperture;
@@ -108,14 +109,8 @@ public:
 	
 	/* PUBLIC METHODS ***************************************************************************** */
 	
-	flowTools::solMessageType					flowsolver_Isothermal_Conditions(int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&, fluidflowsystem&, Real&, Real, Real, std::ofstream&,
-																					Real&, Real, Real&, flowTools&, int, int, bool);
-	
-	
-	flowTools::solMessageType					flowsolver_Non_Isothermal_Conditions(int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&, fluidflowsystem&, Real&, Real, Real, std::ofstream&,
-																						Real&, Real, Real&, flowTools&, bool, int, int);
-	
-	std::pair<Real, std::pair<Real, Vector3r>>	getBoundaryChannelData(pore, Real&);
+	flowTools::solMessageType					flow_solver(int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&, fluidflowsystem&, Real&, Real, Real, std::ofstream&,
+																Real&, Real, Real&, flowTools&, bool, int, int);
 	
 	/* ******************************************************************************************** */
 	
@@ -155,11 +150,12 @@ private:
 									Vector3r velocityVect, Real effVelocity, Real area, bool energysolver);
 	
 	void poreDEBUGinfo(std::ofstream& _debugFile, pore aPore, int indxI, Eigen::VectorXd& vectorX, Real newAlfaQ, Real alfaQ_I, Real sumMassRateQ, Real fluxBC,
-								Real sumMassRateP, Real roI_Q, Real roI_Q_next, Real roI_P, Real roI_P_next, Vector3r gasVect, Vector3r liquidVect, Real freeVolFlux, Vector3r sumEffVelVect, bool energysolver);
+								Real sumMassRateP, Real roI_Q, Real roI_Q_next, Real roI_P, Real roI_P_next, Vector3r gasVect, Vector3r liquidVect, Real freeVolFlux, Vector3r sumEffVelVect, bool energysolver, Real temperature);
 	
-	void maxminVelocities(fluidflowsystem& porecracksys);
-	Real getAreaCorossedByChannel(Face_handle_2D, Face_handle_2D);
-	Real getThroatRadius(fluidflowsystem&, poreconnects, int);
+	void					maxminVelocities(fluidflowsystem& porecracksys);
+	Real					getAreaCorossedByChannel(Face_handle_2D, Face_handle_2D);
+	Real					getThroatRadius(fluidflowsystem&, poreconnects, int);
+	std::pair<bool, Real>	dumpPressure(Real, Real);
 
 };
 

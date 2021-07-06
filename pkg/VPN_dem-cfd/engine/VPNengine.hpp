@@ -236,7 +236,6 @@ class VPNengine : public Engine
         std::vector<Vector3r>											chanCentersDraw;
         std::map<int, short int>										chnPoresDraw;
 
-        void															clearDRAWcontainers();
         /* **************************************************************** */
 
 
@@ -290,7 +289,7 @@ class VPNengine : public Engine
 		std::set<std::pair<Face_handle_2D, Body::id_t> >				findAllFacesInsideSpheres(Triang_2D& TT
 																							, std::map<Body::id_t , std::vector<Point_2D> >& points_around_id
 																							, std::set<std::pair<Point_2D,Body::id_t> >    & centers_2d);
-		std::pair<Real, std::set<Point_2D>>								getMinEdgeLengthInTriang(Triang_2D& TT);
+		Real															getMinEdgeLengthInTriang(Triang_2D& TT, std::set<Point_2D>& alphaPoints);
 		void															initErrorFile();
 		std::map<Vertex_handle_2D, Point_2D>							generateGridVertexes(std::multimap< Face_handle_2D, std::pair< Body::id_t, int > >&);
 		std::map< Body::id_t, Point_2D >								generateSpheresGCs();
@@ -323,7 +322,7 @@ class VPNengine : public Engine
 																			);
 
 
-		void															setColors_for_PoresAndCells(std::vector<Vector3r>& colors , shaleflow& SHAL, Draw_Type whatToDraw, bool isLocked );
+		void															setColors_for_PoresAndCells(std::vector<Vector3r>& colors , shaleflow& SHAL, Draw_Type whatToDraw);
 		
 		
 		boost::tuple<std::vector<Real>,std::vector<Real>,std::vector<boost::tuple<Body::id_t,Body::id_t,Real,int> > , std::vector<boost::tuple<Real,Vector3r,bool,int,int,Real> >, std::map<Body::id_t, Real> >

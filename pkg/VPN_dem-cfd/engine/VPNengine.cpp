@@ -171,7 +171,7 @@ void VPNengine::waitForKeyboard()
 
 
 // add more random colors, so that each pore will have some random color. Makes sure that colors.size() >= pores.size()
-void VPNengine::setColors_for_PoresAndCells(std::vector<Vector3r>& colors , shaleflow& SHAL, Draw_Type whatToDraw, bool isLocked )
+void VPNengine::setColors_for_PoresAndCells(std::vector<Vector3r>& colors , shaleflow& SHAL, Draw_Type whatToDraw)
 {
 	Real maxDrawValue = -1e20;
 	Real minDrawValue = 1e20;
@@ -191,22 +191,7 @@ void VPNengine::setColors_for_PoresAndCells(std::vector<Vector3r>& colors , shal
 	int noCells = svr_IncludeEnergyEquation ? SHAL.simFlowPoresys.porecracksys._spheresysList[0].cellsList.size() : 0;
 	
 	
-	
-	
-	if (isLocked)
-		std::cerr << "\nINFO: Interface has been refreshed\n\n";
-	else
-	{
-		std::cerr << "\nINFO: Interface hasn't been refreshed because interface isn't locked\n\n";
-		return;
-	}
 
-	
-	
-	
-	colors.clear();
-	
-	
 	/* DARK BLUE */
 	paletteRGB[0][0] = (int)(drawInitValueColor[0] * 255.0);
 	paletteRGB[0][1] = (int)(drawInitValueColor[1] * 255.0);
@@ -581,7 +566,7 @@ void VPNengine::setColors_for_PoresAndCells(std::vector<Vector3r>& colors , shal
 		if (drawPaletteLimited)
 		{
 			if (interpolacja < 0) isBelowLOWERlimit = true;
-			if (interpolacja > (maxCol-1)) isOverUPPERlimit = true;
+			if (interpolacja > (double)(maxCol-1)) isOverUPPERlimit = true;
 			
 			if (interpolacja_low >= maxCol) interpolacja_low = maxCol - 1;	
 			if (interpolacja_high < 0) interpolacja_high = 0;
@@ -1745,8 +1730,11 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 						debugFile << "   Pore [" << pore_id << "]:   Vol = " << *vol_it << " m3\n";
 						debugFile.flush();
 					}
+					
+					std::set<Face_handle_2D>&	this_pore = por[pore_id];
+					Face_handle_2D				face = *(this_pore.begin());
 
-					_dataExc.setPoreToPoreSys(gridType, pore_id, *vol_it , false);
+					_dataExc.setPoreToPoreSys(gridType, pore_id, face, *vol_it , false);
 					
 					if (svr_IncludeEnergyEquation)
 						_dataExc.setPoreHeatProperties(gridType, pore_id, gasSpecificHeat, gasThemalCoefficient, liquidSpecificHeat, liquidThemalCoefficient);
@@ -4341,12 +4329,12 @@ void VPNengine::initErrorFile()
 }
 
 
-std::pair<Real, std::set<Point_2D>> VPNengine::getMinEdgeLengthInTriang(Triang_2D& TT)
+Real VPNengine::getMinEdgeLengthInTriang(Triang_2D& TT, std::set<Point_2D>& alphaPoints)
 {
 	Real				minLen	= 1e20;
-	std::set<Point_2D>	alphaPoints;
 	Real				len = 0.0;
 
+	
 	for (Triang_2D::Finite_faces_iterator it = TT.finite_faces_begin(); it != TT.finite_faces_end(); it++ )
 	{
 		Face_handle_2D current_face = it;
@@ -4368,7 +4356,7 @@ std::pair<Real, std::set<Point_2D>> VPNengine::getMinEdgeLengthInTriang(Triang_2
 	}
 	
 	
-	return std::pair<Real, std::set<Point_2D>>(minLen, alphaPoints);
+	return minLen;
 }
 
 
@@ -4407,27 +4395,6 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 
 
 
-void VPNengine::clearDRAWcontainers()
-{
-	// clear DRAW containers
-	facesInSpheresDraw.clear();
-	trianDraw.clear();
-	triangleCentersDraw.clear();
-	centersDraw.clear();
-	poreCentrDraw.clear();
-	poreFacesDraw.clear();
-	sphereContactsDraw.clear();
-	porVolDraw.clear();
-	porVolDraw_DEBUG.clear();
-	chanConectionsDraw.clear();
-	chanProblemDraw.clear();
-	chanCentersDraw.clear();
-	chnPoresDraw.clear();
-	cellCentrDraw.clear();
-}
-
-
-
  void VPNengine::action()
 {
     bool			isForcedRemeshing = false;
@@ -4457,8 +4424,9 @@ void VPNengine::clearDRAWcontainers()
 						, Real     // ułamek kanału leżący w startowym trójkącie
 			> >
 			, std::map<Body::id_t, Real> >				myTuple;
-	std::pair<Real, std::set<Point_2D>>					prepData;
 	Draw_Type											what_to_draw;
+	std::set<Point_2D>									newAlphaPoints;
+	Real												minL = 0.0;
 	// *************************************************************************************************
 	
     
@@ -4499,6 +4467,7 @@ void VPNengine::clearDRAWcontainers()
 		
 		spheresList.clear();
 		contactsList.clear();
+		newAlphaPoints.clear();
 		
 		
 		/* INITIATE Modules ********************** */
@@ -4927,27 +4896,26 @@ void VPNengine::clearDRAWcontainers()
 		
 		//*************************************************************************************************
 		// Generate Alpha_Shape_2D triangulation:
-		{
-			prepData = getMinEdgeLengthInTriang(T);
+		newAlphaPoints.clear();
+		minL = getMinEdgeLengthInTriang(T, newAlphaPoints);
 
-			if (use_old)
-			{
-				oldmT.make_alpha_shape(prepData.second.begin(),prepData.second.end());
-				oldmT.set_mode(Alpha_shape_2::REGULARIZED);
-				oldmT.set_alpha(prepData.first/alphaShape2DCoeff);
-			}
-			else
-			{
-				mT.make_alpha_shape(prepData.second.begin(),prepData.second.end());
-				mT.set_mode(Alpha_shape_2::REGULARIZED);
-				mT.set_alpha(prepData.first/alphaShape2DCoeff);
-			}
-			
-			
-			// Performance profiler: Faces in spheres has been found
-			if (isPerformanceProfilerON)
-				timeMarker_1 = perfomanceProfiler("Generating Alpha Shapes took", timeMarker_1);
+		if (use_old)
+		{
+			oldmT.make_alpha_shape(newAlphaPoints.begin(),newAlphaPoints.end());
+			oldmT.set_mode(Alpha_shape_2::REGULARIZED);
+			oldmT.set_alpha(minL/alphaShape2DCoeff);
 		}
+		else
+		{
+			mT.make_alpha_shape(newAlphaPoints.begin(),newAlphaPoints.end());
+			mT.set_mode(Alpha_shape_2::REGULARIZED);
+			mT.set_alpha(minL/alphaShape2DCoeff);
+		}
+
+
+		// Performance profiler: Faces in spheres has been found
+		if (isPerformanceProfilerON)
+			timeMarker_1 = perfomanceProfiler("Generating Alpha Shapes took", timeMarker_1);
 		//*************************************************************************************************
 		
 		
@@ -5019,20 +4987,21 @@ void VPNengine::clearDRAWcontainers()
 
 				//*************************************************************************************************
 				// CREATE NEW ALPHA_SHAPE_2D
-				prepData = getMinEdgeLengthInTriang(T);
-
+				newAlphaPoints.clear();
+				minL = getMinEdgeLengthInTriang(T, newAlphaPoints);
+				
 				if (use_old)
 				{
-					oldmT.make_alpha_shape(prepData.second.begin(),prepData.second.end());
+					oldmT.make_alpha_shape(newAlphaPoints.begin(),newAlphaPoints.end());
 					oldmT.set_mode(Alpha_shape_2::REGULARIZED);
-					oldmT.set_alpha(avgDiameter/alphaShape2DCoeff);
+					oldmT.set_alpha(minL/alphaShape2DCoeff);
 				}
 				else
 				{
-					mT.make_alpha_shape(prepData.second.begin(),prepData.second.end());
+					mT.make_alpha_shape(newAlphaPoints.begin(),newAlphaPoints.end());
 					mT.set_mode(Alpha_shape_2::REGULARIZED);
-					mT.set_alpha(avgDiameter/alphaShape2DCoeff);
-				}	
+					mT.set_alpha(minL/alphaShape2DCoeff);
+				}
 				//*************************************************************************************************
 
 
@@ -5392,56 +5361,60 @@ void VPNengine::clearDRAWcontainers()
 	// **************************************************************************************
 	
 	
+	
+	
 
 	//*************************************************************************************************
 	// If data is not being drawn at this moment, update it:
 	if ( gridRemeshed || (engineIter % drawMaxIterToSkip == 0) )
 	{
 		std::unique_lock<std::mutex>	lock(draw_mutex, std::try_to_lock);
-		bool							generateNewData = gridRemeshed ? true : false;
-		bool							isLocked = false;;
+		bool							updateData = gridRemeshed ? true : false;
 		
-		if (lock.owns_lock())
-			isLocked = true;
 
 		if (gridRemeshed) gridRemeshed = false;
 
-
-		if ( (generateNewData || (engineIter % drawMaxIterToSkip == 0)) )
+		if (updateData)
 		{
-			clearDRAWcontainers();
+			chanConectionsDraw.clear();
+			for (std::vector<boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r>>::iterator it = refinedChannelConnections.begin(); it != refinedChannelConnections.end(); it++)
+				chanConectionsDraw.push_back(*it);
 
-			chanConectionsDraw = refinedChannelConnections;
-			chanProblemDraw = channelProblems;
-			chanCentersDraw = channelCenters;
-			chnPoresDraw = cPores;
+			chanProblemDraw.clear();
+			for (std::vector<bool>::iterator it = channelProblems.begin(); it != channelProblems.end(); it++)
+				chanProblemDraw.push_back(*it);
 
-			if (use_old)
-			{
-				for (Triang_2D::Face_iterator it = oldmT.faces_begin(); it != oldmT.faces_end(); it++)
-					if (oldmT.classify(it, oldmT.get_alpha()) == oldmT.INTERIOR)
-						trianDraw.insert(it);
-			}
-			else
-			{
-				for (Triang_2D::Face_iterator it = mT.faces_begin(); it != mT.faces_end(); it++)
-					if (mT.classify(it, mT.get_alpha()) == mT.INTERIOR)
-						trianDraw.insert(it);
-			}
+			chanCentersDraw.clear();
+			for (std::vector<Vector3r>::iterator it = channelCenters.begin(); it != channelCenters.end(); it++)
+				chanCentersDraw.push_back(*it);
 
+			chnPoresDraw.clear();
+			for (std::map<int,short int>::iterator it = cPores.begin(); it != cPores.end(); it++)
+				chnPoresDraw.insert(std::pair<int,short int>(it->first, it->second));
+
+
+			facesInSpheresDraw.clear();
+			trianDraw.clear();
 			for (std::set<std::pair<Face_handle_2D, Body::id_t> >::iterator it = facesInsideSpheres2d.begin(); it != facesInsideSpheres2d.end(); it++)
+			{
 				facesInSpheresDraw.insert(std::pair<Face_handle_2D, Body::id_t>(it->first, it->second));
+				trianDraw.insert(it->first);
+			}
 
+			poreCentrDraw.clear();
 			for (int i = 0; i < (int)poreCenters.size(); i++)
 				poreCentrDraw.push_back(poreCenters[i]);
 
-
-
+			poreFacesDraw.clear();
 			for (int i = 0; i < (int)pores.size(); i++)
+			{
 				poreFacesDraw.push_back(*pores[i].begin());
+				trianDraw.insert(*pores[i].begin());
+			}
 
 			if (svr_IncludeEnergyEquation && ( (what_to_draw == Draw_Type::Energy) || (what_to_draw == Draw_Type::Temperature) ) )
 			{
+				cellCentrDraw.clear();
 				for (int i = 0; i < (int)sphereCenters.size(); i++)
 					cellCentrDraw.push_back(sphereCenters[i]);
 
@@ -5450,29 +5423,31 @@ void VPNengine::clearDRAWcontainers()
 			}
 
 
-
+			sphereContactsDraw.clear();
 			for (int i = 0; i < (int)contacts.size(); i++)
 				sphereContactsDraw.push_back(contacts[i]);
 
+			triangleCentersDraw.clear();
 			for (std::set<boost::tuple<Point_2D,int,Real, Point_2D,Point_2D,Point_2D,Face_handle_2D> >::iterator it = trianglesCenterPoreIdVolDraw_p1_p2_p3.begin(); it != trianglesCenterPoreIdVolDraw_p1_p2_p3.end(); it++)
 				triangleCentersDraw.insert(boost::make_tuple(it->get<0>(), it->get<1>(), it->get<6>()));
 
+			centersDraw.clear();
 			for (std::set<std::pair<Point_2D, Body::id_t > >::iterator it = centers_2d.begin(); it != centers_2d.end(); it++)
 				centersDraw.insert(it->second);
-
-
-			setColors_for_PoresAndCells(poreColorDraw, _dataExcCALC ,what_to_draw, isLocked );
-
-			
-			if (isPerformanceProfilerON)
-				timeMarker_1 = perfomanceProfiler("Preparing data (after remeshing) to plot took", timeMarker_1);
 		}
+
+
+		poreColorDraw.clear();
+		setColors_for_PoresAndCells(poreColorDraw, _dataExcCALC ,what_to_draw);
+		std::cerr << "\nINFO: Interface has been refreshed\n\n";
+
+
+		if (isPerformanceProfilerON)
+			timeMarker_1 = perfomanceProfiler("Preparing data (after remeshing) to plot took", timeMarker_1);
 	}
 	else
-	{
-		if (!isQuietMode)
-			std::cerr << "\nINFO: Interface hasn't been refreshed.\n\n";
-	}
+		std::cerr << "\nINFO: Interface hasn't been refreshed.\n\n";
+
 	
 	if (isPerformanceProfilerON)
 		timeMarker_1 = perfomanceProfiler("Preparing data to plot took totally", timeMarker_1);

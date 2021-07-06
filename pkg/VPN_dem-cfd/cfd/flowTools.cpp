@@ -970,6 +970,32 @@ std::pair<bool, Real> flowTools::compAlfaQ_RealGas_full(alfaQprocessType process
 /* ***************************************************************************** */
 /* COMPUTING PRESSURE ********************************************************** */
 
+Real flowTools::computePressure(fluidType fluid, Real ro, Real temperature)
+{
+	Real	pressure = 0.0;
+	
+	
+	if (includeEnegyEquation)
+	{
+		if (fullEOSmodel)
+			pressure = computePressure_RealGas_full(fluid, ro, temperature);
+		else
+			pressure = computePressure_RealGas(fluid, ro, temperature);
+	}
+	else
+	{
+		if (gasEOS_IdealGas_model)
+			pressure = computePressure_IdealGas(fluid, ro, temperature);
+		else
+			pressure = computePressure_RealGas(fluid, ro, temperature);
+	}
+		
+		
+		
+	return pressure;
+}
+
+
 Real flowTools::computePressure_IdealGas(fluidType fluid, Real r_ro, Real r_temperature)
 {
 	long double	pressure = 0.0;
@@ -5390,6 +5416,97 @@ Real flowTools::getSaturationTemperature(Real pressure)
 	
 	
 	return Ts;
+}
+
+
+
+Real flowTools::getAreaCorossedByChannel(Face_handle_2D face_c0, Face_handle_2D face_c1)
+{
+	Real	area = 0.0;
+	int		indx = -1;
+	
+	
+	for (int i = 0; i < 3; i++)
+	{
+		Face_handle_2D face_neighbor = face_c0->neighbor(i);
+		
+		if (face_c1 == face_neighbor)
+		{
+			indx = i;
+			break;
+		}
+	}
+	
+	if (indx == -1)
+	{
+		// ERROR
+		std::cerr << "\nCRITICAL ERROR:   In object flowSolvers, neighbor index hasn't been found.\n";
+		exit(1);
+	}
+	
+	area = sqrt( pow( face_c0->vertex(face_c0->ccw(indx))->point().x() - face_c0->vertex(face_c0->cw(indx))->point().x(), 2.0) +
+				pow( face_c0->vertex(face_c0->ccw(indx))->point().y() - face_c0->vertex(face_c0->cw(indx))->point().y(), 2.0) );
+	
+	
+	return area;
+}
+
+
+
+/*
+ * SINGLE & MULTI PHASE FLOW
+ * EXPLICIT & IMPLICIT SOLVER
+ * Function computes channel's parameters (from pore GC to boundary edge):
+ * poreI	- pore,
+ * area		- area of boundary face.
+ * 
+ * Function returns area of boundary face, value of channel height, length and channel's vector.
+*/
+//         _H,             _L,  channel's vector
+std::pair<Real, std::pair<Real, Vector3r>> flowTools::getBoundaryChannelData(pore poreI, Real& area)
+{
+	Real			_L = 0.0;
+	Face_handle_2D	poreI_face = poreI.poreFace;
+	K::Triangle_2	triangle( poreI_face ->vertex(0)->point() , poreI_face ->vertex(1)->point() , poreI_face ->vertex(2)->point());
+	Point_2D		ctr = CGAL::centroid(triangle);
+	Point_2D		ctr_BC_point( (poreI.ePointBoundEdge[0] + poreI.sPointBoundEdge[0]) / 2.0, (poreI.ePointBoundEdge[1] + poreI.sPointBoundEdge[1]) / 2.0 );
+	Vector3r		chVector(ctr_BC_point.x() - ctr.x(), ctr_BC_point.y() - ctr.y(), 0.0);
+	Vector3r		normToBound(0.0, 0.0, 0.0);
+	Vector3r		boundVector(poreI.ePointBoundEdge[0] - poreI.sPointBoundEdge[0], poreI.ePointBoundEdge[1] - poreI.sPointBoundEdge[1], 0.0);
+	
+	Eigen::Transform <Real , 3, Eigen::Affine > t = Eigen::Transform <Real, 3, Eigen::Affine>::Identity();
+	
+	t.rotate(Eigen::AngleAxisd( M_PI/2.0 , Vector3r::UnitZ () ));
+	normToBound = t * boundVector;
+	
+	Point_2D		testPoint;
+	Real			edgeLength = 0.0;
+	
+	edgeLength = boundVector.norm();
+	testPoint = Point_2D(ctr_BC_point.x() + (0.005 * edgeLength) * normToBound[0], ctr_BC_point.y() + (0.005 * edgeLength) * normToBound[1]);
+	
+	if (triangle.has_on_bounded_side(testPoint))
+		normToBound = (-1.0) * normToBound;
+	
+	Vector3r		normToBound_normalized = normToBound;
+	Vector3r		chVector_normalized = chVector;
+	
+	normToBound_normalized.normalize();
+	chVector_normalized.normalize();
+	
+
+	Real			sinus_kata_pomiedzy_kanalem_a_wspolnym_bokiem_trojkatow	=  (boundVector.cross(chVector)).norm()/(boundVector.norm() * chVector.norm() );
+	Real			_H														= edgeLength*sinus_kata_pomiedzy_kanalem_a_wspolnym_bokiem_trojkatow;
+	
+	
+	_L = chVector.norm();
+	chVector = _L * normToBound;
+	area = sqrt( pow(poreI.ePointBoundEdge[0] - poreI.sPointBoundEdge[0], 2.0) + pow(poreI.ePointBoundEdge[1] - poreI.sPointBoundEdge[1], 2.0) );
+
+	
+	
+	//                                                _H,                           _L,  channel's vector
+	return std::pair<Real, std::pair<Real, Vector3r>>(_H, std::pair<Real, Vector3r>(_L, chVector));
 }
 
 

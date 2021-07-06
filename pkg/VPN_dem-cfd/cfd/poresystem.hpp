@@ -37,7 +37,7 @@ public:
     int getPoresNo();
     bool setPoresNo(int);
     void setPoreData(int, Real, std::vector< Eigen::Vector3d >);
-	void setPoreData(int, Real, bool);
+	void setPoreData(int, Face_handle_2D, Real, bool);
 	void setPoreData(int, Face_handle_2D, Real, bool, Eigen::Vector3d, std::vector< Eigen::Vector3d >);
 	void setPoreData(int, Face_handle_2D, Real, bool, int, Eigen::Vector3d, Eigen::Vector3d, Eigen::Vector3d, std::vector< Eigen::Vector3d >);
     void setPoreData(int, Face_handle_2D, Real, pore::pType, Real, std::vector< Eigen::Vector3d >);

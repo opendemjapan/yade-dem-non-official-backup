@@ -124,107 +124,110 @@ public:
 	
 	/* PUBLIC METHODS ***************************************************************************** */
 	
-	bool								checkILLducts(gridStatus, fluidflowsystem&);
-	void								update_volumes_in_pores(fluidflowsystem&);
-	void								detectIllPores(fluidflowsystem&, Real, Real, Real, int, std::ofstream&, int, int);
-	void								detectIllCells(fluidflowsystem&, Real, Real, int, std::ofstream&, int, int);
-	Real								compAvgFluidVelocity(fluidflowsystem&, Real);
-	void								computeAvgPressure_In_Channels(int, int, fluidflowsystem&, std::ofstream&);
+	bool										checkILLducts(gridStatus, fluidflowsystem&);
+	void										update_volumes_in_pores(fluidflowsystem&);
+	void										detectIllPores(fluidflowsystem&, Real, Real, Real, int, std::ofstream&, int, int);
+	void										detectIllCells(fluidflowsystem&, Real, Real, int, std::ofstream&, int, int);
+	Real										compAvgFluidVelocity(fluidflowsystem&, Real);
+	void										computeAvgPressure_In_Channels(int, int, fluidflowsystem&, std::ofstream&);
 	
-	Real								getGasPhaseDensity(Real);
-	Real								getLiquidPhaseDensity(Real);
-	
-	
-	Real								getGasPhaseDensity_RealGas_full(Real, Real);
-	Real								getLiquidPhaseDensity_RealGas_full(Real, Real);
-	Real								getLiquidPhaseDensity_RealGas(Real, Real);
-	std::pair<Real, Real>				getFluidPhasesDensities(Real, Real);
+	Real										getGasPhaseDensity(Real);
+	Real										getLiquidPhaseDensity(Real);
 	
 	
-	void								rewriteData_From_OLDGRID_Next_to_NEWGRID_Prev(fluidflowsystem&);
-	void								modify_dV_in_pores(int, fluidflowsystem&);
+	Real										getGasPhaseDensity_RealGas_full(Real, Real);
+	Real										getLiquidPhaseDensity_RealGas_full(Real, Real);
+	Real										getLiquidPhaseDensity_RealGas(Real, Real);
+	std::pair<Real, Real>						getFluidPhasesDensities(Real, Real);
 	
-	bool								updateBoundCondInPoresAndCells(fluidflowsystem&);
-	bool								updateMaterialProperties(fluidflowsystem&, bool);
+	
+	void										rewriteData_From_OLDGRID_Next_to_NEWGRID_Prev(fluidflowsystem&);
+	void										modify_dV_in_pores(int, fluidflowsystem&);
+	
+	bool										updateBoundCondInPoresAndCells(fluidflowsystem&);
+	bool										updateMaterialProperties(fluidflowsystem&, bool);
 	
 	
-	std::pair<bool, Real>				getMassFlowCorrectionFactor(pore, poreconnects);
-	Real								getCorrectionFactor(Real, poreconnects, pore);
+	std::pair<bool, Real>						getMassFlowCorrectionFactor(pore, poreconnects);
+	Real										getCorrectionFactor(Real, poreconnects, pore);
 	
-	bool								updatePressuresFromSolution(Real, fluidflowsystem&, int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&);
-	bool								updateTemperatureAndEnergyFromSolution(fluidflowsystem&, int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&);
+	bool										updatePressuresFromSolution(Real, fluidflowsystem&, int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&);
+	bool										updateTemperatureAndEnergyFromSolution(fluidflowsystem&, int, std::ofstream&, Eigen::VectorXd&, Eigen::VectorXd&);
 	
-	std::pair< bool, Eigen::Vector3d >	getIntersecPoint_2_Segements(Eigen::Vector3d, Eigen::Vector3d, Eigen::Vector3d, Eigen::Vector3d);
+	std::pair< bool, Eigen::Vector3d >			getIntersecPoint_2_Segements(Eigen::Vector3d, Eigen::Vector3d, Eigen::Vector3d, Eigen::Vector3d);
 	
 	
 	boost::tuple<int, Real, Real, Real, Real, Real> getAvgVariables(pore, fluidflowsystem&);
 	
 	
-	std::pair<Real, Real>				increaseFlux(poreconnects, Real, Real);
-	std::pair<Real, Real>				increaseFlux(Real, Real);
-	void								writeToErrorFile(char [], std::ofstream&);
+	std::pair<Real, Real>						increaseFlux(poreconnects, Real, Real);
+	std::pair<Real, Real>						increaseFlux(Real, Real);
+	void										writeToErrorFile(char [], std::ofstream&);
 	
 	
-	std::pair<bool, Real>				compAlfaQ(int, Real, Real, Real, Real, Real, Real, Real, Real, std::ofstream&, Real);
-	std::pair<bool, Real>				compTransAlfaQ(int, Real, Real, Real, Real, std::ofstream&);
-	std::pair<bool, Real>				compAlfaQ_RealGas(alfaQprocessType, pore, Real, Real, Real, Real, Real, Real, Real, Real, Real, Real);
-	std::pair<bool, Real>				compAlfaQ_RealGas_full(alfaQprocessType, pore, Real, Real, Real, Real, Real, Real, Real, Real, Real, Real);
+	std::pair<bool, Real>						compAlfaQ(int, Real, Real, Real, Real, Real, Real, Real, Real, std::ofstream&, Real);
+	std::pair<bool, Real>						compTransAlfaQ(int, Real, Real, Real, Real, std::ofstream&);
+	std::pair<bool, Real>						compAlfaQ_RealGas(alfaQprocessType, pore, Real, Real, Real, Real, Real, Real, Real, Real, Real, Real);
+	std::pair<bool, Real>						compAlfaQ_RealGas_full(alfaQprocessType, pore, Real, Real, Real, Real, Real, Real, Real, Real, Real, Real);
 	
-	Real								roundAlfaQ(Real);
-	
-	
-	bool								transformOldPoresToNewPore(int,
-														std::multimap< int,
-														std::pair< int, Real> >,
-														Real,
-														int,
-														std::ofstream&,
-														fluidflowsystem&,
-														std::ofstream&,
-														Real);
-	
-	bool								transformOldCellsToNewCell(
-														int newCell_ID,
-														std::multimap< int, Real > cellRange,
-														Real avgCellVol,
-														int _opMode,
-														std::ofstream& _debugFile,
-														fluidflowsystem& porecracksys,
-														std::ofstream& _errorFile);
+	Real										roundAlfaQ(Real);
 	
 	
+	bool										transformOldPoresToNewPore(int,
+																std::multimap< int,
+																std::pair< int, Real> >,
+																Real,
+																int,
+																std::ofstream&,
+																fluidflowsystem&,
+																std::ofstream&,
+																Real);
 	
-	bool								generateFlowPaths(fluidflowsystem&
-														, std::vector< Eigen::Vector3d >&
-														, std::vector< std::vector< std::pair< int, int >  > >&
-														, int
-														, std::ofstream&
-														, long int
-														, std::ofstream&
-														, Real
-														, std::vector<Vector3r> startPointsBC
-														, std::vector<Vector3r> endPointsBC
-														, std::vector<std::string> isMainFlowPath
-														, std::set<int>& channelsOnPath
-														, Real specimenMaxSize);
-	
-	std::pair< bool, Eigen::Vector3d >	getIntersecPoint_1_Segement_Point(Eigen::Vector3d, Eigen::Vector3d, Eigen::Vector3d);
-	Eigen::Vector3d						getNormVectToEdge(pore, int, std::vector<Vector3r>, std::vector<Vector3r>);
-	Vector3r							getVectorNormalToBoundary(pore);
-	Vector3r							getVectorOpositNormalToCrossedEdge(pore, Vector3r);
-	
-	Real								computePressure_IdealGas(fluidType, Real, Real);
-	Real								computePressure_RealGas(fluidType, Real, Real);
-	Real								computePressure_RealGas_full(fluidType, Real, Real);
+	bool										transformOldCellsToNewCell(
+																int newCell_ID,
+																std::multimap< int, Real > cellRange,
+																Real avgCellVol,
+																int _opMode,
+																std::ofstream& _debugFile,
+																fluidflowsystem& porecracksys,
+																std::ofstream& _errorFile);
 	
 	
 	
-	bool								updatePoreNeighbores(fluidflowsystem& porecracksys);
-	bool								updateHeatPores(fluidflowsystem&, std::vector<heatPore>&, int, int);
-	void								updateVelocitiesInHeatPores(fluidflowsystem&, std::vector<heatPore>&, bool);
-	void								checkNeighbors(fluidflowsystem& porecracksys, std::ofstream&);
+	bool										generateFlowPaths(fluidflowsystem&
+																, std::vector< Eigen::Vector3d >&
+																, std::vector< std::vector< std::pair< int, int >  > >&
+																, int
+																, std::ofstream&
+																, long int
+																, std::ofstream&
+																, Real
+																, std::vector<Vector3r> startPointsBC
+																, std::vector<Vector3r> endPointsBC
+																, std::vector<std::string> isMainFlowPath
+																, std::set<int>& channelsOnPath
+																, Real specimenMaxSize);
 	
-	Real								getSaturationTemperature(Real);
+	std::pair< bool, Eigen::Vector3d >			getIntersecPoint_1_Segement_Point(Eigen::Vector3d, Eigen::Vector3d, Eigen::Vector3d);
+	Eigen::Vector3d								getNormVectToEdge(pore, int, std::vector<Vector3r>, std::vector<Vector3r>);
+	Vector3r									getVectorNormalToBoundary(pore);
+	Vector3r									getVectorOpositNormalToCrossedEdge(pore, Vector3r);
+	
+	Real										computePressure(fluidType fluid, Real, Real);
+	Real										computePressure_IdealGas(fluidType, Real, Real);
+	Real										computePressure_RealGas(fluidType, Real, Real);
+	Real										computePressure_RealGas_full(fluidType, Real, Real);
+	
+	
+	
+	bool										updatePoreNeighbores(fluidflowsystem& porecracksys);
+	bool										updateHeatPores(fluidflowsystem&, std::vector<heatPore>&, int, int);
+	void										updateVelocitiesInHeatPores(fluidflowsystem&, std::vector<heatPore>&, bool);
+	void										checkNeighbors(fluidflowsystem& porecracksys, std::ofstream&);
+	
+	Real										getSaturationTemperature(Real);
+	Real										getAreaCorossedByChannel(Face_handle_2D, Face_handle_2D);
+	std::pair<Real, std::pair<Real, Vector3r>>	getBoundaryChannelData(pore, Real&);
 	/* ******************************************************************************************** */
 	
 	
