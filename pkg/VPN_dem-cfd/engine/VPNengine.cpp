@@ -5439,14 +5439,14 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 
 		poreColorDraw.clear();
 		setColors_for_PoresAndCells(poreColorDraw, _dataExcCALC ,what_to_draw);
-		std::cerr << "\nINFO: Interface has been refreshed\n\n";
+		
 
 
 		if (isPerformanceProfilerON)
 			timeMarker_1 = perfomanceProfiler("Preparing data (after remeshing) to plot took", timeMarker_1);
 	}
 	else
-		std::cerr << "\nINFO: Interface hasn't been refreshed.\n\n";
+		std::cerr << "\nINFO: Interface hasn't been updated.\n\n";
 
 	
 	if (isPerformanceProfilerON)
@@ -5548,24 +5548,6 @@ CREATE_LOGGER(GlExtra_VPNengine);
 
 
 
-bool GlExtra_VPNengine::isCenter(Face_handle_2D it )
-{
-	if (vpnDrawEngine)
-	{
-		if (vpnDrawEngine->facesInSpheresDraw.size() > 0)
-		{
-			std::map<Face_handle_2D, Body::id_t>::iterator found = vpnDrawEngine->facesInSpheresDraw.find( it );
-
-			if (found == vpnDrawEngine->facesInSpheresDraw.end()) return false;
-
-			return found->first == it;
-		}
-	}
-	
-	return false;
-}
-
-
 
 void GlExtra_VPNengine::render()
 {
@@ -5595,7 +5577,12 @@ void GlExtra_VPNengine::render()
 	
 	std::unique_lock<std::mutex>	draw_lock(vpnDrawEngine->draw_mutex);
 
-	if (!draw_lock.owns_lock()) return;
+	if (!draw_lock.owns_lock())
+	{
+		std::cerr << "\nINFO: Interface is locked. Thus it hasn't been updated.\n\n";
+		return;
+	}
+	
 	
 
 	
@@ -5807,7 +5794,6 @@ void GlExtra_VPNengine::render()
 			{
 				for (std::set<Face_handle_2D>::iterator it = vpnDrawEngine->trianDraw.begin(); it != vpnDrawEngine->trianDraw.end(); it++ )
 				{
-					/*if(not isCenter(it)) */
 					if (drawLines)
 					{
 						Face_handle_2D currFace = *it;

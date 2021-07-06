@@ -687,7 +687,6 @@ public:
 	typedef boost::shared_ptr<VPNengine>	ptr_to_VPNengine;
 
 	
-	bool									isCenter(Face_handle_2D it );
 	virtual void							render();
 	ptr_to_VPNengine						vpnDrawEngine;
 
