@@ -4924,10 +4924,7 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 		
 		//*************************************************************************************************
 		// Find all faces that are inside the spheres:
-		if (use_old)
-			facesInsideSpheres2d = atools.findAllFacesInsideSpheres_alpha(oldmT,all_points_around_some_sphere_id,centers_2d, coresNumber, chunkNo);
-		else
-			facesInsideSpheres2d = atools.findAllFacesInsideSpheres_alpha(mT,all_points_around_some_sphere_id,centers_2d, coresNumber, chunkNo);
+		facesInsideSpheres2d = atools.findAllFacesInsideSpheres_alpha((use_old ? oldmT : mT),all_points_around_some_sphere_id,centers_2d, coresNumber, chunkNo);
 		
 		if (svr_IncludeEnergyEquation)
 		{
@@ -5007,10 +5004,7 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 
 				// Find all faces that are inside the spheres:
 				facesInsideSpheres2d.clear();
-				if (use_old)
-					facesInsideSpheres2d = atools.findAllFacesInsideSpheres_alpha(oldmT,all_points_around_some_sphere_id,centers_2d, coresNumber, chunkNo);
-				else
-					facesInsideSpheres2d = atools.findAllFacesInsideSpheres_alpha(mT,all_points_around_some_sphere_id,centers_2d, coresNumber, chunkNo);
+				facesInsideSpheres2d = atools.findAllFacesInsideSpheres_alpha((use_old ? oldmT : mT),all_points_around_some_sphere_id,centers_2d, coresNumber, chunkNo);
 				
 				if (svr_IncludeEnergyEquation)
 				{
@@ -5051,10 +5045,7 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 		
 		//*************************************************************************************************
 		// Find pores which are not inside spheres and find channels between triangles:
-		if (use_old)
-			boost::tie(poreGroups,extraChannels) = atools.findAllPores_alpha(oldmT,facesInsideSpheres2d, channelsS2S, faces_in_contact_with_spheres, false, errorFile);
-		else
-			boost::tie(poreGroups,extraChannels) = atools.findAllPores_alpha(mT,facesInsideSpheres2d, channelsS2S, faces_in_contact_with_spheres, false, errorFile);
+		boost::tie(poreGroups,extraChannels) = atools.findAllPores_alpha((use_old ? oldmT : mT),facesInsideSpheres2d, channelsS2S, faces_in_contact_with_spheres, false, errorFile);
 
 		// Performance profiler: Pores which are not inside spheres has been generated
 		if (isPerformanceProfilerON)
@@ -5065,10 +5056,7 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 		
 		//*************************************************************************************************
 		// Find pores which are not inside spheres and find channels between triangles:
-		if (use_old)
-			boost::tie(pores,extraChannels) = atools.findAllPores_alpha(oldmT,facesInsideSpheres2d, channelsS2S, faces_in_contact_with_spheres, true, errorFile);
-		else
-			boost::tie(pores,extraChannels) = atools.findAllPores_alpha(mT,facesInsideSpheres2d, channelsS2S, faces_in_contact_with_spheres, true, errorFile);
+		boost::tie(pores,extraChannels) = atools.findAllPores_alpha((use_old ? oldmT : mT),facesInsideSpheres2d, channelsS2S, faces_in_contact_with_spheres, true, errorFile);
 
 		int poreID = 0;
 		for (std::vector<std::set<Face_handle_2D>>::iterator it = pores.begin(); it != pores.end(); it++, poreID++)
@@ -5095,11 +5083,7 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 			remeshingCores = parallelRemeshingCoresNo;
 			
 		newPoreId_oldPoreId_Vol.clear();
-		
-		if (use_old)
-			 newPoreId_oldPoreId_Vol = atools.transform_Pores_From_OldGrid_to_NewGrid(oldmT, mT, pores, old_sortedPores, remeshingCores, chunkNo);
-		else
-			newPoreId_oldPoreId_Vol = atools.transform_Pores_From_OldGrid_to_NewGrid(mT, oldmT, pores, old_sortedPores, remeshingCores, chunkNo);
+		newPoreId_oldPoreId_Vol = atools.transform_Pores_From_OldGrid_to_NewGrid((use_old ? oldmT : mT), (use_old ? mT : oldmT), pores, old_sortedPores, remeshingCores, chunkNo);
 		
 		// Performance profiler: Relation between OLD pore grid and NEW pore grid been generated
 		if (isPerformanceProfilerON)
@@ -5111,11 +5095,7 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 		if (svr_IncludeEnergyEquation)
 		{
 			newSphereId_oldSphereId_Vol.clear();
-			
-			if (use_old)
-				newSphereId_oldSphereId_Vol = atools.transform_Cells_From_OldGrid_to_NewGrid(oldmT, mT, facesInsideSpheres, old_sortedCells, remeshingCores, chunkNo);
-			else
-				newSphereId_oldSphereId_Vol = atools.transform_Cells_From_OldGrid_to_NewGrid(mT, oldmT, facesInsideSpheres, old_sortedCells, remeshingCores, chunkNo);
+			newSphereId_oldSphereId_Vol = atools.transform_Cells_From_OldGrid_to_NewGrid((use_old ? oldmT : mT), (use_old ? mT : oldmT), facesInsideSpheres, old_sortedCells, remeshingCores, chunkNo);
 
 			// Performance profiler: Relation between OLD sphere grid and NEW sphere grid been generated
 			if (isPerformanceProfilerON)
@@ -5149,16 +5129,8 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 		
 		//*************************************************************************************************
 		// Find spheres neighbors
-		if (use_old)
-			sphereNeighborsInsideOutside__GROUPS = atools.findAllSphereNeighbors_alpha(oldmT, facesInsideSpheres2d, poreGroups);
-		else
-			sphereNeighborsInsideOutside__GROUPS = atools.findAllSphereNeighbors_alpha(mT, facesInsideSpheres2d, poreGroups);
-
-
-		if (use_old)
-			sphereNeighborsInsideOutside = atools.findAllSphereNeighbors_alpha(oldmT, facesInsideSpheres2d, pores);
-		else
-			sphereNeighborsInsideOutside = atools.findAllSphereNeighbors_alpha(mT, facesInsideSpheres2d, pores);
+		sphereNeighborsInsideOutside__GROUPS = atools.findAllSphereNeighbors_alpha((use_old ? oldmT : mT), facesInsideSpheres2d, poreGroups);
+		sphereNeighborsInsideOutside = atools.findAllSphereNeighbors_alpha((use_old ? oldmT : mT), facesInsideSpheres2d, pores);
 
 		// Performance profiler: Sphere neighbours have been found
 		if (isPerformanceProfilerON)
@@ -5170,12 +5142,7 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 
 		//*************************************************************************************************
 		// Find pores conections (conection with channel)
-		if (use_old)
-			findPoreConnect = searchs2s.findPoreConnections(oldmT, scene, facesInsideSpheres2d, true , extraChannels, pores , poreGroups, faces_in_contact_with_spheres,
-													channelsS2S, boundaryConditionsPointsStart, boundaryConditionsPointsEnd, nameOfDiffPermMaterial,
-													changeHydrApertBetweenDifferentMaterials, channelsMaterials, opMode, debugFile, errorFile, stools, addMissedChannelsS2SonBoundaries);
-		else
-			findPoreConnect = searchs2s.findPoreConnections(mT, scene, facesInsideSpheres2d, true , extraChannels, pores , poreGroups, faces_in_contact_with_spheres,
+		findPoreConnect = searchs2s.findPoreConnections((use_old ? oldmT : mT), scene, facesInsideSpheres2d, true , extraChannels, pores , poreGroups, faces_in_contact_with_spheres,
 													channelsS2S, boundaryConditionsPointsStart, boundaryConditionsPointsEnd, nameOfDiffPermMaterial,
 													changeHydrApertBetweenDifferentMaterials, channelsMaterials, opMode, debugFile, errorFile, stools, addMissedChannelsS2SonBoundaries);
 			
@@ -5191,10 +5158,7 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 		
 		//*************************************************************************************************
 		// Find pores with defined boundary conditions:
-		if (use_old)
-			boundaryPores = findPoresAlongLine_alpha(oldmT,pores);
-		else
-			boundaryPores = findPoresAlongLine_alpha(mT,pores);
+		boundaryPores = findPoresAlongLine_alpha((use_old ? oldmT : mT),pores);
 		
 		// Performance profiler: Pores with defined boundary conditions have been found
 		if (isPerformanceProfilerON)
@@ -5202,18 +5166,12 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 		
 		if (svr_IncludeEnergyEquation)
 		{
-			if (use_old)
-				thermal_boundaryPores = thermal_findPoresAlongLine_alpha(oldmT,pores);
-			else
-				thermal_boundaryPores = thermal_findPoresAlongLine_alpha(mT,pores);
+			thermal_boundaryPores = thermal_findPoresAlongLine_alpha((use_old ? oldmT : mT),pores);
 			
 			if (isPerformanceProfilerON)
 				timeMarker_1 = perfomanceProfiler("Finding pores with fluid flow thermal boundary conditions took", timeMarker_1);
 
-			if (use_old)
-				boundaryCells = findCellsAlongLine_alpha(oldmT, sortedCells);
-			else
-				boundaryCells = findCellsAlongLine_alpha(mT, sortedCells);
+			boundaryCells = findCellsAlongLine_alpha((use_old ? oldmT : mT), sortedCells);
 			
 			if (isPerformanceProfilerON)
 				timeMarker_1 = perfomanceProfiler("Finding cells with thermal boundary conditions took", timeMarker_1);
@@ -5228,18 +5186,10 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 
 		//*************************************************************************************************
 		// Find pores on circumference of the specimen:
-		if (use_old)
-			cPores = atools.findCircumferencePores_alpha(oldmT,pores);
-		else
-			cPores = atools.findCircumferencePores_alpha(mT,pores);
+		cPores = atools.findCircumferencePores_alpha((use_old ? oldmT : mT),pores);
 		
 		if (svr_IncludeEnergyEquation)
-		{
-			if (use_old)
-				cCells = atools.findCircumferenceCells_alpha(oldmT, facesInsideSpheres);
-			else
-				cCells = atools.findCircumferenceCells_alpha(mT, facesInsideSpheres);
-		}
+			cCells = atools.findCircumferenceCells_alpha((use_old ? oldmT : mT), facesInsideSpheres);
 		//*************************************************************************************************
 
 		// Performance profiler: Pores on circumference have been found
@@ -5251,12 +5201,7 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 		//*************************************************************************************************
 		// Compute porosity:
 		if (first)
-		{
-			if (use_old)
-				porosity = compPorosity(oldmT, facesInsideSpheres2d);
-			else
-				porosity = compPorosity(mT, facesInsideSpheres2d);
-		}
+			porosity = compPorosity( (use_old ? oldmT : mT), facesInsideSpheres2d);
 		//*************************************************************************************************
 		
 
@@ -5294,14 +5239,9 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 		
 
 		
-		if (use_old)
-			myTuple = solveTransportEquations( oldmT, _dataExcCALC, _firstShaleFlowRunCALC, poreVolumes, pores, refinedChannelConnections, newPoreId_oldPoreId_Vol, 
-						boundaryPores, thermal_boundaryPores, cPores, false, channelsMaterials, materialsInSphereTriangles, facesInsideSpheres2d, newSphereId_oldSphereId_Vol,
-						facesInsideSpheres, cCells, boundaryCells, cellMaterials, avgDiameter, porosity, timeMarker_1 );
-		else
-			myTuple = solveTransportEquations( mT, _dataExcCALC, _firstShaleFlowRunCALC, poreVolumes, pores, refinedChannelConnections, newPoreId_oldPoreId_Vol, 
-						boundaryPores, thermal_boundaryPores, cPores, false, channelsMaterials, materialsInSphereTriangles, facesInsideSpheres2d, newSphereId_oldSphereId_Vol,
-						facesInsideSpheres, cCells, boundaryCells, cellMaterials, avgDiameter, porosity, timeMarker_1 );
+		myTuple = solveTransportEquations( (use_old ? oldmT : mT), _dataExcCALC, _firstShaleFlowRunCALC, poreVolumes, pores, refinedChannelConnections, newPoreId_oldPoreId_Vol, 
+					boundaryPores, thermal_boundaryPores, cPores, false, channelsMaterials, materialsInSphereTriangles, facesInsideSpheres2d, newSphereId_oldSphereId_Vol,
+					facesInsideSpheres, cCells, boundaryCells, cellMaterials, avgDiameter, porosity, timeMarker_1 );
 		
 		boost::tie(porePressure, poreVolumes_DEBUG, channelPressure, channel_shear, avgTemperatures_in_Bodies) = myTuple;
 		
@@ -5343,14 +5283,9 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 		}
 		
 		
-		if (use_old)
-			myTuple = solveTransportEquations( oldmT, _dataExcCALC, _firstShaleFlowRunCALC, poreVolumes, pores, refinedChannelConnections, newPoreId_oldPoreId_Vol,
-						boundaryPores, thermal_boundaryPores, cPores, true, channelsMaterials, materialsInSphereTriangles, facesInsideSpheres2d, newSphereId_oldSphereId_Vol,
-						facesInsideSpheres, cCells, boundaryCells, cellMaterials, avgDiameter, porosity, timeMarker_1 );
-		else
-			myTuple = solveTransportEquations( mT, _dataExcCALC, _firstShaleFlowRunCALC, poreVolumes, pores, refinedChannelConnections, newPoreId_oldPoreId_Vol,
-						boundaryPores, thermal_boundaryPores, cPores, true, channelsMaterials, materialsInSphereTriangles, facesInsideSpheres2d, newSphereId_oldSphereId_Vol,
-						facesInsideSpheres, cCells, boundaryCells, cellMaterials, avgDiameter, porosity, timeMarker_1 );
+		myTuple = solveTransportEquations( (use_old ? oldmT : mT), _dataExcCALC, _firstShaleFlowRunCALC, poreVolumes, pores, refinedChannelConnections, newPoreId_oldPoreId_Vol,
+					boundaryPores, thermal_boundaryPores, cPores, true, channelsMaterials, materialsInSphereTriangles, facesInsideSpheres2d, newSphereId_oldSphereId_Vol,
+					facesInsideSpheres, cCells, boundaryCells, cellMaterials, avgDiameter, porosity, timeMarker_1 );
 		
 		boost::tie(porePressure, poreVolumes_DEBUG, channelPressure, channel_shear, avgTemperatures_in_Bodies) = myTuple;
 		
@@ -5463,10 +5398,7 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 		if (!isQuietMode)
 			std::cerr << "\nINFO: Applying pressures ....\n";
 		
-		if (use_old)
-			applyPorePressure(oldmT, porePressure, sphereNeighborsInsideOutside, channelPressure, channel_shear, false);
-		else
-			applyPorePressure(mT, porePressure, sphereNeighborsInsideOutside, channelPressure, channel_shear, false);
+		applyPorePressure((use_old ? oldmT : mT), porePressure, sphereNeighborsInsideOutside, channelPressure, channel_shear, false);
 		
 		if (!isQuietMode)
 			std::cerr << "      Applying pressures has been finished.\n";
