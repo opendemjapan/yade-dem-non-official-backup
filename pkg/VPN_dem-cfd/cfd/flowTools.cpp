@@ -5378,7 +5378,6 @@ bool flowTools::updateHeatPores(fluidflowsystem& porecracksys, std::vector<heatP
 
 	
 	heatpores.clear();
-	heatpores.resize(porecracksys._poresysList[gridStatus::newGrid].getPoresNo());
 
 	
 	for (int i = 0; i < size; i++)
@@ -5386,7 +5385,7 @@ bool flowTools::updateHeatPores(fluidflowsystem& porecracksys, std::vector<heatP
 		currPore = porecracksys._poresysList[gridStatus::newGrid].getPoreAccess(i);
 
 		currHeatPore.modifyPore(currPore, porecracksys);
-		heatpores[i] = currHeatPore;
+		heatpores.push_back(currHeatPore);
 	}
 	
 	

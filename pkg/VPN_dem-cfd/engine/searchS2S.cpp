@@ -770,7 +770,7 @@ bool searchS2S::pointInSphere(Vector3r spherePos, Real sphereRad, Vector3r point
 {
 	bool		isInSphere = false;
 	Vector3r	difference = spherePos - point;
-	Real		distance = fabs(difference.norm())*0.999;
+	Real		distance = fabs(difference.norm())*0.9999999;
   
   
 	if (distance <= sphereRad)
@@ -780,31 +780,83 @@ bool searchS2S::pointInSphere(Vector3r spherePos, Real sphereRad, Vector3r point
 }
 
 
-
-bool searchS2S::isSphereInCorner(Real minDomX, Real maxDomX, Real minDomY, Real maxDomY, Vector3r pos, Real radius)
+std::set<Body::id_t> searchS2S::spheres_in_corners(Scene* scene, Real minDomX, Real maxDomX, Real minDomY, Real maxDomY)
 {
-	bool	isInCorner = false;
-	// Bottom left corner
-	Real	dist_LD = sqrt(pow((pos[0] - minDomX), 2.0) + pow((pos[1] - minDomY), 2.0));
+	std::set<Body::id_t>	sCorners;
+	long int				bodyNo = scene->bodies->size();
+	Real					minLD = 1e20;
+	Real					minLU = 1e20;
+	Real					minRD = 1e20;
+	Real					minRU = 1e20;
+	Body::id_t				no_LD = -1;
+	Body::id_t				no_LU = -1;
+	Body::id_t				no_RD = -1;
+	Body::id_t				no_RU = -1;
+	
+	
+	sCorners.clear();
+	
+	
+	for (long int bid = 0; bid < bodyNo; bid++)
+	{
+		const shared_ptr<Body>&		b(scene->bodies->operator [](bid));
+		
+		if (!b)	continue;
+		
+		const Sphere*				s = dynamic_cast<Sphere*>(b->shape.get());
+		Vector3r					pos(b->state->pos[0], b->state->pos[1], 0.0);
+		
+		if (!s) continue;
+		
+		
+		// Bottom left corner
+		Real	dist_LD = sqrt(pow((pos[0] - minDomX), 2.0) + pow((pos[1] - minDomY), 2.0));
 
-	// Top left corner
-	Real	dist_LU = sqrt(pow((pos[0] - minDomX), 2.0) + pow((maxDomY - pos[1]), 2.0));
-	
-	// Bottom right corner
-	Real	dist_RD = sqrt(pow((maxDomX - pos[0]), 2.0) + pow((pos[1] - minDomY), 2.0));
+		// Top left corner
+		Real	dist_LU = sqrt(pow((pos[0] - minDomX), 2.0) + pow((maxDomY - pos[1]), 2.0));
 
-	// Top right corner
-	Real	dist_RU = sqrt(pow((maxDomX - pos[0]), 2.0) + pow((maxDomY - pos[1]), 2.0));
+		// Bottom right corner
+		Real	dist_RD = sqrt(pow((maxDomX - pos[0]), 2.0) + pow((pos[1] - minDomY), 2.0));
 
+		// Top right corner
+		Real	dist_RU = sqrt(pow((maxDomX - pos[0]), 2.0) + pow((maxDomY - pos[1]), 2.0));
+		
+		
+		
+		if (dist_LD < minLD)
+		{
+			minLD = dist_LD;
+			no_LD = bid;
+		}
+		
+		if (dist_LU < minLU)
+		{
+			minLU = dist_LU;
+			no_LU = bid;
+		}
+		
+		if (dist_RD < minRD)
+		{
+			minRD = dist_RD;
+			no_RD = bid;
+		}
+		
+		if (dist_RU < minRU)
+		{
+			minRU = dist_RU;
+			no_RU = bid;
+		}
+	}
 	
 	
-	if (dist_LD < (radius * 1.5)) isInCorner = true;
-	if (dist_LU < (radius * 1.5)) isInCorner = true;
-	if (dist_RD < (radius * 1.5)) isInCorner = true;
-	if (dist_RU < (radius * 1.5)) isInCorner = true;
+	sCorners.insert(no_LD);
+	sCorners.insert(no_LU);
+	sCorners.insert(no_RD);
+	sCorners.insert(no_RU);
 	
 	
-	return isInCorner;
+	
+	return sCorners;
 }
 
 
@@ -963,7 +1015,11 @@ bool searchS2S::findAditionalPoreConnections_S2S_on_boundaries(
 	
 	// ************************************************************
 	// Dodanie sąsiadów stykających się poprzez kanał S2S *********
-	int		counter = 0;
+	int						counter = 0;
+	std::set<Body::id_t>	spheresInCorners;
+	
+	
+	spheresInCorners = spheres_in_corners(scene, minDomX, maxDomX, minDomY, maxDomY);
 	
 	if ((int)pores_to_check.size() > 0)
 	{
@@ -999,28 +1055,28 @@ bool searchS2S::findAditionalPoreConnections_S2S_on_boundaries(
 					if (m1)
 					{
 						boost::tuple<int,int,Body::id_t,Body::id_t,bool, Real, Real , Vector3r , Vector3r >	retDuct;
-						Face_handle_2D	face1 = *(pores_individual_triangles[curr_pore_no].begin());
-						Face_handle_2D	face2 = *(pores_individual_triangles[next_pore_no].begin());
-						K::Triangle_2	triangle1(face1 ->vertex(0)->point(),face1->vertex(1)->point(),face1->vertex(2)->point());
-						K::Triangle_2	triangle2(face2 ->vertex(0)->point(),face2->vertex(1)->point(),face2->vertex(2)->point());
-						Point_2D		ctr1 = CGAL::centroid(triangle1);
-						Point_2D		ctr2 = CGAL::centroid(triangle2);
-						Vector3r		sPoint(ctr1.x(), ctr1.y(), 0.0);
-						Vector3r		ePoint(ctr2.x(), ctr2.y(), 0.0);
+						Face_handle_2D				face1 = *(pores_individual_triangles[curr_pore_no].begin());
+						Face_handle_2D				face2 = *(pores_individual_triangles[next_pore_no].begin());
+						K::Triangle_2				triangle1(face1 ->vertex(0)->point(),face1->vertex(1)->point(),face1->vertex(2)->point());
+						K::Triangle_2				triangle2(face2 ->vertex(0)->point(),face2->vertex(1)->point(),face2->vertex(2)->point());
+						Point_2D					ctr1 = CGAL::centroid(triangle1);
+						Point_2D					ctr2 = CGAL::centroid(triangle2);
+						Vector3r					sPoint(ctr1.x(), ctr1.y(), 0.0);
+						Vector3r					ePoint(ctr2.x(), ctr2.y(), 0.0);
 						
 						const shared_ptr<Body>&		b(scene->bodies->operator [](curr_body_no));
 						
 						if (!b) continue;
 						
-						const Sphere*	s = dynamic_cast<Sphere*>(b->shape.get());
+						const Sphere*				s = dynamic_cast<Sphere*>(b->shape.get());
 						
 						if (!s) continue;
 						
-						Vector3r		pos(b->state->pos[0], b->state->pos[1], 0.0);
-						Real			radius = s->radius;
+						Vector3r					pos(b->state->pos[0], b->state->pos[1], 0.0);
+						Real						radius = s->radius;
 						
 						
-						if (!isSphereInCorner(minDomX, maxDomX, minDomY, maxDomY, pos, radius))
+						if (spheresInCorners.find(curr_body_no) == spheresInCorners.end())
 						{
 							retDuct = boost::tuple<int,int,Body::id_t,Body::id_t,bool, Real, Real , Vector3r , Vector3r >(curr_pore_no, next_pore_no, std::min(curr_body_no, next_body_no), std::max(curr_body_no, next_body_no), false,
 															0.0, 0.0, sPoint, ePoint);

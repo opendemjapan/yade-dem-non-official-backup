@@ -110,15 +110,15 @@ class searchS2S : public Serializable
                 runMode = 1
         };
 		
-		std::string			generateChecksum(Body::id_t, Body::id_t);
+		std::string				generateChecksum(Body::id_t, Body::id_t);
 		
-		bool				is_BC_circumference_pore(Alpha_shape_2&, Face_handle_2D, std::vector<Vector3r>&, std::vector<Vector3r>&);
-		bool				is_circumference_pore(Alpha_shape_2&, Face_handle_2D);
-		bool				pointInSphere(Vector3r, Real, Vector3r);
-		bool				isSphereInCorner(Real, Real, Real, Real, Vector3r, Real);
+		bool					is_BC_circumference_pore(Alpha_shape_2&, Face_handle_2D, std::vector<Vector3r>&, std::vector<Vector3r>&);
+		bool					is_circumference_pore(Alpha_shape_2&, Face_handle_2D);
+		bool					pointInSphere(Vector3r, Real, Vector3r);
+		std::set<Body::id_t>	spheres_in_corners(Scene*, Real, Real, Real, Real);
 		
 		
-		bool				findAditionalPoreConnections_S2S(Alpha_shape_2& TT
+		bool					findAditionalPoreConnections_S2S(Alpha_shape_2& TT
 									, Scene* scene
 									, std::vector<std::set<Face_handle_2D>>& pores_individual_triangles
 									, std::vector<boost::tuple<int,int,Body::id_t,Body::id_t,bool
@@ -132,7 +132,7 @@ class searchS2S : public Serializable
 									, std::vector< std::pair<bool, std::string> >& channelsMaterials
 									, bool startS2S);
 		
-		bool				findAditionalPoreConnections_S2S_on_boundaries(Alpha_shape_2& TT
+		bool					findAditionalPoreConnections_S2S_on_boundaries(Alpha_shape_2& TT
 									, Scene* scene
 									, std::vector<std::set<Face_handle_2D>>& pores_individual_triangles
 									, std::vector<boost::tuple<int,int,Body::id_t,Body::id_t,bool
