@@ -1170,7 +1170,8 @@ std::pair<bool, Real> poresysflow::transformResults(int noPores_OldGrid, fluidfl
  * 
  * Function returns error status
  */
-std::pair<bool, Real> poresysflow::runSimulation(Real prev_dT, Real curr_dT, Real dt_CFD, bool skipTransformation, Real specimenMaxSize)
+std::pair<bool, Real> poresysflow::runSimulation(Real prev_dT, Real curr_dT, Real dt_CFD, bool skipTransformation, Real specimenMaxSize,
+													std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum)
 {
 	std::pair<bool, Real>	runErr;
 	static int				noPores_NewGrid = 0;
@@ -1383,7 +1384,7 @@ std::pair<bool, Real> poresysflow::runSimulation(Real prev_dT, Real curr_dT, Rea
 	if (!run_in_DEM_THM_mode)
 	{
 		cfinder.crack_generateCrackPaths(porecracksys, firstIterStartPoint, _opMode, _debugFile, _incNumber, _errorFile,
-											startPointsBC, endPointsBC, isMainFlowPath, channelsOnPath, specimenMaxSize);
+											startPointsBC, endPointsBC, isMainFlowPath, channelsOnPath, specimenMaxSize, all_channels_by_checksum);
 		
 		if (isPerformanceProfilerON) timeMarker_1 = perfomanceProfiler("Running Crack Prediction", timeMarker_1);
 	}
@@ -2196,6 +2197,7 @@ Real poresysflow::computeFlux(pore poreI)
 	Real			mieff = 0.0;
 	Real			area = 0.0;
 	Real			alfaQ_J = 0.0;
+	Real			ductCosinus = 0.0;
 	
 
 	conNo = poreI.ductsList.size();
@@ -2205,7 +2207,7 @@ Real poresysflow::computeFlux(pore poreI)
 		if ( poreI.isBCconservative )
 		{
 			//         _H,             _L,  channel's vector
-			std::pair<Real, std::pair<Real, Vector3r>>	ductData = ftools.getBoundaryChannelData(poreI, area);
+			std::pair<Real, std::pair<Real, Vector3r>>	ductData = ftools.getBoundaryChannelData(poreI, area, ductCosinus);
 
 			alfaQ_J = poreI.pBCliquidFract;
 			mieff = liquidMi * alfaQ_J + gasMi * (1.0 - alfaQ_J);

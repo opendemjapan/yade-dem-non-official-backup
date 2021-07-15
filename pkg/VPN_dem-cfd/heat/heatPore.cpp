@@ -20,6 +20,9 @@
 #include <Eigen/Geometry>
 
 #include <iostream>
+#include <pthread.h>
+#include <thread>
+#include <time.h>
 
 
 namespace yade { // Cannot have #include directive inside.
@@ -40,10 +43,16 @@ heatPore::~heatPore()
 
 void heatPore::waitForKeyboard()
 {
-	char input;
-
-	cout << "Press any key: ";
-	std::cin >> input;
+	cout << "\nPress any key to continue:";
+	
+	while (1) 
+	{
+		std::this_thread::sleep_for(std::chrono::milliseconds(500));
+		if (std::cin.get() != '\n')
+			break;
+	};
+	
+	cout << "\n";
 }
 
 
@@ -1044,7 +1053,7 @@ void heatPore::create_neighbor_vs_adjacent_edge_vertices(fluidflowsystem& porecr
 				exit(1);
 			}
 		}
-		else if (modPore.neighbors[i].second == pore::toBoundary)
+		else if ( (modPore.neighbors[i].second == pore::toBoundary) || (modPore.neighbors[i].second == pore::toConservativeBoundary) )
 		{
 			if (c0.isOnEdge)
 			{

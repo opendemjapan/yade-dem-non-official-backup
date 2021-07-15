@@ -143,7 +143,13 @@ bool poresystem::setPoresNo(int pNo)
 		_poreList[i].fluidRe = 0.0;
 		_poreList[i].capilPressure_prev = 0.0;
 		_poreList[i].capilPressure_next = 0.0;
-
+		
+		
+		_poreList[i].isArtifDuct = false;
+		_poreList[i].artifDuctVector = Vector3r(0,0,0);
+		_poreList[i].artifFluidVelocity = 0.0;
+		_poreList[i].artifGasVelocity = 0.0;
+		_poreList[i].artifLiquidVelocity = 0.0;
 	}
 
     return err;
@@ -234,6 +240,13 @@ void poresystem::setPoreData(int pNo, Real pVol, std::vector< Eigen::Vector3d > 
 		
 		_poreList[pNo].capilPressure_prev = 0.0;
 		_poreList[pNo].capilPressure_next = 0.0;
+		
+		
+		_poreList[pNo].isArtifDuct = false;
+		_poreList[pNo].artifDuctVector = Vector3r(0,0,0);
+		_poreList[pNo].artifFluidVelocity = 0.0;
+		_poreList[pNo].artifGasVelocity = 0.0;
+		_poreList[pNo].artifLiquidVelocity = 0.0;
 	}
 }
 
@@ -322,6 +335,13 @@ void poresystem::setPoreData(int pNo, Face_handle_2D face, Real pVol, bool isOnE
 		
 		_poreList[pNo].capilPressure_prev = 0.0;
 		_poreList[pNo].capilPressure_next = 0.0;
+		
+		
+		_poreList[pNo].isArtifDuct = false;
+		_poreList[pNo].artifDuctVector = Vector3r(0,0,0);
+		_poreList[pNo].artifFluidVelocity = 0.0;
+		_poreList[pNo].artifGasVelocity = 0.0;
+		_poreList[pNo].artifLiquidVelocity = 0.0;
 	}
 }
 
@@ -410,6 +430,13 @@ void poresystem::setPoreData(int pNo, Face_handle_2D face, Real pVol, bool isOnE
 		
 		_poreList[pNo].capilPressure_prev = 0.0;
 		_poreList[pNo].capilPressure_next = 0.0;
+		
+		
+		_poreList[pNo].isArtifDuct = false;
+		_poreList[pNo].artifDuctVector = Vector3r(0,0,0);
+		_poreList[pNo].artifFluidVelocity = 0.0;
+		_poreList[pNo].artifGasVelocity = 0.0;
+		_poreList[pNo].artifLiquidVelocity = 0.0;
 	}
 }
 
@@ -498,6 +525,13 @@ void poresystem::setPoreData(int pNo, Face_handle_2D face, Real pVol, bool isOnE
 		
 		_poreList[pNo].capilPressure_prev = 0.0;
 		_poreList[pNo].capilPressure_next = 0.0;
+		
+		
+		_poreList[pNo].isArtifDuct = false;
+		_poreList[pNo].artifDuctVector = Vector3r(0,0,0);
+		_poreList[pNo].artifFluidVelocity = 0.0;
+		_poreList[pNo].artifGasVelocity = 0.0;
+		_poreList[pNo].artifLiquidVelocity = 0.0;
 	}
 }
 
@@ -591,6 +625,13 @@ void poresystem::setPoreData(int pNo, Face_handle_2D face, Real pVol, pore::pTyp
 		
 		_poreList[pNo].capilPressure_prev = 0.0;
 		_poreList[pNo].capilPressure_next = 0.0;
+		
+		
+		_poreList[pNo].isArtifDuct = false;
+		_poreList[pNo].artifDuctVector = Vector3r(0,0,0);
+		_poreList[pNo].artifFluidVelocity = 0.0;
+		_poreList[pNo].artifGasVelocity = 0.0;
+		_poreList[pNo].artifLiquidVelocity = 0.0;
 	}
 }
 
@@ -683,6 +724,13 @@ void poresystem::setPoreData(int pNo, Face_handle_2D face, Real pVol, pore::pTyp
 		
 		_poreList[pNo].capilPressure_prev = 0.0;
 		_poreList[pNo].capilPressure_next = 0.0;
+		
+		
+		_poreList[pNo].isArtifDuct = false;
+		_poreList[pNo].artifDuctVector = Vector3r(0,0,0);
+		_poreList[pNo].artifFluidVelocity = 0.0;
+		_poreList[pNo].artifGasVelocity = 0.0;
+		_poreList[pNo].artifLiquidVelocity = 0.0;
 	}
 }
 
@@ -775,6 +823,13 @@ void poresystem::setPoreData(int pNo, Face_handle_2D face, Real pVol, pore::pTyp
 		
 		_poreList[pNo].capilPressure_prev = 0.0;
 		_poreList[pNo].capilPressure_next = 0.0;
+		
+		
+		_poreList[pNo].isArtifDuct = false;
+		_poreList[pNo].artifDuctVector = Vector3r(0,0,0);
+		_poreList[pNo].artifFluidVelocity = 0.0;
+		_poreList[pNo].artifGasVelocity = 0.0;
+		_poreList[pNo].artifLiquidVelocity = 0.0;
 	}
 }
 
@@ -1162,6 +1217,74 @@ void poresystem::setGasVelVector(int pNo, Vector3r vel)
 {
 	_poreList[pNo].gasVelVector = vel;
 }
+
+
+
+
+
+// ARTIFICIAL CHANNEL OPERATING FUNCTIONS ***********************************
+void poresystem::setIsArtifDuct(int pNo, bool isArt)
+{
+	_poreList[pNo].isArtifDuct = isArt;
+}
+
+
+bool poresystem::getIsArtifDuct(int pNo)
+{
+	return _poreList[pNo].isArtifDuct;
+}
+
+
+void poresystem::setArtifDuctVector(int pNo, Vector3r artDuct)
+{
+	_poreList[pNo].artifDuctVector = artDuct;
+}
+
+
+Vector3r poresystem::getArtifDuctVector(int pNo)
+{
+	return _poreList[pNo].artifDuctVector;
+}
+
+
+void poresystem::setArtifGasVelocity(int pNo, Real artGasVel)
+{
+	_poreList[pNo].artifGasVelocity = artGasVel;
+}
+
+
+Real poresystem::getArtifGasVelocity(int pNo)
+{
+	return _poreList[pNo].artifGasVelocity;
+}
+
+
+void poresystem::setArtifLiquidVelocity(int pNo, Real artLiquidVel)
+{
+	_poreList[pNo].artifLiquidVelocity = artLiquidVel;
+}
+
+
+Real poresystem::getArtifLiquidVelocity(int pNo)
+{
+	return _poreList[pNo].artifLiquidVelocity;
+}
+
+
+void poresystem::setArtifFluidVelocity(int pNo, Real artFluidVel)
+{
+	_poreList[pNo].artifFluidVelocity = artFluidVel;
+}
+
+
+Real poresystem::getArtifFluidVelocity(int pNo)
+{
+	return _poreList[pNo].artifFluidVelocity;
+}
+// **************************************************************************
+
+
+
 
 
 void poresystem::setLiquidVelVector(int pNo, Vector3r vel)

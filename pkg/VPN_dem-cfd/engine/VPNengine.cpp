@@ -671,6 +671,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 		,Real														avgSphereDiam
 		,Real														specPorosity
 		,long int&													timeMarker_1
+		,std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum
 	)
 {
 	enum simStep
@@ -1432,13 +1433,17 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 						std::set<Face_handle_2D>&	this_pore = por[pore_id];
 						Face_handle_2D				face = *(this_pore.begin());
 						bool						isConserv =false;
+						bool						isPressureBC = false;
 						
 						switch(typ_pora)
 						{
 							case por_lezy_na_brzegu_i_ma_warunek_brzegowy :
 
 								if ( ((int)isBCconservative.size() > 0) && (boost::to_upper_copy(isBCconservative[boundary_pore_iterator->second]) == "CONSERVATIVE") )
+								{
 									isConserv = true;
+									isPressureBC = true;
+								}
 								else if ( ((int)isBCconservative.size() > 0) && (boost::to_upper_copy(isBCconservative[boundary_pore_iterator->second]) == "NONCONSERVATIVE") )
 									isConserv = false;
 								else
@@ -1701,7 +1706,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 						if (svr_IncludeEnergyEquation && !skipTransformation)
 						{
 							Face_handle_2D										currFace = *por[pore_id].begin();
-							std::vector< std::pair<int, pore::connectType> >	poreNeighbors = atools.findPoreNeighbors( currFace, mTT, fast_cellsInSpheres2D, fast_pores );
+							std::vector< std::pair<int, pore::connectType> >	poreNeighbors = atools.findPoreNeighbors( currFace, mTT, fast_cellsInSpheres2D, fast_pores, isPressureBC, isConserv );
 
 							_dataExc.setPoreNeighbors(gridType, pore_id, poreNeighbors);
 							_dataExc.setPoreHeatProperties(gridType, pore_id, gasSpecificHeat, gasThemalCoefficient, liquidSpecificHeat, liquidThemalCoefficient);
@@ -2786,7 +2791,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 			
 			/* *********************************************************************** */
 			/* RUNNING SIMULATION (time step n+1) ************************************ */
-			errCode = _dataExc.runSimulation(prevTimeStep, scene->dt, dT_CFD, skipTransformation, specimenMaxSize);
+			errCode = _dataExc.runSimulation(prevTimeStep, scene->dt, dT_CFD, skipTransformation, specimenMaxSize, all_channels_by_checksum);
 
 			if (errCode.first) { std::cerr << "\nCRITICAL ERROR: Simulation failed.\n"; stopRunningOnError(); }
 
@@ -5144,7 +5149,8 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 		// Find pores conections (conection with channel)
 		findPoreConnect = searchs2s.findPoreConnections((use_old ? oldmT : mT), scene, facesInsideSpheres2d, true , extraChannels, pores , poreGroups, faces_in_contact_with_spheres,
 													channelsS2S, boundaryConditionsPointsStart, boundaryConditionsPointsEnd, nameOfDiffPermMaterial,
-													changeHydrApertBetweenDifferentMaterials, channelsMaterials, opMode, debugFile, errorFile, stools, addMissedChannelsS2SonBoundaries);
+													changeHydrApertBetweenDifferentMaterials, channelsMaterials, opMode, debugFile, errorFile, stools, addMissedChannelsS2SonBoundaries,
+													all_channels_by_checksum);
 			
 		boost::tie(refinedChannelConnections, channelCenters, channelProblems) = findPoreConnect;
 
@@ -5241,7 +5247,7 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 		
 		myTuple = solveTransportEquations( (use_old ? oldmT : mT), _dataExcCALC, _firstShaleFlowRunCALC, poreVolumes, pores, refinedChannelConnections, newPoreId_oldPoreId_Vol, 
 					boundaryPores, thermal_boundaryPores, cPores, false, channelsMaterials, materialsInSphereTriangles, facesInsideSpheres2d, newSphereId_oldSphereId_Vol,
-					facesInsideSpheres, cCells, boundaryCells, cellMaterials, avgDiameter, porosity, timeMarker_1 );
+					facesInsideSpheres, cCells, boundaryCells, cellMaterials, avgDiameter, porosity, timeMarker_1, all_channels_by_checksum );
 		
 		boost::tie(porePressure, poreVolumes_DEBUG, channelPressure, channel_shear, avgTemperatures_in_Bodies) = myTuple;
 		
@@ -5285,7 +5291,7 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 		
 		myTuple = solveTransportEquations( (use_old ? oldmT : mT), _dataExcCALC, _firstShaleFlowRunCALC, poreVolumes, pores, refinedChannelConnections, newPoreId_oldPoreId_Vol,
 					boundaryPores, thermal_boundaryPores, cPores, true, channelsMaterials, materialsInSphereTriangles, facesInsideSpheres2d, newSphereId_oldSphereId_Vol,
-					facesInsideSpheres, cCells, boundaryCells, cellMaterials, avgDiameter, porosity, timeMarker_1 );
+					facesInsideSpheres, cCells, boundaryCells, cellMaterials, avgDiameter, porosity, timeMarker_1, all_channels_by_checksum );
 		
 		boost::tie(porePressure, poreVolumes_DEBUG, channelPressure, channel_shear, avgTemperatures_in_Bodies) = myTuple;
 		

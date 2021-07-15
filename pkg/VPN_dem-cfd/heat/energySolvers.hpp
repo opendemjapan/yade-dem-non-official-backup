@@ -210,6 +210,7 @@ private:
 	
 	
 	Vector3r											getVelocityVector_vf_T2T(pore, pore, fluidflowsystem&, int, heatPore, int);
+	Vector3r											getVelocityVector_vf_Virtual_T2T(pore, fluidflowsystem&, int, heatPore, flowTools&, int);
 	boost::tuple<Vector3r, flowdirType, poreconnects>	getVelocityVector_vf_S2S(pore, pore, fluidflowsystem&, heatPore, int, std::vector< heatPore >&);
 	
 	Real			get_hf_coefficient(pore);

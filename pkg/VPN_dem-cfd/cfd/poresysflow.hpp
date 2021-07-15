@@ -204,7 +204,7 @@ public:
 	
 	
     /* FLUID FLOW PUBLIC METHODS ******************************************** */
-    std::pair<bool, Real> runSimulation(Real, Real, Real, bool, Real);
+    std::pair<bool, Real> runSimulation(Real, Real, Real, bool, Real, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >&);
     bool initPoreSystem(Real, Real, Real);
     void setRunMode(int);
     void reopenDebugFile();

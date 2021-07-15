@@ -52,7 +52,8 @@ public:
 		toCell,
 		toPore,
 		toPore_S2S,
-		toBoundary
+		toBoundary,
+		toConservativeBoundary
 	};
 	
 	enum pEvolType
@@ -162,6 +163,13 @@ public:
 	
 	Real energySource_S2S;															/* amount of energy flowing through S2S channels */
 	Real diffusionEnergySource_S2S;													/* amount of energy diffused through S2S channels */
+	
+	/* ARTIFICIAL CHANNEL FROM CONSERVATIVE BOUNDARY (only for pressureBC) to pore's Gravity Center */
+	bool		isArtifDuct;														/* is in the pore a boundary of conservative pressureBC? */
+	Vector3r	artifDuctVector;													/* vector of artificial duct */
+	Real		artifGasVelocity;													/* velocity of gas phase in artificial channel */
+	Real		artifLiquidVelocity;												/* velocity of liquid phase in artificial channel */
+	Real		artifFluidVelocity;													/* velocity of fluid (averaged over phases) in artificial channel */
 	
 
 	YADE_CLASS_BASE_DOC_ATTRS_INIT_CTOR_PY

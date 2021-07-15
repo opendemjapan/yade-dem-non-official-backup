@@ -932,7 +932,8 @@ bool crackFinder::crack_generateCrackPaths(fluidflowsystem& porecracksys
 											, std::vector<Vector3r> endPointsBC
 											, std::vector<std::string> isMainFlowPath
 											, std::set<int>& channelsOnPath
-											, Real specimenMaxSize)
+											, Real specimenMaxSize
+											, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum)
 {
 	static std::vector< Eigen::Vector3d >		firstIterFlowVect;
 	bool										foundPath = false;
@@ -941,6 +942,7 @@ bool crackFinder::crack_generateCrackPaths(fluidflowsystem& porecracksys
 	bool										foundFirst = false;
 	int											noPaths = 0;
 	int											count = 0;
+	std::set<string>							checked_channels_S2S;
 	
 	
 	/* THIS IS FIRST ITERATION ************************ */
@@ -996,7 +998,6 @@ bool crackFinder::crack_generateCrackPaths(fluidflowsystem& porecracksys
 	
 	channelsOnPath.clear();
 
-
 	startPos = getStartChannel(porecracksys, firstIterStartPoint, firstIterFlowVect);
 
 	/* FIND FLOW PATH ********************************* */
@@ -1007,7 +1008,7 @@ bool crackFinder::crack_generateCrackPaths(fluidflowsystem& porecracksys
 
 		foundStartPosition = true;
 
-		foundPath = crack_pathFinder(_incNumber, startPos, porecracksys , channelsOnPath, specimenMaxSize, firstIterStartPoint[0]);
+		foundPath = crack_pathFinder(_incNumber, startPos, porecracksys , channelsOnPath, specimenMaxSize, firstIterStartPoint[0], all_channels_by_checksum);
 	}
 	else
 	{
@@ -1073,7 +1074,8 @@ bool crackFinder::crack_pathFinder(long int incNumber, std::pair< int, int > sta
 							, fluidflowsystem& porecracksys
 							, std::set<int>& channelsOnPath
 							, Real specimenMaxSize
-							, Eigen::Vector3d startPoint)
+							, Eigen::Vector3d startPoint
+							, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum)
 {
 	std::pair< int, int >					pair_to_search = startPair;
 	bool									isTreeGenerated = false;
@@ -1110,7 +1112,7 @@ bool crackFinder::crack_pathFinder(long int incNumber, std::pair< int, int > sta
 	
 	
 	/* GENERATE CRACK TREE ******************** */
-	isTreeGenerated = crack_treeGenerator(pair_to_search, porecracksys, specimenMaxSize, startPoint, channelsOnPath);
+	isTreeGenerated = crack_treeGenerator(pair_to_search, porecracksys, specimenMaxSize, startPoint, channelsOnPath, all_channels_by_checksum);
 	/* **************************************** */
 
 	
@@ -1160,7 +1162,8 @@ bool crackFinder::crack_pathFinder(long int incNumber, std::pair< int, int > sta
  * 
  * Function returns true if ssucceded and false otherwise.
 */
-bool crackFinder::crack_treeGenerator(std::pair< int, int >& startFrom, fluidflowsystem& porecracksys, Real specimenMaxSize, Eigen::Vector3d startPoint, std::set<int>& channelsOnPath)
+bool crackFinder::crack_treeGenerator(std::pair< int, int >& startFrom, fluidflowsystem& porecracksys, Real specimenMaxSize, Eigen::Vector3d startPoint, std::set<int>& channelsOnPath,
+										std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum)
 {
 	bool													isCrackTreeGenerated = false;
 	
@@ -1195,7 +1198,7 @@ bool crackFinder::crack_treeGenerator(std::pair< int, int >& startFrom, fluidflo
 	sourcePoresList = generateSourcePoresList(porecracksys, specimenMaxSize, startPoint, poresList, channelsList);
 	
 	// GENERATE CRACK TREE
-	isCrackTreeGenerated = generateCrackTree(startFrom, porecracksys, poresList, channelsList, channelsOnPath, golePoresList, sourcePoresList);
+	isCrackTreeGenerated = generateCrackTree(startFrom, porecracksys, poresList, channelsList, channelsOnPath, golePoresList, sourcePoresList, all_channels_by_checksum);
 	
 
 
@@ -1225,6 +1228,37 @@ void crackFinder::writeCrackPathToFile(fluidflowsystem& porecracksys, std::list<
 }
 
 
+
+std::pair<bool, string>	crackFinder::channel_already_exit(int pore1, int pore2, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum)
+{
+	std::pair<bool, string>		ret = std::pair<bool, string>(false, "");
+	bool						found = false;
+	string						checked_checksum = "";
+	
+	for (std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >::iterator it = all_channels_by_checksum.begin(); it != all_channels_by_checksum.end(); it++)
+	{
+		string		checksum = it->first;
+		int			check_pore1 = it->second.get<0>();
+		int			check_pore2 = it->second.get<1>();
+		
+		if ( ( (pore1 == check_pore1) && (pore2 == check_pore2) ) || ( (pore1 == check_pore2) && (pore2 == check_pore1) ) )
+		{
+			found = true;
+			checked_checksum = checksum;
+			break;
+		}	
+	}
+	
+	
+	if (found)
+		ret = std::pair<bool, string>(true, checked_checksum);
+	
+	
+	
+	return ret;
+}
+
+
 /*
  * SINGLE & MULTI PHASE FLOW
  * EXPLICIT & IMPLICIT SOLVER
@@ -1243,7 +1277,8 @@ void crackFinder::writeCrackPathToFile(fluidflowsystem& porecracksys, std::list<
  * Function returns true if crack tree has been generated successfuly, otherwise false.
 */
 bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflowsystem& porecracksys, std::set<int>& poresList, std::map<int, std::pair<int, int>>& channelsList,
-									std::set<int>& channelsOnPath, std::vector<int>& golePoresList, std::vector<int>& sourcePoresList)
+									std::set<int>& channelsOnPath, std::vector<int>& golePoresList, std::vector<int>& sourcePoresList,
+									std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum)
 {
 	bool											is_success = false;
 	int												num_edges = (int)channelsList.size();
@@ -1254,12 +1289,14 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 	int												counter = -1;
 	int												startPoreNo = startFrom.second;
 	std::vector<std::pair<Real, std::vector<int>>>	paths;
+	std::set<string>								existing_channels;
 	
 
 	
 	
 	paths.clear();
 	channelsOnPath.clear();
+	existing_channels.clear();
 	
 	if ((int)sourcePoresList.size() == 0)
 		sourcePoresList.push_back(startPoreNo);
@@ -1290,20 +1327,31 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 	// ********************************************************************
 	// CREATE A LIST OF EDGES AND WEIGHTS OF THE TREE *********************
 	counter = -1;
-	// new duct no.,  <old duct no. <old start pore. no., old end pore no.>>
+	//           duct no. <old start pore. no., old end pore no.>>
 	for (std::map<int, std::pair<int, int>>::iterator it = channelsList.begin(); it != channelsList.end(); it++)
 	{
-		int				startVertex = it->second.first;
-		int				endVertex = it->second.second;
-		Edge			cEdge = std::pair<int, int>(startVertex, endVertex);
-		poreconnects	cDuct = porecracksys._poresysList[gridStatus::newGrid].getConnectionAccess(it->first);
+		int							startVertex = it->second.first;
+		int							endVertex = it->second.second;
+		Edge						cEdge = std::pair<int, int>(startVertex, endVertex);
+		poreconnects				cDuct = porecracksys._poresysList[gridStatus::newGrid].getConnectionAccess(it->first);
+		std::pair<bool, string>		channel_exist;
 
 		counter += 1;
 
 		edge_array[counter] = cEdge;
 		
 		if (cDuct.ductBetween2Spheres)
-			weights[counter] = cDuct.contArea;
+		{
+			channel_exist = channel_already_exit(startVertex, endVertex, all_channels_by_checksum);
+			
+			if (existing_channels.find(channel_exist.second) == existing_channels.end())
+			{
+				weights[counter] = cDuct.contArea;
+				existing_channels.insert(channel_exist.second);
+			}
+			else
+				weights[counter] = 0.0;
+		}
 		else
 			weights[counter] = 0.0;
 	}

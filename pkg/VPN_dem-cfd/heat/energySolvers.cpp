@@ -405,6 +405,65 @@ Vector3r energySolvers::getVelocityVector_vf_T2T(pore c0, pore c1, fluidflowsyst
 	else
 		vector_vf = fluidVelocity_prev * (area / area_mod) * ductVector;
 
+
+	//vector_vf = (c0.eff_velocityVector / fabs(acos)) * (area / area_mod);
+
+
+	
+	return vector_vf;
+}
+
+
+/*
+ * HOMOGENEOUS FLUID
+ * Function computes velocity vector vf for virtual T2T channel (conservative pressureBC).
+ * 
+ * c0			- current pore,
+ * porecracksys	- pore system,
+ * indx			- index of the edge between pore c0 and c1,
+ * mod_c0		- modified pore object.
+ * 
+ * Function returns velocity vector vf.
+ */
+Vector3r energySolvers::getVelocityVector_vf_Virtual_T2T(pore c0, fluidflowsystem& porecracksys, int indx, heatPore mod_c0, flowTools& ftools, int neigh_pos)
+{
+	Vector3r		vector_vf(0.0, 0.0, 0.0);
+	Real			fluidVelocity_prev = 0.0;
+	Vector3r		areaNormVector(0.0, 0.0, 0.0);
+	Vector3r		ductVector(0.0, 0.0, 0.0);
+	bool			found = false;
+	Real			acos = 0.0;
+	Real			area_mod = 0.0;
+	Real			area = 0.0;
+	Real			dP = c0.pPressure_prev - c0.pBCvalue;
+	
+
+	ductVector = c0.artifDuctVector;
+	
+	if (dP > 0.0)
+		fluidVelocity_prev = fabs(c0.artifFluidVelocity);
+	else
+		fluidVelocity_prev = -fabs(c0.artifFluidVelocity);
+	
+	
+
+	areaNormVector = mod_c0.getAreaNormalVector(neigh_pos);
+	area_mod = fabs(areaNormVector.norm());
+	area = fabs(getAreaNormalVector(c0.poreFace, indx).norm());
+
+	areaNormVector.normalize();
+	ductVector.normalize();
+	
+	acos = areaNormVector.dot(ductVector);
+	
+	if (fabs(acos) != 0.0)
+		vector_vf = (fluidVelocity_prev / fabs(acos)) * (area / area_mod) * ductVector;
+	else
+		vector_vf = fluidVelocity_prev * (area / area_mod) * ductVector;
+
+
+	//vector_vf = (c0.eff_velocityVector / fabs(acos)) * (area / area_mod);
+	
 	
 	return vector_vf;
 }
@@ -468,6 +527,8 @@ boost::tuple<Vector3r, energySolvers::flowdirType, poreconnects> energySolvers::
 		
 		velocity = mod_c0.getVelocity_S2S(neigh_pos);
 		vector_vf = fabs(velocity) * areaNormalVector;
+		
+		//vector_vf = c0.eff_velocityVector;
 	}
 	else
 	{
@@ -502,6 +563,8 @@ boost::tuple<Vector3r, energySolvers::flowdirType, poreconnects> energySolvers::
 		
 		velocity = mod_c1.getVelocity_S2S(neigh_pos_c1);
 		vector_vf = fabs(velocity) * areaNormalVector;
+		
+		//vector_vf = c1.eff_velocityVector;
 	}
 	
 
@@ -788,7 +851,10 @@ Real energySolvers::get_Tf_in_Interface(pore c0, cell c1)
 	Real		lambda = c1.lambda;
 
 	
-	Tf = (drc*hf*Tc0 + lambda*Tc1) / (lambda + drc*hf);
+	if (Tc0 == Tc1)
+		Tf = Tc0;
+	else
+		Tf = (drc*hf*Tc0 + lambda*Tc1) / (lambda + drc*hf);
 
 	
 	return Tf;
@@ -817,7 +883,10 @@ Real energySolvers::get_Tf_between_2_cells(cell c0, cell c1)
 	Real		lambda_c0 = c0.lambda;
 
 	
-	Tf = (lambda_c1*dr_c0*Tc1 + lambda_c0*dr_c1*Tc0) / (lambda_c1*dr_c0 + lambda_c0*dr_c1);
+	if (Tc0 == Tc1)
+		Tf = Tc0;
+	else
+		Tf = (lambda_c1*dr_c0*Tc1 + lambda_c0*dr_c1*Tc0) / (lambda_c1*dr_c0 + lambda_c0*dr_c1);
 
 	
 	return Tf;
@@ -1081,7 +1150,7 @@ Vector3r energySolvers::getScalarGradient_of_T_in_center_of_pore_advection(pore 
 			if (_opMode == runModeType::debugMode)
 				_debugFile << "                         Face : pore-to-cell : no " << c1.cellNumb << "\n";
 		}
-		else if (neighbor.second == pore::toBoundary)
+		else if ( (neighbor.second == pore::toBoundary) || (neighbor.second == pore::toConservativeBoundary) )
 		{
 			if (c0.isOnEdge)
 				indx = getVertexNumberOpositToBoundaryEdge(c0.poreFace, c0.sPointBoundEdge, c0.ePointBoundEdge);
@@ -1949,7 +2018,7 @@ Real energySolvers::getAdvectiveFlux(pore c0, heatPore& mod_c0, int neigh_pos, f
 			_debugFile << "                    flux  = " << flux << "\n\n";
 		}
 	}
-	else if (neighbor.second == pore::toBoundary)
+	else if ( (neighbor.second == pore::toBoundary) || (neighbor.second == pore::toConservativeBoundary) )
 	{
 		Real	cp_eff = c0.alfaP_prev * c0.gas_cp + c0.alfaQ_prev * c0.liquid_cp;
 		
@@ -1972,7 +2041,11 @@ Real energySolvers::getAdvectiveFlux(pore c0, heatPore& mod_c0, int neigh_pos, f
 		
 		areaNormVect = mod_c0.getAreaNormalVector(neigh_pos);
 		
-		vf = c0.eff_velocityVector;
+		if (c0.isArtifDuct)
+			vf = getVelocityVector_vf_Virtual_T2T(c0, porecracksys, indx_c0, mod_c0, ftools, neigh_pos);
+		else
+			vf = c0.eff_velocityVector;
+		
 		ro_f = ro_f_c0;
 		
 		fluxVector_vf = ro_f * vf * cp_eff * (Tf - fluidRefrenceTemperature);
@@ -2404,7 +2477,7 @@ flowTools::solMessageType energySolvers::energySolver_in_fluid(int _opMode, std:
 
 				third_term = coeff_term * diffusiveFlux;
 
-				T_next += third_term;
+				//T_next += third_term;
 				// **************************************************************
 
 

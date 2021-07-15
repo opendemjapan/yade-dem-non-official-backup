@@ -85,7 +85,7 @@ public:
 	std::map<int, short int> findCircumferenceCells_alpha(Alpha_shape_2& TT, std::vector<Face_handle_2D>& facesInSpheres2d);
 	
 	std::vector< std::pair<int, cell::cType> > findCellNeighbors(Face_handle_2D, Alpha_shape_2& TT, std::map<Face_handle_2D, int>&, std::map<Face_handle_2D, int>&);
-	std::vector< std::pair<int, pore::connectType> > findPoreNeighbors(Face_handle_2D, Alpha_shape_2& TT, std::map<Face_handle_2D, int>&, std::map<Face_handle_2D, int>&);
+	std::vector< std::pair<int, pore::connectType> > findPoreNeighbors(Face_handle_2D, Alpha_shape_2& TT, std::map<Face_handle_2D, int>&, std::map<Face_handle_2D, int>&, bool, bool);
 	
 	
 	

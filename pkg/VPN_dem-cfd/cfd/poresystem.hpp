@@ -96,6 +96,19 @@ public:
 	void setPoreThermalBCvaluea(int, pore::thermalBCtype tType, Real, Real, Real);
 	void update_dVol(int, Real, Real, std::vector< Eigen::Vector3d >);
 	void setGasVelVector(int, Vector3r);
+	
+	void setIsArtifDuct(int, bool);
+	bool getIsArtifDuct(int);
+	void setArtifDuctVector(int, Vector3r);
+	Vector3r getArtifDuctVector(int);
+	void setArtifGasVelocity(int, Real);
+	Real getArtifGasVelocity(int);
+	void setArtifLiquidVelocity(int, Real);
+	Real getArtifLiquidVelocity(int);
+	void setArtifFluidVelocity(int, Real);
+	Real getArtifFluidVelocity(int);
+	
+	
 	void setLiquidVelVector(int, Vector3r);
 	void setVelocityVector(int, Vector3r);
 	void setEffVelocityVector(int, Vector3r);

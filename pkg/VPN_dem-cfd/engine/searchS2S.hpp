@@ -75,7 +75,8 @@ class searchS2S : public Serializable
 											, std::ofstream&													debugFile
 											, std::ofstream&													errorFile
 											, shaleTools&														stools
-											, bool																addMissedChannelsS2SonBoundaries);
+											, bool																addMissedChannelsS2SonBoundaries
+											, std::multimap<string, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r>>& all_channels_by_checksum);
 
 
 
@@ -130,7 +131,9 @@ class searchS2S : public Serializable
 									, string nameOfDiffPermMaterial
 									, bool changeHydrApertBetweenDifferentMaterials
 									, std::vector< std::pair<bool, std::string> >& channelsMaterials
-									, bool startS2S);
+									, bool startS2S
+									, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >&
+													all_channels_by_checksum /* pore_id , pore_id ; sphere_id , sphere_id */);
 		
 		bool					findAditionalPoreConnections_S2S_on_boundaries(Alpha_shape_2& TT
 									, Scene* scene

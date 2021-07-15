@@ -2866,9 +2866,14 @@ bool flowTools::transformOldPoresToNewPore(
 
 
 	// SET NEW DENSITIES ********************************************
+	if (!correctTransVol)
+	{
+		porecracksys._poresysList[gridStatus::newGrid].setPoreGasRo_next(newPoreNo, _newRoP);
+		porecracksys._poresysList[gridStatus::newGrid].setPoreLiquidRo_next(newPoreNo, _newRoQ);
+	}
 	porecracksys._poresysList[gridStatus::newGrid].setPoreLiquidRo_prev(newPoreNo, _newRoQ);
 	porecracksys._poresysList[gridStatus::newGrid].setPoreGasRo_prev(newPoreNo, _newRoP);
-	// **************************************************************
+		// **************************************************************
 
 	// SET NEW ZERO VOLUME CHANGE
 	porecracksys._poresysList[gridStatus::newGrid].setPoreVolumeChange(newPoreNo, 0.0);
@@ -5419,10 +5424,24 @@ Real flowTools::getSaturationTemperature(Real pressure)
 
 
 
-Real flowTools::getAreaCorossedByChannel(Face_handle_2D face_c0, Face_handle_2D face_c1)
+Real flowTools::getAreaCorossedByChannel(pore c0, pore c1, poreconnects duct, Real& aCos)
 {
 	Real	area = 0.0;
-	int		indx = -1;
+	
+	
+	if (duct.ductBetween2Spheres)
+	{
+		area = duct.chWidth;
+		aCos = 1.0;
+		
+		return area;
+	}
+	
+	
+	
+	Face_handle_2D	face_c0 = c0.poreFace;
+	Face_handle_2D	face_c1 = c1.poreFace;
+	int				indx = -1;
 	
 	
 	for (int i = 0; i < 3; i++)
@@ -5443,8 +5462,43 @@ Real flowTools::getAreaCorossedByChannel(Face_handle_2D face_c0, Face_handle_2D 
 		exit(1);
 	}
 	
-	area = sqrt( pow( face_c0->vertex(face_c0->ccw(indx))->point().x() - face_c0->vertex(face_c0->cw(indx))->point().x(), 2.0) +
-				pow( face_c0->vertex(face_c0->ccw(indx))->point().y() - face_c0->vertex(face_c0->cw(indx))->point().y(), 2.0) );
+	
+	
+	
+	K::Triangle_2	triangle( face_c0 ->vertex(0)->point() , face_c0 ->vertex(1)->point() , face_c0 ->vertex(2)->point());
+	Point_2D		ctr = CGAL::centroid(triangle);
+	Point_2D		ce_sp = face_c0->vertex( face_c0->ccw(indx) )->point();
+	Point_2D		ce_ep = face_c0->vertex( face_c0->cw(indx) )->point();
+	Point_2D		ce_center_point( (ce_sp.x() + ce_ep.x()) / 2.0, (ce_sp.y() + ce_ep.y()) / 2.0 );
+
+	Vector3r		ductVector(duct.endPoint[0] - duct.startPoint[0], duct.endPoint[1] - duct.startPoint[1], 0.0);
+	Vector3r		commonEdgeVector( ce_ep.x() - ce_sp.x(), ce_ep.y() - ce_sp.y(), 0.0 );
+	Vector3r		normToCommonEdge(0.0, 0.0, 0.0);
+
+	Eigen::Transform <Real , 3, Eigen::Affine > t = Eigen::Transform <Real, 3, Eigen::Affine>::Identity();
+
+	t.rotate(Eigen::AngleAxisd( M_PI/2.0 , Vector3r::UnitZ () ));
+	normToCommonEdge = t * commonEdgeVector;
+
+	Point_2D		testPoint;
+	Real			edgeLength = commonEdgeVector.norm();
+
+	testPoint = Point_2D(ce_center_point.x() + (0.005 * edgeLength) * normToCommonEdge[0], ce_center_point.y() + (0.005 * edgeLength) * normToCommonEdge[1]);
+
+	if (triangle.has_on_bounded_side(testPoint))
+		normToCommonEdge = (-1.0) * normToCommonEdge;
+
+
+	Vector3r		normalizedNormToCommonEdge = normToCommonEdge;
+	Vector3r		normalizedDuctVector = ductVector;
+
+	normalizedNormToCommonEdge.normalize();
+	normalizedDuctVector.normalize();
+
+	aCos = fabs(normalizedNormToCommonEdge.dot(normalizedDuctVector));
+
+	area = edgeLength;
+
 	
 	
 	return area;
@@ -5462,7 +5516,7 @@ Real flowTools::getAreaCorossedByChannel(Face_handle_2D face_c0, Face_handle_2D 
  * Function returns area of boundary face, value of channel height, length and channel's vector.
 */
 //         _H,             _L,  channel's vector
-std::pair<Real, std::pair<Real, Vector3r>> flowTools::getBoundaryChannelData(pore poreI, Real& area)
+std::pair<Real, std::pair<Real, Vector3r>> flowTools::getBoundaryChannelData(pore poreI, Real& area, Real& aCos)
 {
 	Real			_L = 0.0;
 	Face_handle_2D	poreI_face = poreI.poreFace;
@@ -5472,6 +5526,8 @@ std::pair<Real, std::pair<Real, Vector3r>> flowTools::getBoundaryChannelData(por
 	Vector3r		chVector(ctr_BC_point.x() - ctr.x(), ctr_BC_point.y() - ctr.y(), 0.0);
 	Vector3r		normToBound(0.0, 0.0, 0.0);
 	Vector3r		boundVector(poreI.ePointBoundEdge[0] - poreI.sPointBoundEdge[0], poreI.ePointBoundEdge[1] - poreI.sPointBoundEdge[1], 0.0);
+	
+	
 	
 	Eigen::Transform <Real , 3, Eigen::Affine > t = Eigen::Transform <Real, 3, Eigen::Affine>::Identity();
 	
@@ -5487,20 +5543,22 @@ std::pair<Real, std::pair<Real, Vector3r>> flowTools::getBoundaryChannelData(por
 	if (triangle.has_on_bounded_side(testPoint))
 		normToBound = (-1.0) * normToBound;
 	
-	Vector3r		normToBound_normalized = normToBound;
-	Vector3r		chVector_normalized = chVector;
-	
-	normToBound_normalized.normalize();
-	chVector_normalized.normalize();
-	
 
-	Real			sinus_kata_pomiedzy_kanalem_a_wspolnym_bokiem_trojkatow	=  (boundVector.cross(chVector)).norm()/(boundVector.norm() * chVector.norm() );
-	Real			_H														= edgeLength*sinus_kata_pomiedzy_kanalem_a_wspolnym_bokiem_trojkatow;
+	Real			sinus_kata_pomiedzy_kanalem_a_wspolnym_bokiem_trojkatow	= (boundVector.cross(chVector)).norm()/(boundVector.norm() * chVector.norm() );
+	Real			_H														= edgeLength * sinus_kata_pomiedzy_kanalem_a_wspolnym_bokiem_trojkatow ;
 	
 	
 	_L = chVector.norm();
-	chVector = _L * normToBound;
-	area = sqrt( pow(poreI.ePointBoundEdge[0] - poreI.sPointBoundEdge[0], 2.0) + pow(poreI.ePointBoundEdge[1] - poreI.sPointBoundEdge[1], 2.0) );
+	
+	Vector3r		normalizedNormToBoundVector = normToBound;
+	Vector3r		normalizedchVector = chVector;
+	
+	normalizedNormToBoundVector.normalize();
+	normalizedchVector.normalize();
+	
+	aCos = fabs(normalizedNormToBoundVector.dot(normalizedchVector));
+	
+	area = edgeLength;
 
 	
 	

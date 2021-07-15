@@ -214,6 +214,9 @@ class VPNengine : public Engine
         std::map<Body::id_t,std::set<boost::tuple<Face_handle_2D,Face_handle_2D,int> > >
 																		sphereNeighborsInsideOutside
 																		,sphereNeighborsInsideOutside__GROUPS;
+		
+		std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >
+																		all_channels_by_checksum /* pore_id , pore_id ; sphere_id , sphere_id */;
 
         std::mutex														draw_mutex;
 
@@ -348,7 +351,8 @@ class VPNengine : public Engine
 																		   ,std::map<Body::id_t, std::tuple<Real, Real, Real, Real>>& cMaterials
 																		   ,Real avgSphereDiam
 																		   ,Real specPorosity
-																		   ,long int& timeMarker_1);
+																		   ,long int& timeMarker_1
+																		   ,std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum);
 
 
 		std::map<int, int>			findPoresAlongLine_alpha(Alpha_shape_2& TT, std::vector<std::set<Face_handle_2D> >& pors);

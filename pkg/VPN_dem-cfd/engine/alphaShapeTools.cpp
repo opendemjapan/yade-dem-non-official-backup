@@ -1273,7 +1273,7 @@ std::vector< std::pair<int, cell::cType> > alphaShapeTools::findCellNeighbors(Fa
 
 
 
-std::vector< std::pair<int, pore::connectType> > alphaShapeTools::findPoreNeighbors(Face_handle_2D poreFace, Alpha_shape_2& TT, std::map<Face_handle_2D, int>& fast_cellsInSpheres2D, std::map<Face_handle_2D, int>& fast_pores)
+std::vector< std::pair<int, pore::connectType> > alphaShapeTools::findPoreNeighbors(Face_handle_2D poreFace, Alpha_shape_2& TT, std::map<Face_handle_2D, int>& fast_cellsInSpheres2D, std::map<Face_handle_2D, int>& fast_pores, bool isPressBC, bool isConservative)
 {
 	std::vector< std::pair<int, pore::connectType> >	ret;
 	
@@ -1285,7 +1285,12 @@ std::vector< std::pair<int, pore::connectType> > alphaShapeTools::findPoreNeighb
 		Face_handle_2D	neigh_Face = poreFace->neighbor(i_neigh);
 		
 		if (TT.classify(neigh_Face, TT.get_alpha()) != TT.INTERIOR)
-			ret.push_back( std::pair<int, pore::connectType>( -1, pore::toBoundary) );
+		{
+			if (isPressBC && isConservative)
+				ret.push_back( std::pair<int, pore::connectType>( -1, pore::toConservativeBoundary) );
+			else
+				ret.push_back( std::pair<int, pore::connectType>( -1, pore::toBoundary) );
+		}
 		else if (fast_cellsInSpheres2D.find(neigh_Face) != fast_cellsInSpheres2D.end())
 			ret.push_back( std::pair<int, pore::connectType>( fast_cellsInSpheres2D.find(neigh_Face)->second, pore::toCell) );
 		else if (fast_pores.find(neigh_Face) != fast_pores.end())

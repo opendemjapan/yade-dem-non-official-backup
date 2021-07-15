@@ -1021,7 +1021,8 @@ bool shaleflow::initSimulation(Real initFluidPressure, Real initFluidTemperature
  * false    - if no error occured,
  * true     - if error occured.
  */
-std::pair<bool, Real> shaleflow::runSimulation(Real prev_tInc, Real tInc, Real dT_CFD, bool skipTransformation, Real specimenMaxSize)
+std::pair<bool, Real> shaleflow::runSimulation(Real prev_tInc, Real tInc, Real dT_CFD, bool skipTransformation, Real specimenMaxSize,
+												std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >& all_channels_by_checksum)
 {
     std::pair<bool, Real> errCode;
 	errmess errM;
@@ -1035,7 +1036,7 @@ std::pair<bool, Real> shaleflow::runSimulation(Real prev_tInc, Real tInc, Real d
 
 	_dTime = tInc;
 
-	errCode = simFlowPoresys.runSimulation(prev_tInc, tInc, dT_CFD, skipTransformation, specimenMaxSize);
+	errCode = simFlowPoresys.runSimulation(prev_tInc, tInc, dT_CFD, skipTransformation, specimenMaxSize, all_channels_by_checksum);
 
 
     return errCode;

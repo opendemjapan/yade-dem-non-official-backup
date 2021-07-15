@@ -212,7 +212,9 @@ searchS2S::findPoreConnections(
 								, std::ofstream&													debugFile
 								, std::ofstream&													errorFile
 								, shaleTools&														stools
-								, bool																addMissedChannelsS2SonBoundaries)
+								, bool																addMissedChannelsS2SonBoundaries
+								, std::multimap<string, boost::tuple<int, int, Body::id_t, Body::id_t, bool/* między trójkątami */, Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/>>&
+													all_channels_by_checksum /* pore_id , pore_id ; sphere_id , sphere_id */)
 {
 	bool														err = false;
 	std::vector<boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> > ret_channels; // pore_id , pore_id ; sphere_id , sphere_id
@@ -488,11 +490,11 @@ searchS2S::findPoreConnections(
 	// UZUPEŁNIANIE BRAKUJĄCYCH KANAŁÓW S2S *************************************************************************
 	err = false;
 	err = findAditionalPoreConnections_S2S(TT, scene, pores_individual_triangles, ret_channels, ret_centers, channelsMaterials, boundaryConditionsPointsStart,
-																boundaryConditionsPointsEnd, nameOfDiffPermMaterial, changeHydrApertBetweenDifferentMaterials, channelsMaterials, true);
+																boundaryConditionsPointsEnd, nameOfDiffPermMaterial, changeHydrApertBetweenDifferentMaterials, channelsMaterials, true, all_channels_by_checksum);
 
 	if (!err)
 		err = findAditionalPoreConnections_S2S(TT, scene, pores_individual_triangles, ret_channels, ret_centers, channelsMaterials, boundaryConditionsPointsStart,
-																boundaryConditionsPointsEnd, nameOfDiffPermMaterial, changeHydrApertBetweenDifferentMaterials, channelsMaterials, false);
+																boundaryConditionsPointsEnd, nameOfDiffPermMaterial, changeHydrApertBetweenDifferentMaterials, channelsMaterials, false, all_channels_by_checksum);
 
 
 	if (err)
@@ -543,7 +545,9 @@ bool searchS2S::findAditionalPoreConnections_S2S(
 											, string nameOfDiffPermMaterial
 											, bool changeHydrApertBetweenDifferentMaterials
 											, std::vector< std::pair<bool, std::string> >& channelsMaterials
-											, bool startS2S)
+											, bool startS2S
+											, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >&
+													all_channels_by_checksum /* pore_id , pore_id ; sphere_id , sphere_id */)
 {
 	bool		err = false;
 
@@ -553,8 +557,6 @@ bool searchS2S::findAditionalPoreConnections_S2S(
 	// UZUPEŁNIANIE BRAKUJĄCYCH KANAŁÓW S2S *************************************************************************
 	std::multimap<int, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >
 											all_channels_by_pore_no; // pore_id , pore_id ; sphere_id , sphere_id
-	std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >
-											all_channels_by_checksum; // pore_id , pore_id ; sphere_id , sphere_id
 	std::multimap<Body::id_t, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >
 											all_channels_by_body_id; // pore_id , pore_id ; sphere_id , sphere_id
 	std::map<int, Face_handle_2D>			pores_to_check;
@@ -727,6 +729,7 @@ bool searchS2S::findAditionalPoreConnections_S2S(
 
 			ch_tuple = boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r>(no_pore_1, no_pore_2, std::min(id_body_1, id_body_2), std::max(id_body_1, id_body_2), is_T2T, pcWidth, pcLen, ch_start, ch_end);
 
+			all_channels_by_checksum.insert( std::pair<string, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real , Real , Vector3r , Vector3r >>(check_checksum, ch_tuple));
 			ret_channels.emplace(ret_channels.begin(), ch_tuple);
 
 			if (nameOfDiffPermMaterial != "")
@@ -755,7 +758,6 @@ bool searchS2S::findAditionalPoreConnections_S2S(
 	
 	
 	all_channels_by_pore_no.clear();
-	all_channels_by_checksum.clear();
 	pores_to_check.clear();
 	all_channels_by_body_id.clear();
 	

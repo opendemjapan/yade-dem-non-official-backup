@@ -17,6 +17,8 @@
 #include <boost/smart_ptr/shared_ptr.hpp>
 #include <boost/tuple/tuple_comparison.hpp>
 
+#include <core/Body.hpp>
+
 #include <fstream>
 #include <iostream>
 #include <string>
@@ -74,7 +76,8 @@ public:
 											, std::vector<Vector3r> endPointsBC
 											, std::vector<std::string> isMainFlowPath
 											, std::set<int>& channelsOnPath
-											, Real specimenMaxSize);
+											, Real specimenMaxSize
+											, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum);
 	
 	
 	
@@ -159,9 +162,11 @@ private:
 																	, fluidflowsystem& porecracksys
 																	, std::set<int>& channelsOnPath
 																	, Real specimenMaxSize
-																	, Eigen::Vector3d startPoint);
+																	, Eigen::Vector3d startPoint
+																	, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum);
 	
-	bool												crack_treeGenerator(std::pair< int, int >& startFrom, fluidflowsystem& porecracksys, Real specimenMaxSize, Eigen::Vector3d startPoint, std::set<int>& channelsOnPath);
+	bool												crack_treeGenerator(std::pair< int, int >& startFrom, fluidflowsystem& porecracksys, Real specimenMaxSize, Eigen::Vector3d startPoint, std::set<int>& channelsOnPath,
+																				std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum);
 	
 	// new list pore no., pore no. in old list
 	std::set<int>										generatePoresList(fluidflowsystem& porecracksys, Real specimenMaxSize, Eigen::Vector3d startPoint);
@@ -175,9 +180,12 @@ private:
 	std::map<int, std::pair<int, int>>					generateChannelsList(fluidflowsystem& porecracksys, std::set<int>& poresList, Real specimenMaxSize, Eigen::Vector3d startPoint);
 	
 	bool												generateCrackTree(std::pair< int, int >& startFrom, fluidflowsystem& porecracksys, std::set<int>& poresList, std::map<int, std::pair<int, int>>& channelsList,
-																			std::set<int>& channelsOnPath, std::vector<int>& golePoresList, std::vector<int>& sourcePoresList);
+																			std::set<int>& channelsOnPath, std::vector<int>& golePoresList, std::vector<int>& sourcePoresList,
+																			std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum);
 	
 	void												writeCrackPathToFile(fluidflowsystem& porecracksys, std::list<int>& selectedPath);
+	
+	std::pair<bool, string>								channel_already_exit(int pore1, int pore2, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum);
 	// *****************************************************************************
 
 };
