@@ -1005,7 +1005,7 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 
 
 						/* COMPUTE ADVECTION FLOW RATE ************************************************* */
-						if (includeEnegyEquation && !is_fictitious_duct && currDuct.ductBetween2Spheres)
+						if (!is_fictitious_duct && includeEnegyEquation && currDuct.ductBetween2Spheres)
 						{
 							if (massRateQ >= 0.0)
 								sumEnergyRateQ += massRateQ * nPore.liquid_cp * (nPore.temperature_prev - fluidRefrenceTemperature);
@@ -1023,7 +1023,7 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 
 
 						/* COMPUTE DIFUSION FLOW RATE ************************************************** */
-						if (includeEnegyEquation && !is_fictitious_duct && currDuct.ductBetween2Spheres)
+						if (!is_fictitious_duct && includeEnegyEquation && currDuct.ductBetween2Spheres)
 						{
 							dTemperature = aPore.temperature_prev - nPore.temperature_prev;
 							lambda_eff = aPore.liquid_lambda * aPore.alfaQ_prev + aPore.gas_lambda * aPore.alfaP_prev;

@@ -290,43 +290,47 @@ energySolvers::flowdirType energySolvers::getFlowDirection(pore c0, pore c1)
 energySolvers::flowdirType energySolvers::getDirection(pore c0, int indx)
 {
 	flowdirType									ret;
-	Vector3r									velocity = c0.eff_velocityVector;
-	Face_handle_2D								face_c0 = c0.poreFace;
-	Point_2D									startPoint = face_c0->vertex(face_c0->ccw(indx))->point();
-	Point_2D									endPoint = face_c0->vertex(face_c0->cw(indx))->point();
-	Point_2D									opositPoint = face_c0->vertex(indx)->point();
-	K::Triangle_2								triangle = K::Triangle_2(opositPoint, startPoint, endPoint);
 	
-	Eigen::Transform <Real , 3, Eigen::Affine >	t = Eigen::Transform <Real , 3, Eigen::Affine >::Identity ();
-	
-	Vector3r									edgeVector = Vector3r(endPoint.x() - startPoint.x(), endPoint.y() - startPoint.y(), 0.0);
-	Vector3r									normEdgeVector = Vector3r(0.0, 0.0, 0.0);
-	Point_2D									faceCenter = Point_2D( (endPoint.x() + startPoint.x())/2.0, (endPoint.y() + startPoint.y())/2.0 );
-	Point_2D									testPoint;
-	Real										cosVectors = 0.0;
-	Real										edgeLength = 0.0;
-	
-	
-	
-	
-	t.rotate( Eigen::AngleAxisd ( M_PI/2.0 , Vector3r::UnitZ () ) );
-	normEdgeVector = t * edgeVector;
-	edgeLength = normEdgeVector.norm();
-	
-	testPoint = Point_2D(faceCenter.x() + (0.005 * edgeLength) * normEdgeVector[0], faceCenter.y() + (0.005 * edgeLength) * normEdgeVector[1]);
-	
-	if (!triangle.has_on_unbounded_side(testPoint))
-		normEdgeVector = -1 * normEdgeVector;
-	
-	normEdgeVector.normalize();
-	velocity.normalize();
-	
-	cosVectors = normEdgeVector.dot(velocity);
-	
-	if (cosVectors >= 0.0)
+
+	if (c0.isArtifDuct)
 		ret = energySolvers::from_c0;
 	else
-		ret = energySolvers::to_c0;
+	{
+		Vector3r									velocity = c0.eff_velocityVector;
+		Face_handle_2D								face_c0 = c0.poreFace;
+		Point_2D									startPoint = face_c0->vertex(face_c0->ccw(indx))->point();
+		Point_2D									endPoint = face_c0->vertex(face_c0->cw(indx))->point();
+		Point_2D									opositPoint = face_c0->vertex(indx)->point();
+		K::Triangle_2								triangle = K::Triangle_2(opositPoint, startPoint, endPoint);
+
+		Eigen::Transform <Real , 3, Eigen::Affine >	t = Eigen::Transform <Real , 3, Eigen::Affine >::Identity ();
+
+		Vector3r									edgeVector = Vector3r(endPoint.x() - startPoint.x(), endPoint.y() - startPoint.y(), 0.0);
+		Vector3r									normEdgeVector = Vector3r(0.0, 0.0, 0.0);
+		Point_2D									faceCenter = Point_2D( (endPoint.x() + startPoint.x())/2.0, (endPoint.y() + startPoint.y())/2.0 );
+		Point_2D									testPoint;
+		Real										cosVectors = 0.0;
+		Real										edgeLength = 0.0;
+	
+		t.rotate( Eigen::AngleAxisd ( M_PI/2.0 , Vector3r::UnitZ () ) );
+		normEdgeVector = t * edgeVector;
+		edgeLength = normEdgeVector.norm();
+
+		testPoint = Point_2D(faceCenter.x() + (0.005 * edgeLength) * normEdgeVector[0], faceCenter.y() + (0.005 * edgeLength) * normEdgeVector[1]);
+
+		if (!triangle.has_on_unbounded_side(testPoint))
+			normEdgeVector = -1 * normEdgeVector;
+
+		normEdgeVector.normalize();
+		velocity.normalize();
+
+		cosVectors = normEdgeVector.dot(velocity);
+
+		if (cosVectors >= 0.0)
+			ret = energySolvers::from_c0;
+		else
+			ret = energySolvers::to_c0;
+	}
 	
 	
 	return ret;
@@ -400,13 +404,10 @@ Vector3r energySolvers::getVelocityVector_vf_T2T(pore c0, pore c1, fluidflowsyst
 	
 	acos = areaNormVector.dot(ductVector);
 	
-	if (fabs(acos) != 0.0)
-		vector_vf = (fluidVelocity_prev / fabs(acos)) * (area / area_mod) * ductVector;
+	if (acos != 0.0)
+		vector_vf = ( (fluidVelocity_prev / fabs(acos)) * (area / area_mod) ) * ductVector;
 	else
-		vector_vf = fluidVelocity_prev * (area / area_mod) * ductVector;
-
-
-	//vector_vf = (c0.eff_velocityVector / fabs(acos)) * (area / area_mod);
+		vector_vf = ( fluidVelocity_prev * (area / area_mod) ) * ductVector;
 
 
 	
@@ -456,13 +457,11 @@ Vector3r energySolvers::getVelocityVector_vf_Virtual_T2T(pore c0, fluidflowsyste
 	
 	acos = areaNormVector.dot(ductVector);
 	
-	if (fabs(acos) != 0.0)
-		vector_vf = (fluidVelocity_prev / fabs(acos)) * (area / area_mod) * ductVector;
+	if (acos != 0.0)
+		vector_vf = ( (fluidVelocity_prev / fabs(acos)) * (area / area_mod) ) * ductVector;
 	else
-		vector_vf = fluidVelocity_prev * (area / area_mod) * ductVector;
+		vector_vf = ( fluidVelocity_prev * (area / area_mod) ) * ductVector;
 
-
-	//vector_vf = (c0.eff_velocityVector / fabs(acos)) * (area / area_mod);
 	
 	
 	return vector_vf;
@@ -512,11 +511,15 @@ boost::tuple<Vector3r, energySolvers::flowdirType, poreconnects> energySolvers::
 		halt_on_error("duct S2S hasn't been found");
 
 
-	
-	if (dP >= 0.0)
+	if (c0.isArtifDuct)
 		flowDir = energySolvers::flowdirType::from_c0;
 	else
-		flowDir = energySolvers::flowdirType::to_c0;
+	{
+		if (dP >= 0.0)
+			flowDir = energySolvers::flowdirType::from_c0;
+		else
+			flowDir = energySolvers::flowdirType::to_c0;
+	}
 	
 	
 	
@@ -527,8 +530,6 @@ boost::tuple<Vector3r, energySolvers::flowdirType, poreconnects> energySolvers::
 		
 		velocity = mod_c0.getVelocity_S2S(neigh_pos);
 		vector_vf = fabs(velocity) * areaNormalVector;
-		
-		//vector_vf = c0.eff_velocityVector;
 	}
 	else
 	{
@@ -563,8 +564,6 @@ boost::tuple<Vector3r, energySolvers::flowdirType, poreconnects> energySolvers::
 		
 		velocity = mod_c1.getVelocity_S2S(neigh_pos_c1);
 		vector_vf = fabs(velocity) * areaNormalVector;
-		
-		//vector_vf = c1.eff_velocityVector;
 	}
 	
 
@@ -956,6 +955,11 @@ Real energySolvers::getGradientLimiter_pore_temperature(pore c0, fluidflowsystem
 			if (c1.prev_Temperature > Tmax) Tmax = c1.prev_Temperature;
 			if (c1.prev_Temperature < Tmin) Tmin = c1.prev_Temperature;
 		}
+		else if ( (neighbor.second == pore::toBoundary) || (neighbor.second == pore::toConservativeBoundary) )
+		{
+			if (c0.pBCthermalvalue > Tmax) Tmax = c0.pBCthermalvalue;
+			if (c0.pBCthermalvalue < Tmin) Tmin = c0.pBCthermalvalue;
+		}
 	}
 	// ************************************************************************
 		
@@ -1002,7 +1006,7 @@ Real energySolvers::getGradientLimiter_pore_temperature(pore c0, fluidflowsystem
 			Tf = get_Tf_in_Interface(c0, c1);
 			faceVal.push_back(Tf);
 		}
-		else if (neighbor.second == pore::toBoundary)
+		else if ( (neighbor.second == pore::toBoundary) || (neighbor.second == pore::toConservativeBoundary) )
 		{
 			indx = getVertexNumberOpositToBoundaryEdge(c0.poreFace, c0.sPointBoundEdge, c0.ePointBoundEdge);
 			
@@ -1274,7 +1278,7 @@ Vector3r energySolvers::getScalarGradient_of_T_in_center_of_pore_diffusion(pore 
 			faceGrad = Tf * Af;
 			grad += faceGrad;
 		}
-		else if (neighbor.second == pore::toBoundary)
+		else if ( (neighbor.second == pore::toBoundary) || (neighbor.second == pore::toConservativeBoundary) )
 		{
 			if (c0.isOnEdge)
 				indx = getVertexNumberOpositToBoundaryEdge(c0.poreFace, c0.sPointBoundEdge, c0.ePointBoundEdge);
@@ -2112,7 +2116,7 @@ Real energySolvers::getDiffusiveFlux_fluid(pore c0, int indx, fluidflowsystem& p
 
 		flux = diffusiveFlux_pore_to_cell(c0, cell_c1, porecracksys);
 	}
-	else if (neighbor.second == pore::toBoundary)
+	else if ( (neighbor.second == pore::toBoundary) || (neighbor.second == pore::toConservativeBoundary) )
 		flux = diffusiveFlux_pore_to_boundary(c0, porecracksys);
 
 
@@ -2477,7 +2481,7 @@ flowTools::solMessageType energySolvers::energySolver_in_fluid(int _opMode, std:
 
 				third_term = coeff_term * diffusiveFlux;
 
-				//T_next += third_term;
+				T_next += third_term;
 				// **************************************************************
 
 
