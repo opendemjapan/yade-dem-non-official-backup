@@ -1331,7 +1331,7 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 						if (chnCounter > 0)
 						{
 							sumArea += fluxBClength;
-							sumEffVelocity = (sumEffVelocity + aPore.pBCvalue*fluxBClength) / sumArea;
+							sumEffVelocity = (sumEffVelocity + aPore.pBCvalue) / sumArea;
 						}
 						else
 							sumEffVelocity = 0.0;
