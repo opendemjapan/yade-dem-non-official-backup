@@ -140,7 +140,7 @@ public:
 		, // Init        ← incializator () : zmienna(wartość)
 		, // Ctor        ← ciało konstruktora
 		floatPrec = std::numeric_limits<Real>::epsilon() * 1e-10;
-		minVelocity = 1e-13;
+		minVelocity = 1e-15;
 		, // Py
 	)
 
@@ -218,7 +218,7 @@ private:
 	Real			get_Tf_on_boundary_cell(cell, int);
 	Real			get_Tf_in_Interface(pore, cell);
 	Real			get_Tf_between_2_cells(cell, cell);
-	Real			get_Tf_pore_to_pore_S2S(pore, pore);
+	Real			get_Tf_pore_to_pore(pore, pore);
 	
 	Real			getAdvectiveFlux(pore, heatPore& mod_c0, int, fluidflowsystem&, flowTools&, std::vector< heatPore >&, int, std::ofstream&);
 	Real			getDiffusiveFlux_fluid(pore, int, fluidflowsystem&);

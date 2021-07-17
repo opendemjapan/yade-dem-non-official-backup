@@ -5356,6 +5356,8 @@ void flowTools::checkNeighbors(fluidflowsystem& porecracksys, std::ofstream& deb
 				debugFile << "           Neighbor no " << j << " of type 'toPore_S2S' connects pore no = " << cpore.neighbors[j].first << "\n";
 			else if (cpore.neighbors[j].second == pore::toBoundary)
 				debugFile << "           Neighbor no " << j << " of type 'toBoundary'\n";
+			else if (cpore.neighbors[j].second == pore::toConservativeBoundary)
+				debugFile << "           Neighbor no " << j << " of type 'toConservativeBoundary'\n";
 		}
 	}
 	
@@ -5464,38 +5466,38 @@ Real flowTools::getAreaCorossedByChannel(pore c0, pore c1, poreconnects duct, Re
 	
 	
 	
-	
-	K::Triangle_2	triangle( face_c0 ->vertex(0)->point() , face_c0 ->vertex(1)->point() , face_c0 ->vertex(2)->point());
-	Point_2D		ctr = CGAL::centroid(triangle);
+
 	Point_2D		ce_sp = face_c0->vertex( face_c0->ccw(indx) )->point();
 	Point_2D		ce_ep = face_c0->vertex( face_c0->cw(indx) )->point();
-	Point_2D		ce_center_point( (ce_sp.x() + ce_ep.x()) / 2.0, (ce_sp.y() + ce_ep.y()) / 2.0 );
-
-	Vector3r		ductVector(duct.endPoint[0] - duct.startPoint[0], duct.endPoint[1] - duct.startPoint[1], 0.0);
 	Vector3r		commonEdgeVector( ce_ep.x() - ce_sp.x(), ce_ep.y() - ce_sp.y(), 0.0 );
-	Vector3r		normToCommonEdge(0.0, 0.0, 0.0);
-
-	Eigen::Transform <Real , 3, Eigen::Affine > t = Eigen::Transform <Real, 3, Eigen::Affine>::Identity();
-
-	t.rotate(Eigen::AngleAxisd( M_PI/2.0 , Vector3r::UnitZ () ));
-	normToCommonEdge = t * commonEdgeVector;
-
-	Point_2D		testPoint;
 	Real			edgeLength = commonEdgeVector.norm();
-
-	testPoint = Point_2D(ce_center_point.x() + (0.005 * edgeLength) * normToCommonEdge[0], ce_center_point.y() + (0.005 * edgeLength) * normToCommonEdge[1]);
-
-	if (triangle.has_on_bounded_side(testPoint))
-		normToCommonEdge = (-1.0) * normToCommonEdge;
-
-
-	Vector3r		normalizedNormToCommonEdge = normToCommonEdge;
-	Vector3r		normalizedDuctVector = ductVector;
-
-	normalizedNormToCommonEdge.normalize();
-	normalizedDuctVector.normalize();
-
-	aCos = fabs(normalizedNormToCommonEdge.dot(normalizedDuctVector));
+	
+	
+//	Point_2D		ce_center_point( (ce_sp.x() + ce_ep.x()) / 2.0, (ce_sp.y() + ce_ep.y()) / 2.0 );
+//	Vector3r		ductVector(duct.endPoint[0] - duct.startPoint[0], duct.endPoint[1] - duct.startPoint[1], 0.0);
+//	Vector3r		normToCommonEdge(0.0, 0.0, 0.0);
+//	Vector3r		normalizedNormToCommonEdge(0.0, 0.0, 0.0);
+//	Vector3r		normalizedDuctVector(0.0, 0.0, 0.0);
+//	Point_2D		testPoint;
+//
+//	Eigen::Transform <Real , 3, Eigen::Affine > t = Eigen::Transform <Real, 3, Eigen::Affine>::Identity();
+//
+	
+//	t.rotate(Eigen::AngleAxisd( M_PI/2.0 , Vector3r::UnitZ () ));
+//	normToCommonEdge = t * commonEdgeVector;
+//
+//	testPoint = Point_2D(ce_center_point.x() + (0.005 * edgeLength) * normToCommonEdge[0], ce_center_point.y() + (0.005 * edgeLength) * normToCommonEdge[1]);
+//
+//	if (triangle.has_on_bounded_side(testPoint))
+//		normToCommonEdge = (-1.0) * normToCommonEdge;
+//
+//
+//	normalizedNormToCommonEdge = normToCommonEdge;
+//	normalizedDuctVector = ductVector;
+//	normalizedNormToCommonEdge.normalize();
+//	normalizedDuctVector.normalize();
+//
+//	aCos = fabs(normalizedNormToCommonEdge.dot(normalizedDuctVector));
 
 	area = edgeLength;
 
@@ -5550,13 +5552,13 @@ std::pair<Real, std::pair<Real, Vector3r>> flowTools::getBoundaryChannelData(por
 	
 	_L = chVector.norm();
 	
-	Vector3r		normalizedNormToBoundVector = normToBound;
-	Vector3r		normalizedchVector = chVector;
-	
-	normalizedNormToBoundVector.normalize();
-	normalizedchVector.normalize();
-	
-	aCos = fabs(normalizedNormToBoundVector.dot(normalizedchVector));
+//	Vector3r		normalizedNormToBoundVector = normToBound;
+//	Vector3r		normalizedchVector = chVector;
+//	
+//	normalizedNormToBoundVector.normalize();
+//	normalizedchVector.normalize();
+//	
+//	aCos = fabs(normalizedNormToBoundVector.dot(normalizedchVector));
 	
 	area = edgeLength;
 

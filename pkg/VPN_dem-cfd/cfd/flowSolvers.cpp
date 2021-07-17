@@ -440,6 +440,7 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 	std::pair<Real, Real>		densities;
 	std::pair<bool, Real>		pressDump;
 	Vector3r					tempVelVect;
+	Vector3r					effVel;
 	Real						mi = 0.0;
 	Real						ro = 0.0;
 	Vector3r					gasVect;
@@ -466,7 +467,7 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 	
 #pragma omp parallel for schedule(dynamic,chunkNo) num_threads(coresNumber > 0 ? min(coresNumber, omp_get_max_threads()) : omp_get_max_threads()) \
 								private(i, aPore, alfaRes, flowRegime, increasedVolFlux, indxI, indxJ, currDuct, chanNo, _L, dP, nPore, alfaQ_I, alfaQ_J, alfaP_I, \
-										avgAlfaQ, avgAlfaP, faceAlfaQ, faceAlfaP, newAlfaQ, roI_P, roI_Q, roJ_P, roJ_Q, ro_Q_Avg, ro_P_Avg, volFluxQ, volFluxP, \
+										avgAlfaQ, avgAlfaP, faceAlfaQ, faceAlfaP, newAlfaQ, roI_P, roI_Q, roJ_P, roJ_Q, ro_Q_Avg, ro_P_Avg, volFluxQ, volFluxP, effVel, \
 										massRateQ, massRateP, sumMassRateQ, sumMassRateP, sumVolRateQ, sumVolRateP, freeVolFlux, freeBClength, roI_Q_next, roI_P_next, \
 										vel_Q, vel_P, ReNumber_Q, ReNumber_P, ReNumber_Fluid, computeNewAlfaQ, computeNewPressure, _H, _h_q, _h_p, _ro_q, _ro_p, _q_q, _q_p, \
 										_m, _n, _q, _h, _Ups, _a1, _a2, _b1, _b2, _P_dimless, _ufi, _ui, _uqs, _ups, _uq_avg, _up_avg, fluxBClength, add_pressureBC_duct, \
@@ -580,6 +581,7 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 		tempVelVect = Vector3r(0,0,0);
 		gasVect = Vector3r(0,0,0);
 		liquidVect = Vector3r(0,0,0);
+		effVel = Vector3r(0,0,0);
 		
 		pore_is_totaly_filled = false;
 		computeNewAlfaQ = true;
@@ -1188,7 +1190,8 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 						// COMPUTING EFFECTIVE VELOCITY IN CHANNEL FOR HEAT TRANSFER
 						chnCounter += 1;
 						
-						effVelocity = (massRateQ + massRateP) / (area * density);
+						effVel = (1.0 / density) * ( (avgAlfaQ * _ro_q) * liquidVelVect + (avgAlfaP * _ro_p) * gasVelVect);
+						effVelocity = effVel.norm() * (_H / area);
 
 						sumArea += area;
 						sumEffVelocity += effVelocity * area;
