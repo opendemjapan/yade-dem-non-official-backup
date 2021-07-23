@@ -1757,30 +1757,6 @@ void shaleflow::setTypesHeatBC(std::vector<std::string> typesBC)
 
 
 /*
- * Function sets values of heat boundary conditions:
- * typesBC = vector of types of BC (strings).
- * 
- * Function returns nothing.
-*/
-void shaleflow::setValuesHeatBC(std::vector<Real> valuesBC)
-{
-	simFlowPoresys.BCthermalValue = valuesBC;
-}
-
-
-/*
- * Function sets air temperature of convective heat boundary conditions:
- * airTemp = vector of temperature values BC (strings).
- * 
- * Function returns nothing.
-*/
-void shaleflow::setAirTempHeatBC(std::vector<Real> airTemp)
-{
-	simFlowPoresys.BCthermalAirTemperature = airTemp;
-}
-
-
-/*
  * Function sets convective heat transfer coefficients of convective heat boundary conditions:
  * airTemp = vector of convective heat transfer coefficients BC (strings).
  * 

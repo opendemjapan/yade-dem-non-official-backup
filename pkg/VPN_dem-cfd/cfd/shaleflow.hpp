@@ -219,8 +219,6 @@ public:
 	void setStartPointsHeatBC(std::vector<Vector3r>);
 	void setEndPointsHeatBC(std::vector<Vector3r>);
 	void setTypesHeatBC(std::vector<std::string>);
-	void setValuesHeatBC(std::vector<Real>);
-	void setAirTempHeatBC(std::vector<Real>);
 	void setConvCoeffHeatBC(std::vector<Real>);
 	
 	

@@ -719,6 +719,10 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 	std::vector< Eigen::Vector3d >			poreVertexes;
 	std::vector<Real>						zanotowane_na_boku_pcLen;
 	static bool								isInitBCfinished = false;
+	static bool								isInitBCthermalfinished = false;
+	static bool								isInitBCthermalInCellsfinished = false;
+	static bool								fluidBCfinished = false;
+	static bool								heatBCfinished = false;
 	std::map<int, int>::iterator			boundary_pore_iterator;
 	std::map<int, int>::iterator			thermal_boundary_pore_iterator;
 	std::map<int, short int>::iterator		circumference_pore_iterator;
@@ -1015,8 +1019,6 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 				_dataExc.setStartPointsHeatBC				(BCthermalPointsStart);
 				_dataExc.setEndPointsHeatBC					(BCthermalPointsEnd);
 				_dataExc.setTypesHeatBC						(BCthermalTypes);
-				_dataExc.setValuesHeatBC					(BCthermalValue);
-				_dataExc.setAirTempHeatBC					(BCthermalAirTemperature);
 				_dataExc.setConvCoeffHeatBC					(BCthermalConvectiveCoeff);
 			}
 			/* ****************************************************** */
@@ -1112,6 +1114,8 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 	
 	
 	
+	
+	
 	/* ****************************************************************************************************************** */
 	/* ****************************************************************************************************************** */
 	/* ****************************************************************************************************************** */
@@ -1120,18 +1124,25 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 		/* ****************************************************************************************************************** */
 		/* PORES DEFINITION ************************************************************************************************* */
 		{
+			if (!fluidBCfinished)
+			{
+				isInitBCfinished = true;
+				isInitBCthermalfinished = true;
+			}
+			
+			
+			
 			/* NUMBER OF PORES IN THE SYSTEM */
 			if (!skipTransformation)
 			{
 				poreError = _dataExc.setPoresNoInPoreSys(gridType,por.size());
-				if(poreError) { std::cerr << "\nCRITICAL ERROR: Inserting pores failed.\n\n"; stopRunningOnError(); };
+				if (poreError) { std::cerr << "\nCRITICAL ERROR: Inserting pores failed.\n\n"; stopRunningOnError(); };
 			}
 
 			if (opMode == debugMode)
 				debugFile << "\nPORES DATA TRANSFERRED TO ShaleFLow:\n\n";
 
 			/* LIST OF PORES IN THE SYSTEM */
-			bool							reachedAllBC = true;
 			int								pos = 0;
 			Real							sumPoresVolume = 0.0;
 			
@@ -1175,7 +1186,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 
 				if (simMode == simul)
 				{
-					if (!skipTransformation || !isInitBCfinished)
+					if ( !skipTransformation || !fluidBCfinished )
 					{
 						/* CHECKING AVAILABLE TYPES OF BOUNDARY CONDITIONS */
 						if ( ( boundaryConditionsTypesConverted[boundary_pore_iterator->second] != pore::noBC) &&
@@ -1233,9 +1244,8 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 						boost::tie(sBound,eBound,cGravity,vert1,vert2,vert3) = stools.znajdz_trojkat_o_ktorym_mowa(por,pore_id,circumferencePores);
 						
 						Real BCvalue = 0.0;
+						Real BCthermalvalue = 0.0;
 						Real BCliquidphasefraction = 0.0;
-						Real pBCthermalvalue = 0.0;
-						Real pBCthermalAirTemperature = 0.0;
 						Real pBCthermalConvectiveCoeff = 0.0;
 						int eID = fluid_flow_BC;
 						int thermal_eID = thermal_BC;
@@ -1272,73 +1282,106 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 						switch(typ_pora)
 						{
 							case por_lezy_na_brzegu_i_ma_warunek_brzegowy :
-
 							case por_nie_lezy_na_brzegu_ale_ma_warunek_brzegowy :
-
-								if ( boundaryConditionsTypesConverted[boundary_pore_iterator->second] == pore::free)
+								
+								if ( ((int)boundaryConditionsIncPerIteration.size() == 0) && ((int)boundaryConditionsIncPerSecond.size() == 0) )
 								{
-									BCvalue = 0.0;
-									BCliquidphasefraction = 0.0;
+									std::cerr << "\nCRITICAL ERROR: Boundary conditions definition is not complete (no inc. / per iter. or per second.\n\n";
+									stopRunningOnError();
 								}
-								else
-								{
-									if (boundaryConditionsStartValue[boundary_pore_iterator->second] < boundaryConditionsEndValue[boundary_pore_iterator->second])
-									{
-										if ( (boundaryConditionsIncPerIteration[boundary_pore_iterator->second] >= 0) && (boundaryConditionsIncPerSecond[boundary_pore_iterator->second] >=0) )
-										{
-											BCvalue = std::min(
-														boundaryConditionsStartValue     [boundary_pore_iterator->second]
-													  + boundaryConditionsIncPerIteration[boundary_pore_iterator->second] * iterationNo
-													  + boundaryConditionsIncPerSecond   [boundary_pore_iterator->second] * scene->time
-													, boundaryConditionsEndValue[boundary_pore_iterator->second] );
-											
-											if (boundaryConditionsLiquidPhaseFraction.size() == boundaryConditionsStartValue.size())
-												BCliquidphasefraction = boundaryConditionsLiquidPhaseFraction[boundary_pore_iterator->second];
-											else
-												BCliquidphasefraction = 1.0;
 
-											if (!isInitBCfinished && reachedAllBC)
-											{
-												if (BCvalue < boundaryConditionsEndValue[boundary_pore_iterator->second])
-													reachedAllBC = false;
-											}
-										}
-										else
-										{
-											std::cerr << "\nCRITICAL ERROR: start_value < end_value BUT increment is negative !!!\n\n";
-											stopRunningOnError();
-										}
+								if (!fluidBCfinished)
+								{
+									if ( boundaryConditionsTypesConverted[boundary_pore_iterator->second] == pore::free)
+									{
+										BCvalue = 0.0;
+										BCliquidphasefraction = 0.0;
 									}
 									else
 									{
-										if ( (boundaryConditionsIncPerIteration[boundary_pore_iterator->second] <= 0) && (boundaryConditionsIncPerSecond[boundary_pore_iterator->second] <=0) )
+										if (boundaryConditionsStartValue[boundary_pore_iterator->second] < boundaryConditionsEndValue[boundary_pore_iterator->second])
 										{
-											BCvalue = std::max(
-														boundaryConditionsStartValue     [boundary_pore_iterator->second]
-													  + boundaryConditionsIncPerIteration[boundary_pore_iterator->second] * iterationNo
-													  + boundaryConditionsIncPerSecond   [boundary_pore_iterator->second] * scene->time
-													, boundaryConditionsEndValue[boundary_pore_iterator->second] );
+											if ( (boundaryConditionsIncPerIteration[boundary_pore_iterator->second] >= 0) && (boundaryConditionsIncPerSecond[boundary_pore_iterator->second] >= 0) )
+											{
+												BCvalue = std::min(
+															boundaryConditionsStartValue     [boundary_pore_iterator->second]
+														  + boundaryConditionsIncPerIteration[boundary_pore_iterator->second] * iterationNo
+														  + boundaryConditionsIncPerSecond   [boundary_pore_iterator->second] * scene->time
+														, boundaryConditionsEndValue[boundary_pore_iterator->second] );
+
+												if (boundaryConditionsLiquidPhaseFraction.size() == boundaryConditionsStartValue.size())
+													BCliquidphasefraction = boundaryConditionsLiquidPhaseFraction[boundary_pore_iterator->second];
+												else
+													BCliquidphasefraction = 1.0;
+
+
+												if (!(BCvalue >= boundaryConditionsEndValue[boundary_pore_iterator->second]))
+													isInitBCfinished = false;
+											}
+											else
+											{
+												std::cerr << "\nCRITICAL ERROR: start_value < end_value BUT increment is positive !!!\n\n";
+												stopRunningOnError();
+											}
+										}
+										else if (boundaryConditionsStartValue[boundary_pore_iterator->second] > boundaryConditionsEndValue[boundary_pore_iterator->second])
+										{
+											if ( (boundaryConditionsIncPerIteration[boundary_pore_iterator->second] >= 0) && (boundaryConditionsIncPerSecond[boundary_pore_iterator->second] >= 0) )
+											{
+												BCvalue = std::max(
+															boundaryConditionsStartValue     [boundary_pore_iterator->second]
+														  - boundaryConditionsIncPerIteration[boundary_pore_iterator->second] * iterationNo
+														  - boundaryConditionsIncPerSecond   [boundary_pore_iterator->second] * scene->time
+														, boundaryConditionsEndValue[boundary_pore_iterator->second] );
+
+												if (boundaryConditionsLiquidPhaseFraction.size() == boundaryConditionsStartValue.size())
+													BCliquidphasefraction = boundaryConditionsLiquidPhaseFraction[boundary_pore_iterator->second];
+												else
+													BCliquidphasefraction = 1.0;
+
+												
+												if (!(BCvalue <= boundaryConditionsEndValue[boundary_pore_iterator->second]))
+													isInitBCfinished = false;
+											}
+											else
+											{
+												std::cerr << "\nCRITICAL ERROR: start_value > end_value BUT increment is positive !!!\n\n";
+												stopRunningOnError();
+											}
+										}
+										else
+										{
+											BCvalue = boundaryConditionsStartValue[boundary_pore_iterator->second];
 											
 											if (boundaryConditionsLiquidPhaseFraction.size() == boundaryConditionsStartValue.size())
 												BCliquidphasefraction = boundaryConditionsLiquidPhaseFraction[boundary_pore_iterator->second];
 											else
 												BCliquidphasefraction = 1.0;
-
-											if (!isInitBCfinished && reachedAllBC)
-											{
-												if (BCvalue > boundaryConditionsEndValue[boundary_pore_iterator->second])
-													reachedAllBC = false;
-											}
-										}
-										else
-										{
-											std::cerr << "\nCRITICAL ERROR: start_value > end_value BUT increment is positive !!!\n\n";
-											stopRunningOnError();
+											
+											if (!(BCvalue == boundaryConditionsEndValue[boundary_pore_iterator->second]))
+												isInitBCfinished = false;
 										}
 									}
 								}
+								else
+								{
+									BCvalue = boundaryConditionsEndValue[boundary_pore_iterator->second];
+									
+									if (boundaryConditionsLiquidPhaseFraction.size() == boundaryConditionsStartValue.size())
+										BCliquidphasefraction = boundaryConditionsLiquidPhaseFraction[boundary_pore_iterator->second];
+									else
+										BCliquidphasefraction = 1.0;
+								}
 
 
+								break;
+								
+							case por_lezy_na_brzegu_ale_nie_ma_warunku_brzegowego :
+							case por_nie_lezy_na_brzegu_i_nie_ma_warunku_brzegowego :
+								
+								BCvalue = 0.0;
+								BCliquidphasefraction = 1.0;
+								
 								break;
 
 							default :
@@ -1353,6 +1396,8 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 						/* CHECKING HEAT TRANSFER BOUNDARY CONDITIONS IF ANY ************************************************************ */
 						if (svr_IncludeEnergyEquation)
 						{
+							BCthermalvalue = 0.0;
+							
 							/* CHECKING AVAILABLE TYPES OF BOUNDARY CONDITIONS */
 							if ( ( thermal_boundaryConditionsTypesConverted[thermal_boundary_pore_iterator->second] != pore::thermalBCtype::nothermalBC) &&
 								( thermal_boundaryConditionsTypesConverted[thermal_boundary_pore_iterator->second] != pore::thermalBCtype::heatFlux) &&
@@ -1389,37 +1434,85 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 								case por_nie_lezy_na_brzegu_ale_ma_warunek_brzegowy :
 
 									/* CHECKING DEFINITION OF BOUNDARY CONDITIONS */
-
+									if ( ((int)BCthermalIncPerIteration.size() == 0) && ((int)BCthermalIncPerSecond.size() == 0) )
+									{
+										std::cerr << "\nCRITICAL ERROR: Thermal boundary conditions definition is not complete (no inc. / per iter. or per second.\n\n";
+										stopRunningOnError();
+									}
+									
+									
 									if ( thermal_boundaryConditionsTypesConverted[thermal_boundary_pore_iterator->second] == pore::thermalBCtype::thermalfree)
 									{
-										pBCthermalvalue = 0.0;
-										pBCthermalAirTemperature = 0.0;
+										BCthermalvalue = 0.0;
 										pBCthermalConvectiveCoeff = 0.0;
-									}
-									else if ( thermal_boundaryConditionsTypesConverted[thermal_boundary_pore_iterator->second] == pore::thermalBCtype::convectiveBC)
-									{
-										if ( (BCthermalAirTemperature.size() == 0) || (BCthermalConvectiveCoeff.size() == 0) )
-										{
-											std::cerr << "\nCRITICAL ERROR: Value of thermal boundary condition for this type is not defined.\n";
-											stopRunningOnError();
-										}
-
-										pBCthermalvalue = 0.0;
-										pBCthermalAirTemperature = BCthermalAirTemperature[thermal_boundary_pore_iterator->second];
-										pBCthermalConvectiveCoeff = BCthermalConvectiveCoeff[thermal_boundary_pore_iterator->second];
 									}
 									else
 									{
-										pBCthermalvalue = BCthermalValue[thermal_boundary_pore_iterator->second];
-										pBCthermalAirTemperature = 0.0;
-										pBCthermalConvectiveCoeff = 0.0;
+										if (!fluidBCfinished)
+										{
+											if (BCstartValue[thermal_boundary_pore_iterator->second] < BCendValue[thermal_boundary_pore_iterator->second])
+											{
+												if ( (BCthermalIncPerIteration[thermal_boundary_pore_iterator->second] >= 0) && (BCthermalIncPerSecond[thermal_boundary_pore_iterator->second] >= 0) )
+												{
+													BCthermalvalue = std::min(
+																		BCstartValue     [thermal_boundary_pore_iterator->second]
+																	  + BCthermalIncPerIteration[thermal_boundary_pore_iterator->second] * iterationNo
+																	  + BCthermalIncPerSecond   [thermal_boundary_pore_iterator->second] * scene->time
+																	, BCendValue[thermal_boundary_pore_iterator->second] );
+													
+
+														if (!(BCthermalvalue >= BCendValue[thermal_boundary_pore_iterator->second]))
+															isInitBCthermalfinished = false;
+												}
+												else
+												{
+													std::cerr << "\nCRITICAL ERROR: Thermal boundary condition: start_value < end_value BUT increment is negative !!!\n\n";
+													stopRunningOnError();
+												}
+											}
+											else if (BCstartValue[thermal_boundary_pore_iterator->second] > BCendValue[thermal_boundary_pore_iterator->second])
+											{
+												if ( (boundaryConditionsIncPerIteration[thermal_boundary_pore_iterator->second] >= 0) && (boundaryConditionsIncPerSecond[thermal_boundary_pore_iterator->second] >= 0) )
+												{
+													BCthermalvalue = std::max(
+																		BCstartValue     [thermal_boundary_pore_iterator->second]
+																	  - BCthermalIncPerIteration[thermal_boundary_pore_iterator->second] * iterationNo
+																	  - BCthermalIncPerSecond   [thermal_boundary_pore_iterator->second] * scene->time
+																	, BCendValue[thermal_boundary_pore_iterator->second] );
+
+
+														if (!(BCthermalvalue <= BCendValue[thermal_boundary_pore_iterator->second]))
+															isInitBCthermalfinished = false;
+												}
+												else
+												{
+													std::cerr << "\nCRITICAL ERROR: Thermal boundary condition: start_value > end_value BUT increment is positive !!!\n\n";
+													stopRunningOnError();
+												}
+											}
+											else
+											{
+												BCthermalvalue = BCendValue[thermal_boundary_pore_iterator->second];
+												
+												if (!(BCthermalvalue == BCendValue[thermal_boundary_pore_iterator->second]))
+													isInitBCthermalfinished = false;
+											}
+										}
+										else
+										{
+											BCthermalvalue = BCendValue[thermal_boundary_pore_iterator->second];
+											
+											if ( thermal_boundaryConditionsTypesConverted[thermal_boundary_pore_iterator->second] == pore::thermalBCtype::convectiveBC)
+												pBCthermalConvectiveCoeff = BCthermalConvectiveCoeff[thermal_boundary_pore_iterator->second];
+											else
+												pBCthermalConvectiveCoeff = 0.0;
+										}
 									}
 
 									break;
 
 								default :
-									pBCthermalvalue = 0.0;
-									pBCthermalAirTemperature = 0.0;
+									BCthermalvalue = 0.0;
 									pBCthermalConvectiveCoeff = 0.0;
 									
 									break;	
@@ -1434,6 +1527,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 						Face_handle_2D				face = *(this_pore.begin());
 						bool						isConserv =false;
 						bool						isPressureBC = false;
+						
 						
 						switch(typ_pora)
 						{
@@ -1483,7 +1577,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 									}
 								}
 
-								if ( (opMode == debugMode) && (!skipTransformation) )
+								if (opMode == debugMode)
 								{
 									debugFile << "   Pore [" << pore_id << "]:   IS ON BOUNDARY AND HAS BC,   Vol = " << *vol_it << " m3,   BC Type = " <<
 										boundaryConditionsTypesConverted[boundary_pore_iterator->second] << ",   BC Value = " << BCvalue <<
@@ -1501,7 +1595,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 								if (!skipTransformation)
 									_dataExc.setPoreToPoreSys(gridType, pore_id, face, *vol_it , true, -1, sBound, eBound, cGravity, poreVertexes);
 
-								if ( (opMode == debugMode) && (!skipTransformation) )
+								if (opMode == debugMode)
 								{
 									debugFile << "   Pore [" << pore_id << "]:   IS ON BOUNDARY BUT HAS NO BC,   Vol = " << *vol_it << " m3,   Bound. no. = " << eID << 
 											",   Start coord. = " << sBound << ",   End coord. = " << eBound << ",   C. of Grav. coord. = " << cGravity << "\n";
@@ -1547,7 +1641,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 									}
 								}
 
-								if ( (opMode == debugMode) && (!skipTransformation) )
+								if (opMode == debugMode)
 								{
 									debugFile << "   Pore [" << pore_id << "]:   IS NOT ON BOUNDARY AND HAS BC,   Vol = " << *vol_it << " m3,   BC Type = " <<
 											boundaryConditionsTypesConverted[boundary_pore_iterator->second] << ",   BC Value = " << BCvalue <<
@@ -1565,7 +1659,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 								if (!skipTransformation)
 									_dataExc.setPoreToPoreSys(gridType, pore_id, face, *vol_it , false, cGravity, poreVertexes);
 
-								if ( (opMode == debugMode) && (!skipTransformation) )
+								if (opMode == debugMode)
 								{
 									debugFile << "   Pore [" << pore_id << "]:   IS NOT ON BOUNDARY AND HAS NO BC,   Vol = " << *vol_it << " m3\n";
 									debugFile.flush();
@@ -1590,7 +1684,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 							{
 								case por_lezy_na_brzegu_i_ma_warunek_brzegowy :
 
-									_dataExc.updatePoreThermalBC(gridType, pore_id, thermal_boundaryConditionsTypesConverted[thermal_boundary_pore_iterator->second], pBCthermalvalue, pBCthermalAirTemperature, pBCthermalConvectiveCoeff);
+									_dataExc.updatePoreThermalBC(gridType, pore_id, thermal_boundaryConditionsTypesConverted[thermal_boundary_pore_iterator->second], BCthermalvalue, BCthermalvalue, pBCthermalConvectiveCoeff);
 
 
 									if (thermal_eID > -1)
@@ -1620,7 +1714,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 									if (opMode == debugMode)
 									{
 										debugFile << "   Pore [" << pore_id << "]:   IS ON THERMAL BOUNDARY AND HAS BC,   Vol = " << *vol_it << " m3,   BC Type = " <<
-											thermal_boundaryConditionsTypesConverted[thermal_boundary_pore_iterator->second] << ",   BC Value = " << pBCthermalvalue <<
+											thermal_boundaryConditionsTypesConverted[thermal_boundary_pore_iterator->second] << ",   BC Value = " << BCthermalvalue <<
 											" Pa,   Bound. no. = " << thermal_eID << ",   Start coord. = " << sBound <<
 											",   End coord. = " << eBound << ",   C. of Grav. coord. = " << cGravity << "\n";
 
@@ -1643,7 +1737,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 								break;
 								case por_nie_lezy_na_brzegu_ale_ma_warunek_brzegowy :
 
-									_dataExc.updatePoreThermalBC(gridType, pore_id, thermal_boundaryConditionsTypesConverted[thermal_boundary_pore_iterator->second], pBCthermalvalue, pBCthermalAirTemperature, pBCthermalConvectiveCoeff);
+									_dataExc.updatePoreThermalBC(gridType, pore_id, thermal_boundaryConditionsTypesConverted[thermal_boundary_pore_iterator->second], BCthermalvalue, BCthermalvalue, pBCthermalConvectiveCoeff);
 
 
 									if (thermal_eID > -1)
@@ -1673,7 +1767,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 									if (opMode == debugMode)
 									{
 										debugFile << "   Pore [" << pore_id << "]:   IS NOT ON BOUNDARY AND HAS BC,   Vol = " << *vol_it << " m3,   BC Type = " <<
-												thermal_boundaryConditionsTypesConverted[thermal_boundary_pore_iterator->second] << ",   BC Value = " << pBCthermalvalue <<
+												thermal_boundaryConditionsTypesConverted[thermal_boundary_pore_iterator->second] << ",   BC Value = " << BCthermalvalue <<
 												" Pa,   Bound. no. = " << thermal_eID << ",   Start coord. = " << sBound <<
 												",   End coord. = " << eBound << ",   C. of Grav. coord. = " << cGravity << "\n";
 
@@ -1715,7 +1809,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 					}
 
 
-					if (skipTransformation && isInitBCfinished && svr_UpdatePoreVolumes)
+					if (skipTransformation && fluidBCfinished && svr_UpdatePoreVolumes)
 					{
 						Face_handle_2D					curr_face = *(por[pore_id].begin());
 						Real							newVol = _dataGrid.retrieveNewVolume(curr_face);
@@ -1754,13 +1848,6 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 				debugFile.flush();	
 			}
 			
-
-			
-			
-			/* CHECK WHETHER BOUNDARY CONDITIONS REACHED THEIR FINAL VALUES ***************************************************** */
-			if (!isInitBCfinished && reachedAllBC && (simMode == simul))
-				isInitBCfinished = true;
-			/* ****************************************************************************************************************** */
 
 
 			
@@ -1903,6 +1990,10 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 			}
 			/* END OF PORES EVOLUTION CHECK ************************************************************************************* */
 			/* ****************************************************************************************************************** */
+			
+
+			if ((simMode == simul) && isInitBCfinished && isInitBCthermalfinished)
+				fluidBCfinished = true;
 		}
 		/* END OF PORES DEFINITION ****************************************************************************************** */
 		/* ****************************************************************************************************************** */
@@ -2404,6 +2495,9 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 	/* CELLS SYSTEM (HEAT TRANSFER) DEFINITIONS ************************************************************************* */
 	if (svr_IncludeEnergyEquation)
 	{
+		if (!heatBCfinished)
+			isInitBCthermalInCellsfinished = true;
+			
 		/* ****************************************************************************************************************** */
 		/* CELLS DEFINITION ************************************************************************************************* */
 		// DEFINE number of cells
@@ -2418,8 +2512,8 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 
 		// DEFINE EACH CELL **************************************************************************************************
 		int cell_ID = 0;
-		Real cBCairTemperature = 0.0;
 		Real cBCconvectiveCoeff = 0.0;
+		Real cBCthermalvalue = 0.0;
 
 		for (std::vector<Face_handle_2D>::iterator cit = cellsInSpheres.begin(); cit != cellsInSpheres.end(); cit++, cell_ID++)
 		{
@@ -2444,11 +2538,11 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 			}
 			else if (simMode == simul)
 			{
-				if (!skipTransformation)
+				if (!skipTransformation || !heatBCfinished)
 				{
 					// Uwaga: to jest numer warunku brzegowego liczony od zera, po prostu numerek w tablicy `boundaryConditionsPointsStart`, `boundaryConditionsPointsEnd` itp
 					int numer_warunku_brzegowego_liczony_od_zera = -1; // gdy ten por nie ma warunku brzegowego to jest -1
-					Real BCvalue = 0;
+					Real cBCvalue = 0;
 					int eID = -1;
 
 
@@ -2494,31 +2588,87 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 					{
 						case por_lezy_na_brzegu_i_ma_warunek_brzegowy :
 						case por_nie_lezy_na_brzegu_ale_ma_warunek_brzegowy :
+							
 							/* CHECKING DEFINITION OF BOUNDARY CONDITIONS */
-							if ( ( BCthermalTypesConverted[boundary_cell_iterator->second] == cell::heatfluxBC) || ( BCthermalTypesConverted[boundary_cell_iterator->second] == cell::temperatureBC) )
+							if ( ((int)BCthermalIncPerIteration.size() == 0) && ((int)BCthermalIncPerSecond.size() == 0) )
 							{
-								BCvalue = BCthermalValue[boundary_cell_iterator->second];
-								cBCairTemperature = 0.0;
-								cBCconvectiveCoeff = 0.0;
+								std::cerr << "\nCRITICAL ERROR: Thermal boundary conditions definition is not complete (no inc. / per iter. or per second.\n\n";
+								stopRunningOnError();
 							}
-							else if ( BCthermalTypesConverted[boundary_cell_iterator->second] == cell::free)
+									
+							/* CHECKING DEFINITION OF BOUNDARY CONDITIONS */
+							if (!isInitBCthermalInCellsfinished)
 							{
-								BCvalue = 0.0;
-								cBCairTemperature = 0.0;
-								cBCconvectiveCoeff = 0.0;
+								if ( BCthermalTypesConverted[boundary_cell_iterator->second] == cell::free)
+								{
+									cBCthermalvalue = 0.0;
+									cBCconvectiveCoeff = 0.0;
+									
+									isInitBCthermalInCellsfinished = true;
+								}
+								else
+								{
+									if (BCstartValue[boundary_cell_iterator->second] < BCendValue[boundary_cell_iterator->second])
+									{
+										if ( (BCthermalIncPerIteration[boundary_cell_iterator->second] >= 0.0) && (BCthermalIncPerSecond[boundary_cell_iterator->second] >= 0.0) )
+										{
+											cBCthermalvalue = std::min(
+																BCstartValue     [boundary_cell_iterator->second]
+															  + BCthermalIncPerIteration[boundary_cell_iterator->second] * iterationNo
+															  + BCthermalIncPerSecond   [boundary_cell_iterator->second] * scene->time
+															, BCendValue[boundary_cell_iterator->second] );
+											
+											if (!(cBCthermalvalue >= BCendValue[boundary_cell_iterator->second]))
+												isInitBCthermalInCellsfinished = false;
+										}
+										else
+										{
+											std::cerr << "\nCRITICAL ERROR: Thermal boundary condition: start_value < end_value BUT increment is negative !!!\n\n";
+											stopRunningOnError();
+										}
+									}
+									else if (BCstartValue[boundary_cell_iterator->second] > BCendValue[boundary_cell_iterator->second])
+									{
+										if ( (BCthermalIncPerIteration[boundary_cell_iterator->second] >= 0.0) && (BCthermalIncPerSecond[boundary_cell_iterator->second] >= 0.0) )
+										{
+											cBCthermalvalue = std::max(
+																BCstartValue     [boundary_cell_iterator->second]
+															  - BCthermalIncPerIteration[boundary_cell_iterator->second] * iterationNo
+															  - BCthermalIncPerSecond   [boundary_cell_iterator->second] * scene->time
+															, BCendValue[boundary_cell_iterator->second] );
+											
+											if (!(cBCthermalvalue <= BCendValue[boundary_cell_iterator->second]))
+												isInitBCthermalInCellsfinished = false;
+										}
+										else
+										{
+											std::cerr << "\nCRITICAL ERROR: Thermal boundary condition: start_value > end_value BUT increment is positive !!!\n\n";
+											stopRunningOnError();
+										}
+									}
+								}
+								
+
+								if ( ( BCthermalTypesConverted[boundary_cell_iterator->second] == cell::heatfluxBC) || ( BCthermalTypesConverted[boundary_cell_iterator->second] == cell::temperatureBC) )
+									cBCconvectiveCoeff = 0.0;
+								else if ( BCthermalTypesConverted[boundary_cell_iterator->second] == cell::convectiveBC)
+									cBCconvectiveCoeff = BCthermalConvectiveCoeff[boundary_cell_iterator->second];
 							}
-							else if ( BCthermalTypesConverted[boundary_cell_iterator->second] != cell::convectiveBC)
+							else
 							{
-								BCvalue = 0.0;
-								cBCairTemperature = BCthermalAirTemperature[boundary_cell_iterator->second];
-								cBCconvectiveCoeff = BCthermalConvectiveCoeff[boundary_cell_iterator->second];
+								cBCthermalvalue = BCendValue[thermal_boundary_pore_iterator->second];
+
+								if ( ( BCthermalTypesConverted[boundary_cell_iterator->second] == cell::heatfluxBC) || ( BCthermalTypesConverted[boundary_cell_iterator->second] == cell::temperatureBC) )
+									cBCconvectiveCoeff = 0.0;
+								else if ( BCthermalTypesConverted[boundary_cell_iterator->second] == cell::convectiveBC)
+									cBCconvectiveCoeff = BCthermalConvectiveCoeff[boundary_cell_iterator->second];
 							}
+
 
 							break;
 						case por_nie_lezy_na_brzegu_i_nie_ma_warunku_brzegowego:
 						case por_lezy_na_brzegu_ale_nie_ma_warunku_brzegowego:
-							BCvalue = 0.0;
-							cBCairTemperature = 0.0;
+							cBCthermalvalue = 0.0;
 							cBCconvectiveCoeff = 0.0;
 							
 							break;
@@ -2533,15 +2683,15 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 					{
 						case por_lezy_na_brzegu_i_ma_warunek_brzegowy :
 
-							_dataExc.simFlowPoresys.porecracksys._spheresysList[gridType].setCellsBasicData(cell_ID, newCellVol, true, /*bodyID*/ 0, BCthermalTypesConverted[boundary_cell_iterator->second], BCvalue,
+							_dataExc.simFlowPoresys.porecracksys._spheresysList[gridType].setCellsBasicData(cell_ID, newCellVol, true, /*bodyID*/ 0, BCthermalTypesConverted[boundary_cell_iterator->second], cBCthermalvalue,
 															face, /*cp*/ 0.0, /*dens*/ 0.0, eID, cGravity, /*lambda*/ 0.0, sBound, eBound, poreVertexes);
 
-							_dataExc.simFlowPoresys.porecracksys._spheresysList[gridType].updateCellBC(cell_ID, BCvalue, cBCairTemperature, cBCconvectiveCoeff);
+							_dataExc.simFlowPoresys.porecracksys._spheresysList[gridType].updateCellBC(cell_ID, cBCthermalvalue, cBCthermalvalue, cBCconvectiveCoeff);
 							
 							if (opMode == debugMode)
 							{
 								debugFile << "   Cell [" << cell_ID << "]:   IS ON BOUNDARY AND HAS BC,   Vol = " << newCellVol << " m3,   BC Type = " <<
-									BCthermalTypesConverted[boundary_cell_iterator->second] << ",   BC Value = " << BCvalue <<
+									BCthermalTypesConverted[boundary_cell_iterator->second] << ",   BC Value = " << cBCthermalvalue <<
 									" K,   Bound. no. = " << eID << ",   Start coord. = " << sBound <<
 									",   End coord. = " << eBound << ",   C. of Grav. coord. = " << cGravity << "\n";
 
@@ -2567,15 +2717,15 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 						break;
 						case por_nie_lezy_na_brzegu_ale_ma_warunek_brzegowy :
 
-							_dataExc.simFlowPoresys.porecracksys._spheresysList[gridType].setCellsBasicData(cell_ID, newCellVol, false, /*bodyID*/ 0, BCthermalTypesConverted[boundary_cell_iterator->second], BCvalue,
+							_dataExc.simFlowPoresys.porecracksys._spheresysList[gridType].setCellsBasicData(cell_ID, newCellVol, false, /*bodyID*/ 0, BCthermalTypesConverted[boundary_cell_iterator->second], cBCthermalvalue,
 															face, /*cp*/ 0.0, /*dens*/ 0.0, eID, cGravity, /*lambda*/ 0.0, sBound, eBound, poreVertexes);
 
-							_dataExc.simFlowPoresys.porecracksys._spheresysList[gridType].updateCellBC(cell_ID, BCvalue, cBCairTemperature, cBCconvectiveCoeff);
+							_dataExc.simFlowPoresys.porecracksys._spheresysList[gridType].updateCellBC(cell_ID, cBCthermalvalue, cBCthermalvalue, cBCconvectiveCoeff);
 							
 							if (opMode == debugMode)
 							{
 								debugFile << "   Cell [" << cell_ID << "]:   IS NOT ON BOUNDARY BUT HAS BC,   Vol = " << newCellVol << " m3,   BC Type = " <<
-									BCthermalTypesConverted[boundary_cell_iterator->second] << ",   BC Value = " << BCvalue <<
+									BCthermalTypesConverted[boundary_cell_iterator->second] << ",   BC Value = " << cBCthermalvalue <<
 									" K,   Bound. no. = " << eID << ",   C. of Grav. coord. = " << cGravity << "\n";
 
 								debugFile.flush();
@@ -2721,6 +2871,11 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 		/* END OF PORES EVOLUTION CHECK ************************************************************************************* */
 		/* ****************************************************************************************************************** */
 		
+		
+		if ((simMode == simul) && !heatBCfinished && isInitBCthermalInCellsfinished)
+			heatBCfinished = true;
+		
+		
 		if (isPerformanceProfilerON)
 			timeMarker_1 = perfomanceProfiler("Transfering cells data in solveTransportEquations function took", timeMarker_1);
 	}
@@ -2729,8 +2884,6 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 	/* ****************************************************************************************************************** */
 	/* ****************************************************************************************************************** */
 	
-	
-
 
 
 	
@@ -3446,7 +3599,7 @@ std::map<int, int> VPNengine::thermal_findPoresAlongLine_alpha(Alpha_shape_2& TT
 		std::cerr << "Error: boundaryConditionsPointsStart.size() != boundaryConditionsStartValue.size()\n";
 		exit(1);
 	}
-	if(BCthermalPointsStart.size() != BCthermalValue.size()) {
+	if(BCthermalPointsStart.size() != BCstartValue.size()) {
 		std::cerr << "Error: BCthermalPointsStart.size() != BCthermalValue.size()\n";
 		std::cerr << "You must put same values as in BCthermalValue if you want constant BC\n";
 		exit(1);

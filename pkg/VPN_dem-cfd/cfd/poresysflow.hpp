@@ -134,8 +134,6 @@ public:
     std::vector<Vector3r> startPointsHeatBC;	/* Coordinates of boundary start points */
     std::vector<Vector3r> endPointsHeatBC;		/* Coordinates of boundary end points */
     std::vector<std::string> BCthermalTypes;	/* Thermal boundary conditions type for each start-end line: noBC (adiabatic), temperatureBC, heatfluxBC, convectiveBC */
-    std::vector<Real> BCthermalValue;			/* thermal boundary conditions value */
-    std::vector<Real> BCthermalAirTemperature;	/* Convective boundary conditions - temperature of ambient air (K) */
     std::vector<Real> BCthermalConvectiveCoeff;	/* Convective boundary conditions - convective heat transfer coefficient (W/(m2K)) */
 
 

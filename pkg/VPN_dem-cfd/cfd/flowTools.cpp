@@ -5426,7 +5426,7 @@ Real flowTools::getSaturationTemperature(Real pressure)
 
 
 
-Real flowTools::getAreaCorossedByChannel(pore c0, pore c1, poreconnects duct, Real& aCos)
+Real flowTools::getAreaCorossedByChannel(pore c0, pore c1, poreconnects duct, Real& aCos, Vector3r& effDuctVect)
 {
 	Real	area = 0.0;
 	
@@ -5435,6 +5435,11 @@ Real flowTools::getAreaCorossedByChannel(pore c0, pore c1, poreconnects duct, Re
 	{
 		area = duct.chWidth;
 		aCos = 1.0;
+		
+		if (duct.chUPconnect == c1.pNumber)
+			effDuctVect = Vector3r(duct.endPoint[0] - duct.startPoint[0], duct.endPoint[1] - duct.startPoint[1], 0.0);
+		else
+			effDuctVect = Vector3r(duct.startPoint[0] - duct.endPoint[0], duct.startPoint[1] - duct.endPoint[1], 0.0);
 		
 		return area;
 	}
@@ -5463,8 +5468,7 @@ Real flowTools::getAreaCorossedByChannel(pore c0, pore c1, poreconnects duct, Re
 		std::cerr << "\nCRITICAL ERROR:   In object flowSolvers, neighbor index hasn't been found.\n";
 		exit(1);
 	}
-	
-	
+
 	
 
 	Point_2D		ce_sp = face_c0->vertex( face_c0->ccw(indx) )->point();
@@ -5473,33 +5477,37 @@ Real flowTools::getAreaCorossedByChannel(pore c0, pore c1, poreconnects duct, Re
 	Real			edgeLength = commonEdgeVector.norm();
 	
 	
-//	Point_2D		ce_center_point( (ce_sp.x() + ce_ep.x()) / 2.0, (ce_sp.y() + ce_ep.y()) / 2.0 );
-//	Vector3r		ductVector(duct.endPoint[0] - duct.startPoint[0], duct.endPoint[1] - duct.startPoint[1], 0.0);
-//	Vector3r		normToCommonEdge(0.0, 0.0, 0.0);
-//	Vector3r		normalizedNormToCommonEdge(0.0, 0.0, 0.0);
-//	Vector3r		normalizedDuctVector(0.0, 0.0, 0.0);
-//	Point_2D		testPoint;
-//
-//	Eigen::Transform <Real , 3, Eigen::Affine > t = Eigen::Transform <Real, 3, Eigen::Affine>::Identity();
-//
+	Point_2D		ce_center_point( (ce_sp.x() + ce_ep.x()) / 2.0, (ce_sp.y() + ce_ep.y()) / 2.0 );
+	Vector3r		ductVector(duct.endPoint[0] - duct.startPoint[0], duct.endPoint[1] - duct.startPoint[1], 0.0);
+	Vector3r		normToCommonEdge(0.0, 0.0, 0.0);
+	Vector3r		normalizedNormToCommonEdge(0.0, 0.0, 0.0);
+	Vector3r		normalizedDuctVector(0.0, 0.0, 0.0);
+	Point_2D		testPoint;
 	
-//	t.rotate(Eigen::AngleAxisd( M_PI/2.0 , Vector3r::UnitZ () ));
-//	normToCommonEdge = t * commonEdgeVector;
-//
-//	testPoint = Point_2D(ce_center_point.x() + (0.005 * edgeLength) * normToCommonEdge[0], ce_center_point.y() + (0.005 * edgeLength) * normToCommonEdge[1]);
-//
-//	if (triangle.has_on_bounded_side(testPoint))
-//		normToCommonEdge = (-1.0) * normToCommonEdge;
-//
-//
-//	normalizedNormToCommonEdge = normToCommonEdge;
-//	normalizedDuctVector = ductVector;
-//	normalizedNormToCommonEdge.normalize();
-//	normalizedDuctVector.normalize();
-//
-//	aCos = fabs(normalizedNormToCommonEdge.dot(normalizedDuctVector));
+	K::Triangle_2	triangle( face_c0 ->vertex(0)->point() , face_c0 ->vertex(1)->point() , face_c0 ->vertex(2)->point());
+
+	Eigen::Transform <Real , 3, Eigen::Affine > t = Eigen::Transform <Real, 3, Eigen::Affine>::Identity();
+
+	
+	t.rotate(Eigen::AngleAxisd( M_PI/2.0 , Vector3r::UnitZ () ));
+	normToCommonEdge = t * commonEdgeVector;
+
+	testPoint = Point_2D(ce_center_point.x() + (0.005 * edgeLength) * normToCommonEdge[0], ce_center_point.y() + (0.005 * edgeLength) * normToCommonEdge[1]);
+
+	if (triangle.has_on_bounded_side(testPoint))
+		normToCommonEdge = (-1.0) * normToCommonEdge;
+
+
+	normalizedNormToCommonEdge = normToCommonEdge;
+	normalizedDuctVector = ductVector;
+	normalizedNormToCommonEdge.normalize();
+	normalizedDuctVector.normalize();
+
+	aCos = fabs(normalizedNormToCommonEdge.dot(normalizedDuctVector));
 
 	area = edgeLength;
+	
+	effDuctVect = (-1.0) * normalizedNormToCommonEdge;
 
 	
 	
@@ -5518,7 +5526,7 @@ Real flowTools::getAreaCorossedByChannel(pore c0, pore c1, poreconnects duct, Re
  * Function returns area of boundary face, value of channel height, length and channel's vector.
 */
 //         _H,             _L,  channel's vector
-std::pair<Real, std::pair<Real, Vector3r>> flowTools::getBoundaryChannelData(pore poreI, Real& area, Real& aCos)
+std::pair<Real, std::pair<Real, Vector3r>> flowTools::getBoundaryChannelData(pore poreI, Real& area, Real& aCos, Vector3r& effDuctVect)
 {
 	Real			_L = 0.0;
 	Face_handle_2D	poreI_face = poreI.poreFace;
@@ -5552,15 +5560,17 @@ std::pair<Real, std::pair<Real, Vector3r>> flowTools::getBoundaryChannelData(por
 	
 	_L = chVector.norm();
 	
-//	Vector3r		normalizedNormToBoundVector = normToBound;
-//	Vector3r		normalizedchVector = chVector;
-//	
-//	normalizedNormToBoundVector.normalize();
-//	normalizedchVector.normalize();
-//	
-//	aCos = fabs(normalizedNormToBoundVector.dot(normalizedchVector));
+	Vector3r		normalizedNormToBoundVector = normToBound;
+	Vector3r		normalizedchVector = chVector;
+	
+	normalizedNormToBoundVector.normalize();
+	normalizedchVector.normalize();
+	
+	aCos = fabs(normalizedNormToBoundVector.dot(normalizedchVector));
 	
 	area = edgeLength;
+	
+	effDuctVect = (-1.0) * normalizedNormToBoundVector;
 
 	
 	

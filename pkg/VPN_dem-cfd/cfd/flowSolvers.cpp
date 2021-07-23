@@ -414,6 +414,8 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 	Vector3r					liquidVelPoreVect(0,0,0);
 	Vector3r					velocityPoreVect(0,0,0);
 	Vector3r					currVect(0,0,0);
+	Vector3r					effDuctVect(0, 0, 0);
+	Vector3r					sumEffVect(0,0,0);
 	Real						gasVel = 0.0;
 	Real						liquidVel = 0.0;
 	Real						density = 0.0;
@@ -466,14 +468,14 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 	
 	
 #pragma omp parallel for schedule(dynamic,chunkNo) num_threads(coresNumber > 0 ? min(coresNumber, omp_get_max_threads()) : omp_get_max_threads()) \
-								private(i, aPore, alfaRes, flowRegime, increasedVolFlux, indxI, indxJ, currDuct, chanNo, _L, dP, nPore, alfaQ_I, alfaQ_J, alfaP_I, \
+								private(i, aPore, alfaRes, flowRegime, increasedVolFlux, indxI, indxJ, currDuct, chanNo, _L, dP, nPore, alfaQ_I, alfaQ_J, alfaP_I, sumEffVect, \
 										avgAlfaQ, avgAlfaP, faceAlfaQ, faceAlfaP, newAlfaQ, roI_P, roI_Q, roJ_P, roJ_Q, ro_Q_Avg, ro_P_Avg, volFluxQ, volFluxP, effVel, \
 										massRateQ, massRateP, sumMassRateQ, sumMassRateP, sumVolRateQ, sumVolRateP, freeVolFlux, freeBClength, roI_Q_next, roI_P_next, \
 										vel_Q, vel_P, ReNumber_Q, ReNumber_P, ReNumber_Fluid, computeNewAlfaQ, computeNewPressure, _H, _h_q, _h_p, _ro_q, _ro_p, _q_q, _q_p, \
 										_m, _n, _q, _h, _Ups, _a1, _a2, _b1, _b2, _P_dimless, _ufi, _ui, _uqs, _ups, _uq_avg, _up_avg, fluxBClength, add_pressureBC_duct, \
 										vel, fluxBC, tau_p, tau_q, tau_avg, _mieff, totalDP, capPressure, freeBCro, gasVelVect, liquidVelVect, velocityVect, flowDir, ductCosinus, \
 										gasVelPoreVect, liquidVelPoreVect, velocityPoreVect, currVect, gasVel, liquidVel, density, avg_Height, avg_gas_Height, avg_liquid_Height, \
-										sumEnergyRateQ, sumEnergyRateP, sumDifusionEnergyRate, sumEffVelVect, sumEffVelocity, effVelocity, sumArea, isToSmooth, chnCounter, \
+										sumEnergyRateQ, sumEnergyRateP, sumDifusionEnergyRate, sumEffVelVect, sumEffVelocity, effVelocity, sumArea, isToSmooth, chnCounter, effDuctVect, \
 										avgPress, avgGasRe, avgLiquidRe, avgTemperature, count, dTemperature, lambda_eff, area, densities, is_fictitious_duct, por_on_main_flow_path, \
 										pressDump, tempVelVect, mi, ro, gasVect, liquidVect, Renum, eSource,maxPoreCapPressure, capilarPressTreshold, pore_is_totaly_filled, opTemperature) \
 								shared(errRes, _opMode, _debugFile, vectorX, vectorAlfaQ, porecracksys, maxCapillaryPressure, prev_dT, _dTime, _errorFile, \
@@ -582,6 +584,8 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 		gasVect = Vector3r(0,0,0);
 		liquidVect = Vector3r(0,0,0);
 		effVel = Vector3r(0,0,0);
+		effDuctVect = Vector3r(0,0,0);
+		sumEffVect = Vector3r(0,0,0);
 		
 		pore_is_totaly_filled = false;
 		computeNewAlfaQ = true;
@@ -728,18 +732,15 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 								currVect[2] = 0.0;
 							}
 							
-							if (currDuct.ductBetween2Spheres)
-								area = _H;
-							else
-								area = ftools.getAreaCorossedByChannel(aPore, nPore, currDuct, ductCosinus);
+							area = ftools.getAreaCorossedByChannel(aPore, nPore, currDuct, ductCosinus, effDuctVect);
 						}
 						else
 						{
 							//         _H,             _L,  channel's vector                                return :    area,  cos between normal to boundary and duct vector
-							std::pair<Real, std::pair<Real, Vector3r>>	ductData = ftools.getBoundaryChannelData(aPore, area, ductCosinus);
+							std::pair<Real, std::pair<Real, Vector3r>>	ductData = ftools.getBoundaryChannelData(aPore, area, ductCosinus, effDuctVect);
 							
 							indxJ = -1;
-							
+
 							_L = ductData.second.first;
 							_H = ductData.first * channelT2TapertureCoeff;
 							
@@ -1027,10 +1028,10 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 						/* COMPUTE DIFUSION FLOW RATE ************************************************** */
 						if (!is_fictitious_duct && includeEnegyEquation && currDuct.ductBetween2Spheres)
 						{
-							dTemperature = aPore.temperature_prev - nPore.temperature_prev;
+							dTemperature = nPore.temperature_prev - aPore.temperature_prev;
 							lambda_eff = aPore.liquid_lambda * aPore.alfaQ_prev + aPore.gas_lambda * aPore.alfaP_prev;
 
-							sumDifusionEnergyRate -= lambda_eff * (dTemperature / pow(_L, 2.0));
+							sumDifusionEnergyRate += lambda_eff * (dTemperature / _L) * (_H * 1.0) / aPore.pVolume_next;
 						}
 						/* ***************************************************************************** */
 
@@ -1191,10 +1192,14 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 						chnCounter += 1;
 						
 						effVel = (1.0 / density) * ( (avgAlfaQ * _ro_q) * liquidVelVect + (avgAlfaP * _ro_p) * gasVelVect);
-						effVelocity = effVel.norm() * (_H / area);
-
+						effVel = (effVel.norm() * (_H / area)) * currVect;
+						
+						effVelocity = effVel.norm();
+						
 						sumArea += area;
-						sumEffVelocity += effVelocity * area;
+						
+						sumEffVelocity += effVelocity;
+						sumEffVect += effVel;
 
 						if (!is_fictitious_duct)
 						{
@@ -1232,8 +1237,13 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 						}
 					}
 
+					
 					if ( (chnCounter > 0) && (aPore.pBCtype != pore::free) && (aPore.pBCtype != pore::fluxBC) )
-						sumEffVelocity = sumEffVelocity / sumArea;
+					{
+						sumEffVect = sumEffVect * (1.0 / chnCounter);
+						sumEffVelocity = sumEffVelocity * (1.0 / chnCounter);
+					}
+
 
 					if (chnCounter > 0)
 					{
@@ -1279,6 +1289,9 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 					
 					if (aPore.pBCtype == pore::free)
 					{
+						Vector3r	boundaryFluxVect = ftools.getVectorNormalToBoundary(aPore);
+						
+						
 						freeBClength = sqrt(pow(aPore.ePointBoundEdge[0] - aPore.sPointBoundEdge[0], 2.0) + pow(aPore.ePointBoundEdge[1] - aPore.sPointBoundEdge[1], 2.0));
 						_mieff = liquidMi * _psFillRate + gasMi * (1.0 - _psFillRate);
 						freeVolFlux = -boundaryFreePermeability * (1.0 * freeBClength) * (aPore.pPressure_prev - _initialPressure) / (_mieff * (100.0 * maxSpecLength));
@@ -1294,21 +1307,17 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 						if (maxFreeBCflux < fabs(freeVolFlux))
 							maxFreeBCflux = fabs(freeVolFlux);
 
-						if (chnCounter > 0)
-						{
-							sumArea += freeBClength;
-							sumEffVelocity += freeVolFlux;
-							sumEffVelocity = sumEffVelocity / sumArea;
-						}
-						else
-							sumEffVelocity = freeVolFlux;
+						sumArea += freeBClength;
+						sumEffVelocity += freeVolFlux;
+						sumEffVelocity = sumEffVelocity / sumArea;
+
+						sumEffVect += (freeVolFlux / freeBClength) * boundaryFluxVect;
+						sumEffVect = sumEffVect / (chnCounter+1);
 						
 						
 						/* CORRECT VELOCITY VECTORS IN PORE ******************************************** */
-						Vector3r	boundaryFluxVect = ftools.getVectorNormalToBoundary(aPore);
-						
-						liquidVelPoreVect = 0.5 * (liquidVelPoreVect + freeVolFlux * boundaryFluxVect);
-						velocityPoreVect = 0.5 * (velocityPoreVect + freeVolFlux * boundaryFluxVect);
+						liquidVelPoreVect = 0.5 * (liquidVelPoreVect + (freeVolFlux / freeBClength) * boundaryFluxVect);
+						velocityPoreVect = 0.5 * (velocityPoreVect + (freeVolFlux / freeBClength) * boundaryFluxVect);
 						
 						porecracksys._poresysList[gridStatus::newGrid].setLiquidVelVector(indxI, liquidVelPoreVect);
 						porecracksys._poresysList[gridStatus::newGrid].setVelocityVector(indxI, velocityPoreVect);
@@ -1319,6 +1328,9 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 					/* ADD BC : FLUX *************************************************************** */
 					if (aPore.pBCtype == pore::fluxBC)
 					{
+						Vector3r	boundaryFluxVect = ftools.getVectorNormalToBoundary(aPore);
+						
+						
 						fluxBClength = sqrt(pow(aPore.ePointBoundEdge[0] - aPore.sPointBoundEdge[0], 2.0) + pow(aPore.ePointBoundEdge[1] - aPore.sPointBoundEdge[1], 2.0));
 						computeNewAlfaQ = false;
 						newAlfaQ = 1.0;
@@ -1328,17 +1340,13 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 						sumMassRateQ += fluxBC;
 						sumMassRateP = 0.0;
 
-						if (chnCounter > 0)
-						{
-							sumArea += fluxBClength;
-							sumEffVelocity = (sumEffVelocity + aPore.pBCvalue) / sumArea;
-						}
-						else
-							sumEffVelocity = 0.0;
+						sumArea += fluxBClength;
+						sumEffVelocity = (sumEffVelocity + aPore.pBCvalue) / sumArea;
+						
+						sumEffVect += (aPore.pBCvalue / freeBClength) * boundaryFluxVect;
+						sumEffVect = (sumEffVect) / (chnCounter+1);
 						
 						/* CORRECT VELOCITY VECTORS IN PORE ******************************************** */
-						Vector3r	boundaryFluxVect = ftools.getVectorNormalToBoundary(aPore);
-						
 						liquidVelPoreVect = 0.5 * (liquidVelPoreVect + aPore.pBCvalue * boundaryFluxVect);
 						velocityPoreVect = 0.5 * (velocityPoreVect + aPore.pBCvalue * boundaryFluxVect);
 						
@@ -1603,15 +1611,15 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 
 					// *******************************************************************************
 					// COMPUTING EFFECTIVE VELOCITY IN PORE FOR HEAT TRANSFER ************************
-					tempVelVect = velocityPoreVect;
+//					tempVelVect = velocityPoreVect;
+//
+//					tempVelVect.normalize();
+//					sumEffVelVect = fabs(sumEffVelocity)*tempVelVect;
 
-					tempVelVect.normalize();
-					sumEffVelVect = fabs(sumEffVelocity)*tempVelVect;
-
-					porecracksys._poresysList[gridStatus::newGrid].setEffVelocityVector(indxI, sumEffVelVect);
+					porecracksys._poresysList[gridStatus::newGrid].setEffVelocityVector(indxI, sumEffVect);
 					
-					if (maxPoreVelocity < sumEffVelVect.norm())
-						maxPoreVelocity = sumEffVelVect.norm();
+					if (maxPoreVelocity < sumEffVect.norm())
+						maxPoreVelocity = sumEffVect.norm();
 					// *******************************************************************************
 
 

@@ -2200,6 +2200,7 @@ Real poresysflow::computeFlux(pore poreI)
 	Real			area = 0.0;
 	Real			alfaQ_J = 0.0;
 	Real			ductCosinus = 0.0;
+	Vector3r		effDuctVect(0, 0, 0);
 	
 
 	conNo = poreI.ductsList.size();
@@ -2209,7 +2210,7 @@ Real poresysflow::computeFlux(pore poreI)
 		if ( poreI.isBCconservative )
 		{
 			//         _H,             _L,  channel's vector
-			std::pair<Real, std::pair<Real, Vector3r>>	ductData = ftools.getBoundaryChannelData(poreI, area, ductCosinus);
+			std::pair<Real, std::pair<Real, Vector3r>>	ductData = ftools.getBoundaryChannelData(poreI, area, ductCosinus, effDuctVect);
 
 			alfaQ_J = poreI.pBCliquidFract;
 			mieff = liquidMi * alfaQ_J + gasMi * (1.0 - alfaQ_J);

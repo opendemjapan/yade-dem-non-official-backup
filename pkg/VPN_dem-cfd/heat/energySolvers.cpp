@@ -271,7 +271,12 @@ energySolvers::flowdirType energySolvers::getFlowDirection(pore c0, pore c1)
 	if (indx == -1)
 		halt_on_error("neighbor position in pore hasn't been found");
 	
-	ret = getDirection(c0, indx);
+	//ret = getDirection(c0, indx);
+	
+	if (c0.pPressure_prev >= c1.pPressure_prev)
+		ret = flowdirType::from_c0;
+	else
+		ret = flowdirType::to_c0;
 	
 	
 	return ret;
@@ -391,8 +396,10 @@ Vector3r energySolvers::getVelocityVector_vf_T2T(pore c0, pore c1, fluidflowsyst
 	
 	if (dP > 0.0)
 		fluidVelocity_prev = fabs(duct.fluidVelocity_prev);
-	else
+	else if (dP < 0.0)
 		fluidVelocity_prev = -fabs(duct.fluidVelocity_prev);
+	else
+		fluidVelocity_prev = 0.0;
 
 	
 	areaNormVector = mod_c0.getAreaNormalVector(neigh_pos);
@@ -443,8 +450,10 @@ Vector3r energySolvers::getVelocityVector_vf_Virtual_T2T(pore c0, fluidflowsyste
 	
 	if (dP > 0.0)
 		fluidVelocity_prev = fabs(c0.artifFluidVelocity);
-	else
+	else if (dP < 0.0)
 		fluidVelocity_prev = -fabs(c0.artifFluidVelocity);
+	else
+		fluidVelocity_prev = 0.0;
 	
 	
 
@@ -1843,14 +1852,21 @@ Real energySolvers::getAdvectiveFlux(pore c0, heatPore& mod_c0, int neigh_pos, f
 		if (flowDirection == energySolvers::from_c0)
 		{
 			vf = getVelocityVector_vf_T2T(c0, c1, porecracksys, indx_c0, mod_c0, neigh_pos);
-//			gradTf = getScalarGradient_of_T_in_center_of_pore_advection(c0, mod_c0, porecracksys, _debugFile, _opMode);
-//			vector_dr = mod_c0.getVector_dr(neigh_pos);
-//			
-//			Tf_first = c0.temperature_prev + gradTf.dot(vector_dr);
-//			gradLimiter = getGradientLimiter_pore_temperature(c0, porecracksys, Tf_first, neigh_pos, gradTtype::advection);
-//			
-//			Tf = c0.temperature_prev + gradLimiter * gradTf.dot(vector_dr);
-			Tf = get_Tf_pore_to_pore(c0, c1);
+			
+			// OBLICZANIE TEMPERATURY face W OPARCIU O GRADIENT TEMPERATURY W KOMÓRCE c0 ***********************************
+			gradTf = getScalarGradient_of_T_in_center_of_pore_advection(c0, mod_c0, porecracksys, _debugFile, _opMode);
+			vector_dr = mod_c0.getVector_dr(neigh_pos);
+			
+			Tf_first = c0.temperature_prev + gradTf.dot(vector_dr);
+			gradLimiter = getGradientLimiter_pore_temperature(c0, porecracksys, Tf_first, neigh_pos, gradTtype::advection);
+			
+			Tf = c0.temperature_prev + gradLimiter * gradTf.dot(vector_dr);
+			// *************************************************************************************************************
+			// lub
+			// OBLICZANIE TEMPERATURY face WPROST JAKO ŚREDNIA ARYTMETYCZNA W KOMÓRCE c0 i c1 ******************************
+			//Tf = get_Tf_pore_to_pore(c0, c1);
+			// *************************************************************************************************************
+			
 			
 			std::pair<Real, Real>	ret = ftools.getFluidPhasesDensities(c0.pPressure_prev, Tf);
 			Real					newGasRo = 0.0;
@@ -1873,16 +1889,22 @@ Real energySolvers::getAdvectiveFlux(pore c0, heatPore& mod_c0, int neigh_pos, f
 			mod_c1 = heatpores[c1.pNumber];
 			
 			vf = getVelocityVector_vf_T2T(c1, c0, porecracksys, indx_c1, mod_c1, reversed_neigh_pos);
-//			gradTf = getScalarGradient_of_T_in_center_of_pore_advection(c1, mod_c1, porecracksys, _debugFile, _opMode);
-//			vector_dr = mod_c1.getVector_dr(reversed_neigh_pos);
-//			
-//			Tf_first = c1.temperature_prev + gradTf.dot(vector_dr);
-//			
-//			
-//			gradLimiter = getGradientLimiter_pore_temperature(c1, porecracksys, Tf_first, reversed_neigh_pos, gradTtype::advection);
-//			
-//			Tf = c1.temperature_prev + gradLimiter * gradTf.dot(vector_dr);
-			Tf = get_Tf_pore_to_pore(c0, c1);
+			
+			// OBLICZANIE TEMPERATURY face W OPARCIU O GRADIENT TEMPERATURY W KOMÓRCE c1 ***********************************
+			gradTf = getScalarGradient_of_T_in_center_of_pore_advection(c1, mod_c1, porecracksys, _debugFile, _opMode);
+			vector_dr = mod_c1.getVector_dr(reversed_neigh_pos);
+			
+			Tf_first = c1.temperature_prev + gradTf.dot(vector_dr);
+			
+			gradLimiter = getGradientLimiter_pore_temperature(c1, porecracksys, Tf_first, reversed_neigh_pos, gradTtype::advection);
+			
+			Tf = c1.temperature_prev + gradLimiter * gradTf.dot(vector_dr);
+			// *************************************************************************************************************
+			// lub
+			// OBLICZANIE TEMPERATURY face WPROST JAKO ŚREDNIA ARYTMETYCZNA W KOMÓRCE c0 i c1 ******************************
+			//Tf = get_Tf_pore_to_pore(c0, c1);
+			// *************************************************************************************************************
+			
 			
 			std::pair<Real, Real>	ret = ftools.getFluidPhasesDensities(c1.pPressure_prev, Tf);
 			Real					newGasRo = 0.0;
@@ -1911,6 +1933,7 @@ Real energySolvers::getAdvectiveFlux(pore c0, heatPore& mod_c0, int neigh_pos, f
 			_debugFile << "                    af(x) = " << areaNormVect[0] << ",   af(y) = " << areaNormVect[1] << "\n";
 			_debugFile << "                    gLim  = " << gradLimiter << "\n";
 			_debugFile << "                    gradT = " << gradTf[0] << ",   gradT(y) = " << gradTf[1] << "\n";
+			_debugFile << "             flux vect(x) = " << fluxVector_vf[0] << ",   flux vect(y) = " << fluxVector_vf[1] << "\n";
 			_debugFile << "                    flux  = " << flux << "\n\n";
 		}
 	}
@@ -1927,14 +1950,19 @@ Real energySolvers::getAdvectiveFlux(pore c0, heatPore& mod_c0, int neigh_pos, f
 		
 		if (flowDir == energySolvers::from_c0)
 		{
-//			gradTf = getScalarGradient_of_T_in_center_of_pore_advection(c0, mod_c0, porecracksys, _debugFile, _opMode);
-//			vector_dr = mod_c0.getVector_dr(neigh_pos);
-//			
-//			Tf_first = c0.temperature_prev + gradTf.dot(vector_dr);
-//			gradLimiter = getGradientLimiter_pore_temperature(c0, porecracksys, Tf_first, neigh_pos, gradTtype::advection);
-//			
-//			Tf = c0.temperature_prev + gradLimiter * gradTf.dot(vector_dr);
-			Tf = get_Tf_pore_to_pore(c0, c1);
+			// OBLICZANIE TEMPERATURY face W OPARCIU O GRADIENT TEMPERATURY W KOMÓRCE c0 ***********************************
+			gradTf = getScalarGradient_of_T_in_center_of_pore_advection(c0, mod_c0, porecracksys, _debugFile, _opMode);
+			vector_dr = mod_c0.getVector_dr(neigh_pos);
+			
+			Tf_first = c0.temperature_prev + gradTf.dot(vector_dr);
+			gradLimiter = getGradientLimiter_pore_temperature(c0, porecracksys, Tf_first, neigh_pos, gradTtype::advection);
+			
+			Tf = c0.temperature_prev + gradLimiter * gradTf.dot(vector_dr);
+			// lub
+			// OBLICZANIE TEMPERATURY face WPROST JAKO ŚREDNIA ARYTMETYCZNA W KOMÓRCE c0 i c1 ******************************
+			//Tf = get_Tf_pore_to_pore(c0, c1);
+			// *************************************************************************************************************
+			
 			
 			std::pair<Real, Real>	ret = ftools.getFluidPhasesDensities(c0.pPressure_prev, Tf);
 			Real					newGasRo = 0.0;
@@ -1947,33 +1975,36 @@ Real energySolvers::getAdvectiveFlux(pore c0, heatPore& mod_c0, int neigh_pos, f
 		}
 		else if (flowDir == energySolvers::to_c0)
 		{
-//			heatPore mod_c1;
-//			
-//			reversed_neigh_pos = getNeighbor_pos(c0, c1, pore::toPore_S2S);
-//			
-//			if (reversed_neigh_pos == -1)
-//				halt_on_error("neighbor position in the adjacent pore hasn't been found");
-//
-//			
-//			if (c1.neighbors[reversed_neigh_pos].second != pore::toPore_S2S)
-//				halt_on_error("neighbor position in the adjacent pore is wrong (connection type mismatch)");
-//
-//			
-//			if (c1.neighbors[reversed_neigh_pos].first != c0.pNumber)
-//				halt_on_error("neighbor position in the adjacent pore is wrong (pore numbers do not correspond)");
-//
-//			
-//			mod_c1 = heatpores[c1.pNumber];
-//			
-//			gradTf = getScalarGradient_of_T_in_center_of_pore_advection(c1, mod_c1, porecracksys, _debugFile, _opMode);
-//			vector_dr = mod_c1.getVector_dr(reversed_neigh_pos);
-//			
-//			Tf_first = c1.temperature_prev + gradTf.dot(vector_dr);
-//
-//			gradLimiter = getGradientLimiter_pore_temperature(c1, porecracksys, Tf_first, reversed_neigh_pos, gradTtype::advection);
-//			
-//			Tf = c1.temperature_prev + gradLimiter * gradTf.dot(vector_dr);
-			Tf = get_Tf_pore_to_pore(c0, c1);
+			// OBLICZANIE TEMPERATURY face W OPARCIU O GRADIENT TEMPERATURY W KOMÓRCE c1 ***********************************
+			heatPore mod_c1;
+			
+			reversed_neigh_pos = getNeighbor_pos(c0, c1, pore::toPore_S2S);
+			
+			
+			if (reversed_neigh_pos == -1)
+				halt_on_error("neighbor position in the adjacent pore hasn't been found");
+
+			if (c1.neighbors[reversed_neigh_pos].second != pore::toPore_S2S)
+				halt_on_error("neighbor position in the adjacent pore is wrong (connection type mismatch)");
+
+			if (c1.neighbors[reversed_neigh_pos].first != c0.pNumber)
+				halt_on_error("neighbor position in the adjacent pore is wrong (pore numbers do not correspond)");
+
+			
+			mod_c1 = heatpores[c1.pNumber];
+			
+			gradTf = getScalarGradient_of_T_in_center_of_pore_advection(c1, mod_c1, porecracksys, _debugFile, _opMode);
+			vector_dr = mod_c1.getVector_dr(reversed_neigh_pos);
+			
+			Tf_first = c1.temperature_prev + gradTf.dot(vector_dr);
+
+			gradLimiter = getGradientLimiter_pore_temperature(c1, porecracksys, Tf_first, reversed_neigh_pos, gradTtype::advection);
+			
+			Tf = c1.temperature_prev + gradLimiter * gradTf.dot(vector_dr);
+			// lub
+			// OBLICZANIE TEMPERATURY face WPROST JAKO ŚREDNIA ARYTMETYCZNA W KOMÓRCE c0 i c1 ******************************
+			//Tf = get_Tf_pore_to_pore(c0, c1);
+			// *************************************************************************************************************
 			
 			
 			std::pair<Real, Real>	ret = ftools.getFluidPhasesDensities(c1.pPressure_prev, Tf);
@@ -2002,6 +2033,7 @@ Real energySolvers::getAdvectiveFlux(pore c0, heatPore& mod_c0, int neigh_pos, f
 			_debugFile << "                    af(x) = " << areaNormVect[0] << ",   af(y) = " << areaNormVect[1] << "\n";
 			_debugFile << "                    gLim  = " << gradLimiter << "\n";
 			_debugFile << "                    gradT = " << gradTf[0] << ",   gradT(y) = " << gradTf[1] << "\n";
+			_debugFile << "             flux vect(x) = " << fluxVector_vf[0] << ",   flux vect(y) = " << fluxVector_vf[1] << "\n";
 			_debugFile << "                    flux  = " << flux << "\n\n";
 		}
 	}
@@ -2045,22 +2077,28 @@ Real energySolvers::getAdvectiveFlux(pore c0, heatPore& mod_c0, int neigh_pos, f
 			halt_on_error("neighbor position in the pore hasn't been found");
 
 		
-//		gradTf = getScalarGradient_of_T_in_center_of_pore_advection(c0, mod_c0, porecracksys, _debugFile, _opMode);
-//		
-//		vector_dr = mod_c0.getVector_dr(neigh_pos);
-//		
-//		Tf_first = c0.temperature_prev + gradTf.dot(vector_dr);
-//		gradLimiter = getGradientLimiter_pore_temperature(c0, porecracksys, Tf_first, neigh_pos, gradTtype::advection);
-//		
-//		Tf = c0.temperature_prev + gradLimiter * gradTf.dot(vector_dr);
-		Tf = get_Tf_on_boundary_pore(c0, indx_c0);
+		if ( (c0.thermBCtype == pore::convectiveBC) || (c0.thermBCtype == pore::temperatureBC) )
+			Tf = get_Tf_on_boundary_pore(c0, indx_c0);
+		else
+		{
+			gradTf = getScalarGradient_of_T_in_center_of_pore_advection(c0, mod_c0, porecracksys, _debugFile, _opMode);
+
+			vector_dr = mod_c0.getVector_dr(neigh_pos);
+
+			Tf_first = c0.temperature_prev + gradTf.dot(vector_dr);
+			gradLimiter = getGradientLimiter_pore_temperature(c0, porecracksys, Tf_first, neigh_pos, gradTtype::advection);
+
+			Tf = c0.temperature_prev + gradLimiter * gradTf.dot(vector_dr);
+		}
+		
 		
 		areaNormVect = mod_c0.getAreaNormalVector(neigh_pos);
 		
 		if (c0.isArtifDuct)
 			vf = getVelocityVector_vf_Virtual_T2T(c0, porecracksys, indx_c0, mod_c0, ftools, neigh_pos);
 		else
-			vf = c0.eff_velocityVector;
+			//vf = c0.eff_velocityVector;
+			vf = Vector3r(0.0, 0.0, 0.0);
 		
 		ro_f = ro_f_c0;
 		
@@ -2082,6 +2120,7 @@ Real energySolvers::getAdvectiveFlux(pore c0, heatPore& mod_c0, int neigh_pos, f
 			_debugFile << "                    af(x) = " << areaNormVect[0] << ",   af(y) = " << areaNormVect[1] << "\n";
 			_debugFile << "                    gLim  = " << gradLimiter << "\n";
 			_debugFile << "                    gradT = " << gradTf[0] << ",   af(y) = " << gradTf[1] << "\n";
+			_debugFile << "             flux vect(x) = " << fluxVector_vf[0] << ",   flux vect(y) = " << fluxVector_vf[1] << "\n";
 			_debugFile << "                    flux  = " << flux << "\n\n";
 		}
 	}

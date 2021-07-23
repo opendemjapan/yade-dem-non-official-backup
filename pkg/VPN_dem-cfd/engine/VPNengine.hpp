@@ -509,23 +509,25 @@ class VPNengine : public Engine
 			// FLUID FLOW BOUNDARY CONDITIONS
 			((std::vector<Vector3r>,boundaryConditionsPointsStart,		,,"FLUID: Boundary conditions start point"))
 			((std::vector<Vector3r>,boundaryConditionsPointsEnd,		,,"FLUID: Boundary conditions end point"))
-			((std::vector<std::string>,boundaryConditionsTypes,	,,"FLUID: Boundary conditions type for each start-end line: noBC, pressureBC, fluxBC, periodicBC, free"))
-			((std::vector<Real>,boundaryConditionsStartValue,	,,"FLUID: Boundary conditions starting value"))
-			((std::vector<Real>,boundaryConditionsEndValue,		,,"FLUID: Boundary conditions ending value"))
+			((std::vector<std::string>,boundaryConditionsTypes,			,,"FLUID: Boundary conditions type for each start-end line: noBC, pressureBC, fluxBC, periodicBC, free"))
+			((std::vector<Real>,boundaryConditionsStartValue,			,,"FLUID: Boundary conditions starting value"))
+			((std::vector<Real>,boundaryConditionsEndValue,				,,"FLUID: Boundary conditions ending value"))
 			((std::vector<Real>,boundaryConditionsLiquidPhaseFraction,	,,"FLUID: Boundary conditions: liquid phase fraction"))
 			((std::vector<Real>,boundaryConditionsIncPerIteration,		,,"FLUID: Boundary conditions increment value per iteration"))
-			((std::vector<Real>,boundaryConditionsIncPerSecond,	,,"FLUID: Boundary conditions increment value per second"))
-			((std::vector<std::string>,isBCmainFlowPath,		,,"FLUID: Does boundary condition define main flow path?: yes - is main flow path, no - isn't mainflow path "))
-			((std::vector<std::string>,isBCconservative,		,,"FLUID: Does fluid boundary conditions shoud be treated in conservating way? true - conservative (BC only on the boundary edge), false - nonconservative (BC in entire volume of Virtual Pore)"))
+			((std::vector<Real>,boundaryConditionsIncPerSecond,			,,"FLUID: Boundary conditions increment value per second"))
+			((std::vector<std::string>,isBCmainFlowPath,				,,"FLUID: Does boundary condition define main flow path?: yes - is main flow path, no - isn't mainflow path "))
+			((std::vector<std::string>,isBCconservative,				,,"FLUID: Does fluid boundary conditions shoud be treated in conservating way? true - conservative (BC only on the boundary edge), false - nonconservative (BC in entire volume of Virtual Pore)"))
 
 
 			// HEAT TRANSFER BOUNDARY CONDITIONS
-			((std::vector<Vector3r>,BCthermalPointsStart,		,,"HEAT: Thermal boundary conditions start point"))
-			((std::vector<Vector3r>,BCthermalPointsEnd,			,,"HEAT: Thermal boundary conditions end point"))
-			((std::vector<std::string>,BCthermalTypes,			,,"HEAT: Thermal boundary conditions type for each start-end line: noBC (adiabatic), temperatureBC, heatfluxBC, convectiveBC"))
-			((std::vector<Real>,BCthermalValue,					,,"Heat: Thermal boundary conditions value"))
-			((std::vector<Real>,BCthermalAirTemperature,		,,"Heat: Convective boundary conditions - temperature of ambient air (K)"))
-			((std::vector<Real>,BCthermalConvectiveCoeff,		,,"Heat: Convective boundary conditions - convective heat transfer coefficient (W/(m2K))"))
+			((std::vector<Vector3r>,BCthermalPointsStart,				,,"HEAT: Thermal boundary conditions start point"))
+			((std::vector<Vector3r>,BCthermalPointsEnd,					,,"HEAT: Thermal boundary conditions end point"))
+			((std::vector<std::string>,BCthermalTypes,					,,"HEAT: Thermal boundary conditions type for each start-end line: noBC (adiabatic), temperatureBC, heatfluxBC, convectiveBC"))
+			((std::vector<Real>,BCstartValue,							,,"Heat: Thermal boundary conditions start value"))
+			((std::vector<Real>,BCendValue,								,,"Heat: Thermal boundary conditions end value"))
+			((std::vector<Real>,BCthermalIncPerIteration,				,,"HEAT: Boundary conditions increment value per iteration"))
+			((std::vector<Real>,BCthermalIncPerSecond,					,,"HEAT: Boundary conditions increment value per second"))
+			((std::vector<Real>,BCthermalConvectiveCoeff,				,,"Heat: Convective boundary conditions - convective heat transfer coefficient (W/(m2K))"))
 
 
 			// SETTINGS FOR free BOUNDARY CONDITIONS

@@ -226,8 +226,8 @@ public:
 	void										checkNeighbors(fluidflowsystem& porecracksys, std::ofstream&);
 	
 	Real										getSaturationTemperature(Real);
-	Real										getAreaCorossedByChannel(pore, pore, poreconnects, Real&);
-	std::pair<Real, std::pair<Real, Vector3r>>	getBoundaryChannelData(pore, Real&, Real&);
+	Real										getAreaCorossedByChannel(pore, pore, poreconnects, Real&, Vector3r&);
+	std::pair<Real, std::pair<Real, Vector3r>>	getBoundaryChannelData(pore, Real&, Real&, Vector3r&);
 	/* ******************************************************************************************** */
 	
 	
