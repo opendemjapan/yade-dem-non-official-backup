@@ -65,6 +65,49 @@ flowTools::~flowTools()
 /* COMPUTING DENSITY *********************************************************** */
 
 /*
+ * Function computes density of liquid and gas phase:
+ * press		- pressure,
+ * temperature	- temperature.
+ * 
+ * Function returns densities.
+*/
+//        gas   liquid
+std::pair<Real, Real> flowTools::getFluidPhasesDensities(Real pressure, Real temperature)
+{
+	Real	newLiquidRo = 0.0;
+	Real	newGasRo = 0.0;
+	
+	
+	// COMPUTE DENSITIES ********************************************
+	if (includeEnegyEquation)
+	{
+		if (fullEOSmodel)
+			newLiquidRo = getLiquidPhaseDensity_RealGas_full(pressure, temperature);
+		else
+			newLiquidRo = getLiquidPhaseDensity_RealGas(pressure, temperature);
+
+		newGasRo = getGasPhaseDensity_RealGas_full(pressure, temperature);
+	}
+	else
+	{
+		if (gasEOS_IdealGas_model)
+		{
+			newGasRo = getGasPhaseDensity(pressure);
+			newLiquidRo = getLiquidPhaseDensity(pressure);
+		}
+		else
+		{
+			newGasRo = getGasPhaseDensity_RealGas_full(pressure, temperature);
+			newLiquidRo = getLiquidPhaseDensity_RealGas(pressure, temperature);
+		}
+	}
+	// **************************************************************
+	
+	return std::pair<Real, Real>(newGasRo, newLiquidRo);
+}
+
+
+/*
  * SINGLE & MULTI PHASE FLOW
  * EXPLICIT & IMPLICIT SOLVER
  * Function computes fluid phase (gas) density.
@@ -2106,49 +2149,6 @@ void flowTools::writeToErrorFile(char errStr[], std::ofstream& _errorFile)
 	_errorFile << "ERROR: " << errStr << "\n";
 	
 	_errorFile.close();
-}
-
-
-/*
- * Function computes density of liquid and gas phase:
- * press	- pressure,
- * temper	- temperature.
- * 
- * Function returns densities.
-*/
-//        gas   liquid
-std::pair<Real, Real> flowTools::getFluidPhasesDensities(Real pressure, Real temperature)
-{
-	Real	newLiquidRo = 0.0;
-	Real	newGasRo = 0.0;
-	
-	
-	// COMPUTE DENSITIES ********************************************
-	if (includeEnegyEquation)
-	{
-		if (fullEOSmodel)
-			newLiquidRo = getLiquidPhaseDensity_RealGas_full(pressure, temperature);
-		else
-			newLiquidRo = getLiquidPhaseDensity_RealGas(pressure, temperature);
-
-		newGasRo = getGasPhaseDensity_RealGas_full(pressure, temperature);
-	}
-	else
-	{
-		if (gasEOS_IdealGas_model)
-		{
-			newGasRo = getGasPhaseDensity(pressure);
-			newLiquidRo = getLiquidPhaseDensity(pressure);
-		}
-		else
-		{
-			newGasRo = getGasPhaseDensity_RealGas_full(pressure, temperature);
-			newLiquidRo = getLiquidPhaseDensity_RealGas(pressure, temperature);
-		}
-	}
-	// **************************************************************
-	
-	return std::pair<Real, Real>(newGasRo, newLiquidRo);
 }
 
 

@@ -889,7 +889,7 @@ std::pair<bool, Real> poresysflow::solveEquations(bool skipTransformation, Real 
 	/* ENERGY EQUATION ***************************************** */
 	if (includeEnegyEquation)
 	{
-		oldVelocity = false;
+		oldVelocity = true;
 		ftools.updateVelocitiesInHeatPores(porecracksys, heatpores, oldVelocity);
 		
 		if (isPerformanceProfilerON) timeMarker_1 = perfomanceProfiler("Updating velocities in heat pores", timeMarker_1);
