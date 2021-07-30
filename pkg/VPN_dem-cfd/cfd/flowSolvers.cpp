@@ -104,6 +104,7 @@ void flowSolvers::maxminVelocities(fluidflowsystem& porecracksys)
 {
 	Real	minLength = 1e20;
     int     connectNo = porecracksys._poresysList[gridStatus::newGrid].getConnectionsNo();
+	int     poreNo = porecracksys._poresysList[gridStatus::newGrid].getPoresNo();
 	
 	
 	maxVel_Qphase = -1e20;
@@ -129,7 +130,6 @@ void flowSolvers::maxminVelocities(fluidflowsystem& porecracksys)
 		Real			velP = cDuct.gasVelocity_next;
 		Real			ReQ = cDuct.liquidNumbRe_next;
 		Real			ReP = cDuct.gasNumbRe_next;
-		Real			ReFluid = cDuct.fluidNumbRe_next;
 		
 
 		if (cDuct.ductBetween2Spheres)
@@ -158,13 +158,22 @@ void flowSolvers::maxminVelocities(fluidflowsystem& porecracksys)
 
 		if (maxReNumberQ < ReQ) maxReNumberQ = ReQ;
 		if (maxReNumberP < ReP) maxReNumberP = ReP;
-		if (maxReNumberFluid < ReFluid) maxReNumberFluid = ReFluid;
 
 		if (cDuct.chLength < minLength)
 			minLength = cDuct.chLength;
 	}
 	
 	minChennelLength = minLength;
+	
+	
+	for (int i = 0; i < poreNo; i++)
+	{
+		pore	cPore = porecracksys._poresysList[gridStatus::newGrid].getPoreAccess(i);
+		Real	ReFluid = cPore.fluidRe;
+		
+		
+		if (maxReNumberFluid < ReFluid) maxReNumberFluid = ReFluid;
+	}
 }
 
 
@@ -1330,9 +1339,9 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 					{
 						Vector3r	boundaryFluxVect = ftools.getVectorNormalToBoundary(aPore);
 						
+						computeNewAlfaQ = false;
 						
 						fluxBClength = sqrt(pow(aPore.ePointBoundEdge[0] - aPore.sPointBoundEdge[0], 2.0) + pow(aPore.ePointBoundEdge[1] - aPore.sPointBoundEdge[1], 2.0));
-						computeNewAlfaQ = false;
 						newAlfaQ = 1.0;
 						vectorAlfaQ[indxI] = newAlfaQ;
 						
@@ -1625,42 +1634,22 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 
 
 					/* REYNOLDS NUMBER IN PORE ***************************************************** */
-					if (computeNewPressure)
-					{
-						// Re for gas phase
-						Renum = roI_P_next * gasVelPoreVect.norm() * avg_gas_Height / gasMi;
-						porecracksys._poresysList[gridStatus::newGrid].setGasRe(indxI, Renum);
+					
+					// Re for gas phase
+					Renum = roI_P_next * gasVelPoreVect.norm() * avg_gas_Height / gasMi;
+					porecracksys._poresysList[gridStatus::newGrid].setGasRe(indxI, Renum);
 
-						// Re for liquid phase
-						Renum = roI_Q_next * liquidVelPoreVect.norm() * avg_liquid_Height / liquidMi;
-						porecracksys._poresysList[gridStatus::newGrid].setLiquidRe(indxI, Renum);
-
-
-						// Re for fluid
-						mi = gasMi * (1.0 - vectorAlfaQ[indxI]) + liquidMi * vectorAlfaQ[indxI];
-						ro = roI_P_next * (1.0 - vectorAlfaQ[indxI]) + roI_Q_next * vectorAlfaQ[indxI];
-						Renum = ro * velocityPoreVect.norm() * avg_Height / mi;
-
-						porecracksys._poresysList[gridStatus::newGrid].setFluidRe(indxI, Renum);
-					}
-					else
-					{
-						// Re for gas phase
-						Renum = roI_P * gasVelPoreVect.norm() * avg_gas_Height / gasMi;
-						porecracksys._poresysList[gridStatus::newGrid].setGasRe(indxI, Renum);
-
-						// Re for liquid phase
-						Renum = roI_Q * liquidVelPoreVect.norm() * avg_liquid_Height / liquidMi;
-						porecracksys._poresysList[gridStatus::newGrid].setLiquidRe(indxI, Renum);
+					// Re for liquid phase
+					Renum = roI_Q_next * liquidVelPoreVect.norm() * avg_liquid_Height / liquidMi;
+					porecracksys._poresysList[gridStatus::newGrid].setLiquidRe(indxI, Renum);
 
 
-						// Re for fluid
-						mi = gasMi * (1.0 - vectorAlfaQ[indxI]) + liquidMi * vectorAlfaQ[indxI];
-						ro = roI_P * (1.0 - vectorAlfaQ[indxI]) + roI_Q * vectorAlfaQ[indxI];
-						Renum = ro * velocityPoreVect.norm() * avg_Height / mi;
-
-						porecracksys._poresysList[gridStatus::newGrid].setFluidRe(indxI, Renum);
-					}
+					// Re for fluid
+					mi = gasMi * (1.0 - vectorAlfaQ[indxI]) + liquidMi * vectorAlfaQ[indxI];
+					ro = roI_P_next * (1.0 - vectorAlfaQ[indxI]) + roI_Q_next * vectorAlfaQ[indxI];
+					
+					Renum = ro * sumEffVect.norm() * avg_Height / mi;
+					porecracksys._poresysList[gridStatus::newGrid].setFluidRe(indxI, Renum);
 					/* ***************************************************************************** */
 				}
 				

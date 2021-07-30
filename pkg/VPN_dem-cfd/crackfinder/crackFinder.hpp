@@ -185,7 +185,7 @@ private:
 	
 	void												writeCrackPathToFile(fluidflowsystem& porecracksys, std::list<int>& selectedPath);
 	
-	std::pair<bool, string>								channel_already_exit(int pore1, int pore2, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum);
+	std::map<string, int>								getChannelS2Ssegments(std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum);
 	// *****************************************************************************
 
 };

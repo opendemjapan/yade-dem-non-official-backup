@@ -1229,34 +1229,49 @@ void crackFinder::writeCrackPathToFile(fluidflowsystem& porecracksys, std::list<
 
 
 
-std::pair<bool, string>	crackFinder::channel_already_exit(int pore1, int pore2, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum)
+std::map<string, int>	crackFinder::getChannelS2Ssegments(std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum)
 {
-	std::pair<bool, string>		ret = std::pair<bool, string>(false, "");
-	bool						found = false;
-	string						checked_checksum = "";
+	//         checksum, number of channel S2S
+	std::map<string, int>			ret;
+	bool							found = false;
+	string							checked_checksum = "";
 	
-	for (std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >::iterator it = all_channels_by_checksum.begin(); it != all_channels_by_checksum.end(); it++)
+	
+	
+	ret.clear();
+	
+	for (std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >::iterator it = all_channels_by_checksum.begin(); it != all_channels_by_checksum.end(); )
 	{
 		string		checksum = it->first;
-		int			check_pore1 = it->second.get<0>();
-		int			check_pore2 = it->second.get<1>();
+		auto		arch_it_lower = all_channels_by_checksum.lower_bound(checksum);
+		auto		arch_it_upper = all_channels_by_checksum.upper_bound(checksum);
+		int			counter = 0;
 		
-		if ( ( (pore1 == check_pore1) && (pore2 == check_pore2) ) || ( (pore1 == check_pore2) && (pore2 == check_pore1) ) )
+		for (auto ait = arch_it_lower; ait != arch_it_upper; ait++)
 		{
-			found = true;
-			checked_checksum = checksum;
-			break;
-		}	
+			bool	is_T2T = ait->second.get<4>();
+			
+			if (!is_T2T)
+				counter += 1;
+		}
+		
+		if (counter > 0)
+		{
+			ret.insert( std::pair<string, int>(checksum, counter) );
+			std::cerr << "-----------    DEBUG:    S2S  noSeg = " << counter << ",  check sum = " << checksum << "\n";
+		}
+		
+		it = arch_it_upper;
 	}
-	
-	
-	if (found)
-		ret = std::pair<bool, string>(true, checked_checksum);
 	
 	
 	
 	return ret;
 }
+
+
+
+
 
 
 /*
@@ -1289,14 +1304,14 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 	int												counter = -1;
 	int												startPoreNo = startFrom.second;
 	std::vector<std::pair<Real, std::vector<int>>>	paths;
-	std::set<string>								existing_channels;
+	std::map<string, int>							channelS2Ssegments;
 	
 
 	
 	
 	paths.clear();
 	channelsOnPath.clear();
-	existing_channels.clear();
+	channelS2Ssegments.clear();
 	
 	if ((int)sourcePoresList.size() == 0)
 		sourcePoresList.push_back(startPoreNo);
@@ -1323,6 +1338,10 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 	// ********************************************************************
 	
 	
+	
+	channelS2Ssegments = getChannelS2Ssegments(all_channels_by_checksum);
+	
+	
 
 	// ********************************************************************
 	// CREATE A LIST OF EDGES AND WEIGHTS OF THE TREE *********************
@@ -1334,7 +1353,6 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 		int							endVertex = it->second.second;
 		Edge						cEdge = std::pair<int, int>(startVertex, endVertex);
 		poreconnects				cDuct = porecracksys._poresysList[gridStatus::newGrid].getConnectionAccess(it->first);
-		std::pair<bool, string>		channel_exist;
 
 		counter += 1;
 
@@ -1342,12 +1360,28 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 		
 		if (cDuct.ductBetween2Spheres)
 		{
-			channel_exist = channel_already_exit(startVertex, endVertex, all_channels_by_checksum);
+			int		noSegments = 0;
+			string	checkSum = "";
+			bool	found = false;
 			
-			if (existing_channels.find(channel_exist.second) == existing_channels.end())
+			
+			for (std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >::iterator sum_it = all_channels_by_checksum.begin(); sum_it != all_channels_by_checksum.end(); sum_it++)
 			{
-				weights[counter] = cDuct.contArea;
-				existing_channels.insert(channel_exist.second);
+				int		pore1 = sum_it->second.get<0>();
+				int		pore2 = sum_it->second.get<1>();
+				
+				if ( ((startVertex == pore1) && (endVertex == pore2)) || ((startVertex == pore2) && (endVertex == pore1)) )
+				{
+					checkSum = sum_it->first;
+					found = true;
+					break;
+				}
+			}
+			
+			if (found)
+			{
+				noSegments = channelS2Ssegments.find(checkSum)->second;
+				weights[counter] = cDuct.contArea / noSegments;
 			}
 			else
 				weights[counter] = 0.0;

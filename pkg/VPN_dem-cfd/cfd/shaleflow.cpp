@@ -1396,6 +1396,7 @@ Real shaleflow::getMAXtimestep(int psNo)
 			std::cerr <<   "      Max phase P vel. in S2S  = " << simFlowPoresys.maxVelS2S_Pphase << " [m/s]\n";
 
 			std::cerr << "\n      Max pore velocity        = " << simFlowPoresys.maxPoreVelocity << " [m/s]\n";
+			std::cerr <<   "      Max.pore Reynolds numb.  = " << simFlowPoresys.maxReNumberFluid << " [-]\n";
 
 			std::cerr << "\nINFO: Reynolds numb. Q phase   = " << simFlowPoresys.maxReNumberQ << " [-]\n";
 			std::cerr <<   "      Reynolds numb. P phase   = " << simFlowPoresys.maxReNumberP << " [-]\n\n";
