@@ -149,7 +149,7 @@ public:
     /* run simulation */
     bool initSimulation(Real, Real, Real);
     std::pair<bool, Real> runSimulation(Real, Real, Real, bool, Real,
-											std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >& all_channels_by_checksum);
+											std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/, bool> >& all_channels_by_checksum);
     void closeSimulation();
 	bool isSimulInitiated();
 	void setSimulUnInitiated();
@@ -187,6 +187,7 @@ public:
 	void setRun_in_DEM_THM_mode(bool);
 	void setPathFinder_bottom_circle_coeff(Real);
 	void setPathFinder_vertical_limits(bool);
+	void setPathFinder_delete_crack_ends(bool);
 	
 	
 	/* Write results to file */

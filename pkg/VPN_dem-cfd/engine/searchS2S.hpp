@@ -53,7 +53,7 @@ class searchS2S : public Serializable
 		std::pair<Real,Vector3r>		findDistanceBetweenCentersOfTwoPoreTriangles_and_vector(int pore1, int pore2, std::vector<std::set<Face_handle_2D> >& porss);
 
 		boost::tuple<
-					std::vector<boost::tuple<int/*pore1*/,int/*pore2*/,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >
+					std::vector<boost::tuple<int/*pore1*/,int/*pore2*/,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/, bool /* pseudo S2S */> >
 				  , std::vector<Vector3r>
 				  , std::vector<bool>>
 										findPoreConnections(
@@ -76,7 +76,25 @@ class searchS2S : public Serializable
 											, std::ofstream&													errorFile
 											, shaleTools&														stools
 											, bool																addMissedChannelsS2SonBoundaries
-											, std::multimap<string, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r>>& all_channels_by_checksum);
+											, std::multimap<string, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r, bool>>& all_channels_by_checksum);
+		
+		void							modify_T2T_channels_by_lostConnections(
+											Alpha_shape_2& TT
+											, Scene* scene
+											, std::vector<std::set<Face_handle_2D>>& pores
+											, std::map<string, boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id1 */, Body::id_t /* id2 */ > >& lost_contacts
+											, std::vector<boost::tuple<int, int,
+												Body::id_t		/* numer kulki 1 */, 
+												Body::id_t		/* numer kulki 2 */,
+												bool			/* true - kanał T2T, false - kanał S2S */,
+												Real			/* pcWidth */,
+												Real			/* pcLen */,
+												Vector3r		/* współrzędne początku */,
+												Vector3r		/* współrzędne końca */,
+												bool			/* pseudo S2S */
+											>>& channels
+											, std::multimap<string, boost::tuple<int, int, Body::id_t, Body::id_t, bool/* między trójkątami */, Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/, bool /* pseudo S2S */>>&
+											  all_channels_by_checksum);
 
 
 
@@ -123,7 +141,7 @@ class searchS2S : public Serializable
 									, Scene* scene
 									, std::vector<std::set<Face_handle_2D>>& pores_individual_triangles
 									, std::vector<boost::tuple<int,int,Body::id_t,Body::id_t,bool
-									, Real, Real , Vector3r , Vector3r >>& ret_channels
+									, Real, Real , Vector3r , Vector3r, bool >>& ret_channels
 									, std::vector<Vector3r>& ret_centers
 									, std::vector< std::pair<bool, std::string>>& retChannelsMaterials
 									, std::vector<Vector3r>& boundaryConditionsPointsStart
@@ -132,14 +150,14 @@ class searchS2S : public Serializable
 									, bool changeHydrApertBetweenDifferentMaterials
 									, std::vector< std::pair<bool, std::string> >& channelsMaterials
 									, bool startS2S
-									, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >&
+									, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/, bool> >&
 													all_channels_by_checksum /* pore_id , pore_id ; sphere_id , sphere_id */);
 		
 		bool					findAditionalPoreConnections_S2S_on_boundaries(Alpha_shape_2& TT
 									, Scene* scene
 									, std::vector<std::set<Face_handle_2D>>& pores_individual_triangles
 									, std::vector<boost::tuple<int,int,Body::id_t,Body::id_t,bool
-									, Real, Real , Vector3r , Vector3r >>& ret_channels
+									, Real, Real , Vector3r , Vector3r, bool >>& ret_channels
 									, std::vector<Vector3r>& ret_centers
 									, std::vector< std::pair<bool, std::string>>& retChannelsMaterials
 									, std::vector<Vector3r>& boundaryConditionsPointsStart
@@ -147,6 +165,7 @@ class searchS2S : public Serializable
 									, string nameOfDiffPermMaterial
 									, bool changeHydrApertBetweenDifferentMaterials
 									, std::vector< std::pair<bool, std::string> >& channelsMaterials);
+		
 		
 };
 

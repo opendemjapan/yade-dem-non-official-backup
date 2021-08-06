@@ -584,10 +584,14 @@ std::set<int> crackFinder::generatePoresList(fluidflowsystem& porecracksys, Real
  * Function returns list of pores ID numbers.
 */
 // new list pore no., pore no. in old list
-std::vector<int> crackFinder::generateGolePoresList(fluidflowsystem& porecracksys, Real specimenMaxSize, Eigen::Vector3d startPoint, std::set<int>& poresList, std::map<int, std::pair<int, int>>& channelsList)
+std::vector<int> crackFinder::generateGolePoresList(fluidflowsystem& porecracksys, Real specimenMaxSize, Eigen::Vector3d endPoint, std::set<int>& poresList, std::map<int, std::pair<int, int>>& channelsList)
 {
 	// new list pore no., pore no. in old list
 	std::vector<int>		retList;
+	Real					bx_min = 0.0;
+	Real					bx_max = 0.0;
+	Real					by_min = 0.0;
+	Real					by_max = 0.0;
 	
 	
 	retList.clear();
@@ -615,31 +619,56 @@ std::vector<int> crackFinder::generateGolePoresList(fluidflowsystem& porecracksy
 
 			if (channelExist)
 			{
-				if (pathFinder_vertical_limits)
+				switch (graphDirection)
 				{
-					if (graphDirection == graphDirectionType::vertical_UP)
-					{
-						if ( poreGC.y() > (startPoint.y() + specimenMaxSize*pathFinder_circle_coeff) )
-							retList.push_back(*it);
-					}
-					else
-					{
-						if ( poreGC.y() < (startPoint.y() - specimenMaxSize*pathFinder_circle_coeff) )
-							retList.push_back(*it);
-					}
-				}
-				else
-				{
-					if (graphDirection == graphDirectionType::horizontal_RIGHT)
-					{
-						if ( poreGC.x() > (startPoint.x() + specimenMaxSize*pathFinder_circle_coeff) )
-							retList.push_back(*it);
-					}
-					else
-					{
-						if ( poreGC.x() < (startPoint.x() - specimenMaxSize*pathFinder_circle_coeff) )
-							retList.push_back(*it);
-					}
+					case graphDirectionType::vertical_UP:
+						if ( poreGC.y() > (endPoint.y() - specimenMaxSize*0.05) )
+						{
+							bx_min = endPoint.x() - specimenMaxSize * pathFinder_circle_coeff;
+							bx_max = endPoint.x() + specimenMaxSize * pathFinder_circle_coeff;
+
+
+							if ((poreGC.x() >= bx_min) && (poreGC.x() <= bx_max))
+								retList.push_back(*it);
+						}
+
+						break;
+					case graphDirectionType::vertical_DOWN:
+						if ( poreGC.y() < (endPoint.y() + specimenMaxSize*0.05) )
+						{
+							bx_min = endPoint.x() - specimenMaxSize * pathFinder_circle_coeff;
+							bx_max = endPoint.x() + specimenMaxSize * pathFinder_circle_coeff;
+
+
+							if ((poreGC.x() >= bx_min) && (poreGC.x() <= bx_max))
+								retList.push_back(*it);
+						}
+
+						break;
+					case graphDirectionType::horizontal_RIGHT:
+						if ( poreGC.x() > (endPoint.x() - specimenMaxSize*0.05) )
+						{
+							by_min = endPoint.y() - specimenMaxSize * pathFinder_circle_coeff;
+							by_max = endPoint.y() + specimenMaxSize * pathFinder_circle_coeff;
+
+
+							if ((poreGC.y() >= by_min) && (poreGC.y() <= by_max))
+								retList.push_back(*it);
+						}
+
+						break;
+					case graphDirectionType::horizontal_LEFT:
+						if ( poreGC.x() < (endPoint.x() + specimenMaxSize*0.05) )
+						{
+							by_min = endPoint.y() - specimenMaxSize * pathFinder_circle_coeff;
+							by_max = endPoint.y() + specimenMaxSize * pathFinder_circle_coeff;
+
+
+							if ((poreGC.y() >= by_min) && (poreGC.y() <= by_max))
+								retList.push_back(*it);
+						}
+
+						break;
 				}
 			}
 		}
@@ -649,6 +678,75 @@ std::vector<int> crackFinder::generateGolePoresList(fluidflowsystem& porecracksy
 	
 	return retList;
 }
+
+
+
+Eigen::Vector3d crackFinder::getEndPoint(fluidflowsystem& porecracksys, Eigen::Vector3d startPoint, std::set<int>& poresList, Real specimenMaxSize)
+{
+	Eigen::Vector3d		ret(0.0, 0.0, 0.0);
+	Point_2D			sp(startPoint[0], startPoint[1]);
+	Point_2D			ep;
+	Segment_2D			testSeg;
+	
+	
+	switch (graphDirection)
+	{
+		case graphDirectionType::horizontal_RIGHT:
+			ep = Point_2D(startPoint[0]+specimenMaxSize, startPoint[1]);
+			break;
+		case graphDirectionType::horizontal_LEFT:
+			ep = Point_2D(startPoint[0]-specimenMaxSize, startPoint[1]);
+			break;
+		case graphDirectionType::vertical_UP:
+			ep = Point_2D(startPoint[0], startPoint[1]+specimenMaxSize);
+			break;
+		case graphDirectionType::vertical_DOWN:
+			ep = Point_2D(startPoint[0], startPoint[1]-specimenMaxSize);
+			break;
+	}
+	
+	testSeg = Segment_2D(sp, ep);
+	
+	
+	for (std::set<int>::iterator it = poresList.begin(); it != poresList.end(); it ++)
+	{
+		pore			cPore = porecracksys._poresysList[gridStatus::newGrid].getPoreAccess(*it);
+		
+		if (cPore.isOnEdge)
+		{
+			Polygon_2D		triangle;
+			bool			found = false;
+
+			triangle.push_back(Point_2D(cPore.vertexes[0][0], cPore.vertexes[0][1]));
+			triangle.push_back(Point_2D(cPore.vertexes[1][0], cPore.vertexes[1][1]));
+			triangle.push_back(Point_2D(cPore.vertexes[2][0], cPore.vertexes[2][1]));
+
+
+			/* Check which edge is crossed by channel */
+			for (int i = 0; i < 3; i++)
+			{
+				if (CGAL::do_intersect(triangle.edge(i), testSeg))
+				{
+					Real	dist = sqrt( pow((cPore.gravityCenter[0] - startPoint[0]), 2.0) + pow((cPore.gravityCenter[1] - startPoint[1]), 2.0) );
+					
+					
+					if (dist > (specimenMaxSize*0.05))
+					{
+						ret = cPore.gravityCenter;
+						found = true;
+						break;
+					}
+				}
+			}
+			
+			if (found)
+				break;
+		}
+	}
+	
+	return ret;
+}
+
 
 
 /*
@@ -669,6 +767,10 @@ std::vector<int> crackFinder::generateSourcePoresList(fluidflowsystem& porecrack
 {
 	// new list pore no., pore no. in old list
 	std::vector<int>		retList;
+	Real					bx_min = 0.0;
+	Real					bx_max = 0.0;
+	Real					by_min = 0.0;
+	Real					by_max = 0.0;
 	
 	
 	retList.clear();
@@ -688,7 +790,7 @@ std::vector<int> crackFinder::generateSourcePoresList(fluidflowsystem& porecrack
 				{
 					poreconnects	cDuct = porecracksys._poresysList[gridStatus::newGrid].getConnectionAccess(cPore.ductsList[j]);
 
-					if (channelsList.find(cDuct.chNumber) != channelsList.end())
+					if ( (channelsList.find(cDuct.chNumber) != channelsList.end()) && !cDuct.ductBetween2Spheres )
 					{
 						channelExist = true;
 						break;
@@ -698,59 +800,56 @@ std::vector<int> crackFinder::generateSourcePoresList(fluidflowsystem& porecrack
 
 				if (channelExist)
 				{
-					if (pathFinder_vertical_limits)
+					switch (graphDirection)
 					{
-						if (graphDirection == graphDirectionType::vertical_UP)
-						{
-							if ( poreGC.y() < (startPoint.y() + specimenMaxSize*0.1) )
+						case graphDirectionType::vertical_UP:
+							if ( poreGC.y() < (startPoint.y() + specimenMaxSize*0.05) )
 							{
-								Real	bx_min = startPoint.x() - specimenMaxSize * pathFinder_bottom_circle_coeff;
-								Real	bx_max = startPoint.x() + specimenMaxSize * pathFinder_bottom_circle_coeff;
+								bx_min = startPoint.x() - specimenMaxSize * pathFinder_bottom_circle_coeff;
+								bx_max = startPoint.x() + specimenMaxSize * pathFinder_bottom_circle_coeff;
 
 
 								if ((poreGC.x() >= bx_min) && (poreGC.x() <= bx_max))
 									retList.push_back(*it);
 							}
-						}
-						else
-						{
-							if ( poreGC.y() > (startPoint.y() - specimenMaxSize*0.1) )
+							
+							break;
+						case graphDirectionType::vertical_DOWN:
+							if ( poreGC.y() > (startPoint.y() - specimenMaxSize*0.05) )
 							{
-								Real	bx_min = startPoint.x() - specimenMaxSize * pathFinder_bottom_circle_coeff;
-								Real	bx_max = startPoint.x() + specimenMaxSize * pathFinder_bottom_circle_coeff;
+								bx_min = startPoint.x() - specimenMaxSize * pathFinder_bottom_circle_coeff;
+								bx_max = startPoint.x() + specimenMaxSize * pathFinder_bottom_circle_coeff;
 
 
 								if ((poreGC.x() >= bx_min) && (poreGC.x() <= bx_max))
 									retList.push_back(*it);
 							}
-						}
-					}
-					else
-					{
-						if (graphDirection == graphDirectionType::horizontal_RIGHT)
-						{
-							if ( poreGC.x() < (startPoint.x() + specimenMaxSize*0.1) )
+							
+							break;
+						case graphDirectionType::horizontal_RIGHT:
+							if ( poreGC.x() < (startPoint.x() + specimenMaxSize*0.05) )
 							{
-								Real	by_min = startPoint.y() - specimenMaxSize * pathFinder_bottom_circle_coeff;
-								Real	by_max = startPoint.y() + specimenMaxSize * pathFinder_bottom_circle_coeff;
+								by_min = startPoint.y() - specimenMaxSize * pathFinder_bottom_circle_coeff;
+								by_max = startPoint.y() + specimenMaxSize * pathFinder_bottom_circle_coeff;
 
 
 								if ((poreGC.y() >= by_min) && (poreGC.y() <= by_max))
 									retList.push_back(*it);
 							}
-						}
-						else
-						{
-							if ( poreGC.x() > (startPoint.x() - specimenMaxSize*0.1) )
+							
+							break;
+						case graphDirectionType::horizontal_LEFT:
+							if ( poreGC.x() > (startPoint.x() - specimenMaxSize*0.05) )
 							{
-								Real	by_min = startPoint.y() - specimenMaxSize * pathFinder_bottom_circle_coeff;
-								Real	by_max = startPoint.y() + specimenMaxSize * pathFinder_bottom_circle_coeff;
+								by_min = startPoint.y() - specimenMaxSize * pathFinder_bottom_circle_coeff;
+								by_max = startPoint.y() + specimenMaxSize * pathFinder_bottom_circle_coeff;
 
 
 								if ((poreGC.y() >= by_min) && (poreGC.y() <= by_max))
 									retList.push_back(*it);
 							}
-						}
+							
+							break;
 					}
 				}
 			}
@@ -933,7 +1032,9 @@ bool crackFinder::crack_generateCrackPaths(fluidflowsystem& porecracksys
 											, std::vector<std::string> isMainFlowPath
 											, std::set<int>& channelsOnPath
 											, Real specimenMaxSize
-											, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum)
+											, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r, bool> >& all_channels_by_checksum
+											, int coresNumber
+											, int chunkNo)
 {
 	static std::vector< Eigen::Vector3d >		firstIterFlowVect;
 	bool										foundPath = false;
@@ -988,9 +1089,6 @@ bool crackFinder::crack_generateCrackPaths(fluidflowsystem& porecracksys
 	/* FIND FLOW PATHS ********************************* */
 	noPaths = 1;
 	
-	if (noPaths == 0) return true;
-	
-	
 	
 	/* LOOP OVER START POINTS */
 	int		poresNo = porecracksys._poresysList[gridStatus::newGrid].getPoresNo();
@@ -1008,7 +1106,7 @@ bool crackFinder::crack_generateCrackPaths(fluidflowsystem& porecracksys
 
 		foundStartPosition = true;
 
-		foundPath = crack_pathFinder(_incNumber, startPos, porecracksys , channelsOnPath, specimenMaxSize, firstIterStartPoint[0], all_channels_by_checksum);
+		foundPath = crack_pathFinder(_incNumber, startPos, porecracksys , channelsOnPath, specimenMaxSize, firstIterStartPoint[0], all_channels_by_checksum, coresNumber, chunkNo);
 	}
 	else
 	{
@@ -1075,7 +1173,9 @@ bool crackFinder::crack_pathFinder(long int incNumber, std::pair< int, int > sta
 							, std::set<int>& channelsOnPath
 							, Real specimenMaxSize
 							, Eigen::Vector3d startPoint
-							, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum)
+							, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r, bool> >& all_channels_by_checksum
+							, int coresNumber
+							, int chunkNo)
 {
 	std::pair< int, int >					pair_to_search = startPair;
 	bool									isTreeGenerated = false;
@@ -1112,7 +1212,7 @@ bool crackFinder::crack_pathFinder(long int incNumber, std::pair< int, int > sta
 	
 	
 	/* GENERATE CRACK TREE ******************** */
-	isTreeGenerated = crack_treeGenerator(pair_to_search, porecracksys, specimenMaxSize, startPoint, channelsOnPath, all_channels_by_checksum);
+	isTreeGenerated = crack_treeGenerator(pair_to_search, porecracksys, specimenMaxSize, startPoint, channelsOnPath, all_channels_by_checksum, coresNumber, chunkNo);
 	/* **************************************** */
 
 	
@@ -1163,9 +1263,10 @@ bool crackFinder::crack_pathFinder(long int incNumber, std::pair< int, int > sta
  * Function returns true if ssucceded and false otherwise.
 */
 bool crackFinder::crack_treeGenerator(std::pair< int, int >& startFrom, fluidflowsystem& porecracksys, Real specimenMaxSize, Eigen::Vector3d startPoint, std::set<int>& channelsOnPath,
-										std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum)
+										std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r, bool> >& all_channels_by_checksum, int coresNumber, int chunkNo)
 {
-	bool													isCrackTreeGenerated = false;
+	bool									isCrackTreeGenerated = false;
+	Eigen::Vector3d							endPoint(0.0, 0.0, 0.0);
 	
 	//    pore no.
 	std::set<int>							poresList;
@@ -1188,17 +1289,20 @@ bool crackFinder::crack_treeGenerator(std::pair< int, int >& startFrom, fluidflo
 	// GENERATE PORES LIST, WHICH ARE INSIDE THE LIMITS
 	poresList = generatePoresList(porecracksys, specimenMaxSize, startPoint);
 	
+	// FIND endPoint ON OPOSITE SPECIMEN SIDE TO startPoint
+	endPoint = getEndPoint(porecracksys, startPoint, poresList, specimenMaxSize);
+	
 	// GENERATE CHANNELS LIST, WHICH ARE INSIDE THE LIMITS
 	channelsList = generateChannelsList(porecracksys, poresList, specimenMaxSize, startPoint);
 	
 	// GENERATE LIST OF GOLES, WHICH ARE INSIDE THE LIMITS AND AT THE TOP BOUNDARY
-	golePoresList = generateGolePoresList(porecracksys, specimenMaxSize, startPoint, poresList, channelsList);
+	golePoresList = generateGolePoresList(porecracksys, specimenMaxSize, endPoint, poresList, channelsList);
 	
 	// GENERATE LIST OF SOURCES, WHICH ARE INSIDE THE LIMITS AND AT THE BOTTOM BOUNDARY
 	sourcePoresList = generateSourcePoresList(porecracksys, specimenMaxSize, startPoint, poresList, channelsList);
 	
 	// GENERATE CRACK TREE
-	isCrackTreeGenerated = generateCrackTree(startFrom, porecracksys, poresList, channelsList, channelsOnPath, golePoresList, sourcePoresList, all_channels_by_checksum);
+	isCrackTreeGenerated = generateCrackTree(startFrom, porecracksys, poresList, channelsList, channelsOnPath, golePoresList, sourcePoresList, all_channels_by_checksum, specimenMaxSize, coresNumber, chunkNo);
 	
 
 
@@ -1228,8 +1332,7 @@ void crackFinder::writeCrackPathToFile(fluidflowsystem& porecracksys, std::list<
 }
 
 
-
-std::map<string, int>	crackFinder::getChannelS2Ssegments(std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum)
+std::map<string, int>	crackFinder::getChannelS2Ssegments(std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r, bool> >& all_channels_by_checksum)
 {
 	//         checksum, number of channel S2S
 	std::map<string, int>			ret;
@@ -1240,7 +1343,7 @@ std::map<string, int>	crackFinder::getChannelS2Ssegments(std::multimap<string, b
 	
 	ret.clear();
 	
-	for (std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >::iterator it = all_channels_by_checksum.begin(); it != all_channels_by_checksum.end(); )
+	for (std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r, bool> >::iterator it = all_channels_by_checksum.begin(); it != all_channels_by_checksum.end(); )
 	{
 		string		checksum = it->first;
 		auto		arch_it_lower = all_channels_by_checksum.lower_bound(checksum);
@@ -1256,10 +1359,7 @@ std::map<string, int>	crackFinder::getChannelS2Ssegments(std::multimap<string, b
 		}
 		
 		if (counter > 0)
-		{
 			ret.insert( std::pair<string, int>(checksum, counter) );
-			std::cerr << "-----------    DEBUG:    S2S  noSeg = " << counter << ",  check sum = " << checksum << "\n";
-		}
 		
 		it = arch_it_upper;
 	}
@@ -1268,10 +1368,6 @@ std::map<string, int>	crackFinder::getChannelS2Ssegments(std::multimap<string, b
 	
 	return ret;
 }
-
-
-
-
 
 
 /*
@@ -1293,7 +1389,7 @@ std::map<string, int>	crackFinder::getChannelS2Ssegments(std::multimap<string, b
 */
 bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflowsystem& porecracksys, std::set<int>& poresList, std::map<int, std::pair<int, int>>& channelsList,
 									std::set<int>& channelsOnPath, std::vector<int>& golePoresList, std::vector<int>& sourcePoresList,
-									std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum)
+									std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r, bool> >& all_channels_by_checksum, Real specimenMaxSize, int coresNumber, int chunkNo)
 {
 	bool											is_success = false;
 	int												num_edges = (int)channelsList.size();
@@ -1319,7 +1415,7 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 	
 	
 	// MESSAGES TO DISPLAY ************************************************
-	std::cerr << "\nINFO:    Cracks tree generation starts:\n";
+	std::cerr << "\nINFO:    Graph tree generation starts:\n";
 	std::cerr <<   "         Number of vertices to analyze = " << poresList.size() << "\n";
 	std::cerr <<   "         Number of edges to analyze    = " << channelsList.size() << "\n";
 	std::cerr <<   "         Number of goal vertices       = " << golePoresList.size() << "\n";
@@ -1365,7 +1461,7 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 			bool	found = false;
 			
 			
-			for (std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >::iterator sum_it = all_channels_by_checksum.begin(); sum_it != all_channels_by_checksum.end(); sum_it++)
+			for (std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r, bool> >::iterator sum_it = all_channels_by_checksum.begin(); sum_it != all_channels_by_checksum.end(); sum_it++)
 			{
 				int		pore1 = sum_it->second.get<0>();
 				int		pore2 = sum_it->second.get<1>();
@@ -1384,12 +1480,16 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 				weights[counter] = cDuct.contArea / noSegments;
 			}
 			else
+			{
 				weights[counter] = 0.0;
+				std::cerr << "WARNING:   Weight of S2S channel = " << weights[counter] << "\n";
+			}
 		}
 		else
-			weights[counter] = 0.0;
+			weights[counter] = cDuct.contArea;
 	}
 	
+	channelS2Ssegments.clear();
 	num_arcs = sizeof(edge_array) / sizeof(Edge);
 	// END OF CREATING A LIST OF EDGES AND WEIGHTS OF THE TREE ************
 	// ********************************************************************
@@ -1405,11 +1505,12 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 	vertex_descriptor					s;
 	// END OF GENERATING A WEIGHTED AND DIRECTED GRAPH ********************
 	// ********************************************************************
+
 	
 	
 	
 	// MESSAGES TO DISPLAY ************************************************
-	std::cerr << "INFO:    Cracks tree has been generated\n\n";
+	std::cerr << "INFO:    Graph has been generated\n\n";
 	std::cerr << "INFO:    Searching for the shortest crack starts:\n";
 	
 	if (writeMainPathTrackerToFile)
@@ -1426,6 +1527,7 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 	
 	// ********************************************************************
 	// FIND CRACKS PATH IN THE TREE ***************************************
+
 	for (std::vector<int>::iterator source_it = sourcePoresList.begin(); source_it != sourcePoresList.end(); source_it++)
 	{
 		// MESSAGES TO DISPLAY ************************************************
@@ -1452,31 +1554,69 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 
 		// ********************************************************************
 		// FIND SHORTEST PATHS IN THE TREE ************************************
-		Real	distance = 0.0;
+		Real								distance = 0.0;
+		int									i = 0;
+		int									golePoresSize = (int)golePoresList.size();
+		vertex_descriptor					goal;
+		vertex_descriptor					current;
+		std::vector<int>					pathChannels;
+		std::vector< vertex_descriptor >	path;
+		int									paralCounter = 0;
+		int									graphCoreNumber = 0;
 
+		
 
-		for (std::vector<int>::iterator gole_it = golePoresList.begin(); gole_it != golePoresList.end(); gole_it++)
+		std::cerr << "\n              Map of shotest paths has been generated\n";
+		
+		graphCoreNumber = (int)((golePoresSize + 2) / 3);
+		if (graphCoreNumber > coresNumber) graphCoreNumber = coresNumber;
+		
+
+		
+
+// ***********************************************************************************************************************************************************		
+// PARALLELIZATION *******************************************************************************************************************************************
+#pragma omp parallel for schedule(dynamic,chunkNo) num_threads(graphCoreNumber > 0 ? min(graphCoreNumber, omp_get_max_threads()) : omp_get_max_threads()) \
+		private(goal, current, distance, pathChannels, path, paralCounter ) \
+		shared( g, d, s, p, channelsList, paths, golePoresList )
+		
+		
+
+		for (i = 0; i < golePoresSize; i++)
 		{
-			std::vector<int>					pathChannels;
-			vertex_descriptor					goal = vertex(*gole_it, g);
-			std::vector< vertex_descriptor >	path;
-			vertex_descriptor					current = goal;
-
-
-			path.clear();
-			pathChannels.clear();
+			goal = vertex(golePoresList[i], g);
+			current = goal;
+			
+			
+			if (i == 0)
+			{
+				path.clear();
+				pathChannels.clear();
+			}
 			
 			
 			// MESSAGES TO DISPLAY ************************************************
+			std::cerr << "\n              Searching shortest path to vertex no. = " << golePoresList[i] << "\n";
+			
 			if (writeMainPathTrackerToFile)
 			{
-				debugPathFiner << "\n             Searching for shortests path to goal vertex no. = " << *gole_it << "\n";
+				debugPathFiner << "\n             Searching for shortests path to goal vertex no. = " << golePoresList[i] << "\n";
 				debugPathFiner.flush();
 			}
 			// ********************************************************************
 		
 
 			distance = d[goal];
+			
+			if (fabs(distance) > 1e20)
+			{
+				path.clear();
+				pathChannels.clear();
+				
+				continue;
+			}
+			
+			std::cerr << "              Path length = " << distance << "\n";
 
 			while (current != s)
 			{
@@ -1486,6 +1626,7 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 			path.push_back(s);
 			
 
+			std::cerr << "              Found shortest path of segments no. = " << path.size() << "\n";
 			
 			// MESSAGES TO DISPLAY ************************************************
 			if (writeMainPathTrackerToFile)
@@ -1496,7 +1637,7 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 			// ********************************************************************
 
 
-			counter = -1;
+			paralCounter = -1;
 			
 			for (std::vector< vertex_descriptor >::reverse_iterator it = path.rbegin(); it != path.rend(); it++)
 			{
@@ -1510,24 +1651,37 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 
 				if (channelNo != -1)
 				{
-					counter++;
+					paralCounter++;
 					pathChannels.push_back(channelNo);
 					
 					// MESSAGES TO DISPLAY ************************************************
 					if (writeMainPathTrackerToFile)
 					{
-						debugPathFiner << "                  Pos. = " << counter << ",   channel no. = " << channelNo << ",   source pore no. = " << *it << ",   target pore no. = " << *next_it << "\n";
+						debugPathFiner << "                  Pos. = " << paralCounter << ",   channel no. = " << channelNo << ",   source pore no. = " << *it << ",   target pore no. = " << *next_it << "\n";
 						debugPathFiner.flush();
 					}
 					// ********************************************************************
 				}
+				else
+				{
+					std::cerr << "\nCRITICAL ERROR:     Channel hasn't been found.\n\n";
+					exit(1);
+				}
 			}
+			
+			path.clear();
 
 			paths.push_back(std::pair<Real, std::vector<int>>(distance, pathChannels));
+			
+			pathChannels.clear();
 		}
 		// END OF FINDING SHORTEST PATHS IN THE TREE **************************
 		// ********************************************************************
-	}
+	}		
+// END OF PARALLELIZATION ************************************************************************************************************************************
+// ***********************************************************************************************************************************************************
+	
+
 	// END OF FIND CRACKS PATH IN THE TREE ********************************
 	// ********************************************************************
 	
@@ -1588,39 +1742,43 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 		for (std::vector<int>::iterator it = paths[pos].second.begin(); it != paths[pos].second.end(); it++)
 			selectedPath.push_back(*it);
 		
+		paths.clear();
+		
+		
 		// DELETE FIRST AND LAST T2T CHANNELS *********************************
+		if (pathFinder_delete_crack_ends)
+		{
+			// DELETE LAST T2T CHANNELS
+			for (std::list<int>::reverse_iterator rit = selectedPath.rbegin(); rit != selectedPath.rend(); rit++)
+			{
+				poreconnects	currDuct = porecracksys._poresysList[gridStatus::newGrid].getConnectionAccess(*rit);
 
-		
-		// DELETE LAST T2T CHANNELS
-		for (std::list<int>::reverse_iterator rit = selectedPath.rbegin(); rit != selectedPath.rend(); rit++)
-		{
-			poreconnects	currDuct = porecracksys._poresysList[gridStatus::newGrid].getConnectionAccess(*rit);
-			
-			if (currDuct.ductBetween2Spheres)
-				break;
-			else
-				end_to_delete += 1;
+				if (currDuct.ductBetween2Spheres)
+					break;
+				else
+					end_to_delete += 1;
+			}
+
+			// DELETE FIRST T2T CHANNELS
+			for (std::list<int>::iterator it = selectedPath.begin(); it != selectedPath.end(); it++, pos++)
+			{
+				poreconnects	currDuct = porecracksys._poresysList[gridStatus::newGrid].getConnectionAccess(*it);
+
+				if (currDuct.ductBetween2Spheres)
+					break;
+				else
+					begine_to_delete += 1;
+			}
+
+
+			// DELETE CHANNELS AT THE END
+			if (end_to_delete > 0)
+				for (int i = 0; i < end_to_delete; i++) selectedPath.pop_back();
+
+			// DELETE CHANNELS AT THE BEGINING
+			if (begine_to_delete > 0)
+				for (int i = 0; i < begine_to_delete; i++) selectedPath.pop_front();
 		}
-		
-		// DELETE FIRST T2T CHANNELS
-		for (std::list<int>::iterator it = selectedPath.begin(); it != selectedPath.end(); it++, pos++)
-		{
-			poreconnects	currDuct = porecracksys._poresysList[gridStatus::newGrid].getConnectionAccess(*it);
-			
-			if (currDuct.ductBetween2Spheres)
-				break;
-			else
-				begine_to_delete += 1;
-		}
-		
-		
-		// DELETE CHANNELS AT THE END
-		if (end_to_delete > 0)
-			for (int i = 0; i < end_to_delete; i++) selectedPath.pop_back();
-		
-		// DELETE CHANNELS AT THE BEGINING
-		if (begine_to_delete > 0)
-			for (int i = 0; i < begine_to_delete; i++) selectedPath.pop_front();
 		// ********************************************************************
 		
 		
@@ -1628,6 +1786,7 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 		for (std::list<int>::iterator it = selectedPath.begin(); it != selectedPath.end(); it++)
 			channelsOnPath.insert(*it);
 		
+		selectedPath.clear();
 		
 		if ((int)channelsOnPath.size() > 0)
 			is_success = true;
@@ -1636,7 +1795,7 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 		if (is_success)
 		{
 			// MESSAGES TO DISPLAY ************************************************
-			std::cerr << "\nINFO:   Crack  " << pos << "  has been found. Number of edges = " << channelsOnPath.size() << "\n";
+			std::cerr << "\nINFO:   Crack  " << pos << "  has been found.   Crack total weight = " << minDistance << ".   Number of edges = " << channelsOnPath.size() << "\n";
 
 			if (writeMainPathTrackerToFile)
 			{

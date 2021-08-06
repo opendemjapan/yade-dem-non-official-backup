@@ -1022,7 +1022,7 @@ bool shaleflow::initSimulation(Real initFluidPressure, Real initFluidTemperature
  * true     - if error occured.
  */
 std::pair<bool, Real> shaleflow::runSimulation(Real prev_tInc, Real tInc, Real dT_CFD, bool skipTransformation, Real specimenMaxSize,
-												std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >& all_channels_by_checksum)
+												std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/, bool> >& all_channels_by_checksum)
 {
     std::pair<bool, Real> errCode;
 	errmess errM;
@@ -2012,6 +2012,12 @@ void shaleflow::setPathFinder_bottom_circle_coeff(Real pCoeff)
 void shaleflow::setPathFinder_vertical_limits(bool vLimits)
 {
 	simFlowPoresys.pathFinder_vertical_limits = vLimits;
+}
+
+
+void shaleflow::setPathFinder_delete_crack_ends(bool del)
+{
+	simFlowPoresys.pathFinder_delete_crack_ends = del;
 }
 
 

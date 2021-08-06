@@ -651,7 +651,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 		,std::vector<Real>&											por_vol
 		,std::vector<std::set<Face_handle_2D> >&					por
 		//                           0                 1            2          3     4                          5                    6                 7                               8
-		,std::vector<boost::tuple<int/*pore1*/,int/*pore2*/,Body::id_t,Body::id_t,bool/*między trójkąt.*/,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start */, Vector3r /* ch_end */> >& ch_con
+		,std::vector<boost::tuple<int/*pore1*/,int/*pore2*/,Body::id_t,Body::id_t,bool/*między trójkąt.*/,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start */, Vector3r /* ch_end */, bool /* pseudo S2S */> >& ch_con
 
 		/* tablica indeksowana numerkami nowych id por */
 		,std::vector< std::map<int,Real> /* stary numer pory , stara powierzchnia starej pory - ale tylko ta nakrywająca się z nową */ >&	newPoreId__oldPoreIds_Vol
@@ -671,7 +671,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 		,Real														avgSphereDiam
 		,Real														specPorosity
 		,long int&													timeMarker_1
-		,std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum
+		,std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r, bool> >& all_channels_by_checksum
 	)
 {
 	enum simStep
@@ -929,6 +929,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 			_dataExc.setPathFinder_circle_coeff				(pathFinder_circle_coeff);
 			_dataExc.setPathFinder_bottom_circle_coeff		(pathFinder_bottom_circle_coeff);
 			_dataExc.setPathFinder_vertical_limits			(pathFinder_vertical_limits);
+			_dataExc.setPathFinder_delete_crack_ends		(pathFinder_delete_crack_ends);
 			/* ****************************************************** */
 
 
@@ -2023,6 +2024,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 			std::ofstream	ioforces;
 			Real			channVolume = 0.0;
 			Real			weight_value = 0.0;
+			int				chModCounter = 0;
 			
 			
 
@@ -2067,7 +2069,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 			/* LOOP OVER LIST OF CHANNELS ************************************************************************************** */
 			ch_id = 0;
 			//       channel_id           0   1      2          3        4                                  5                     6          7                    8
-			for(std::vector<boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >::iterator por_it = ch_con.begin()
+			for(std::vector<boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/, bool /* pseudo S2S */> >::iterator por_it = ch_con.begin()
 				; por_it != ch_con.end()
 				; por_it++, ch_id++)
 			{
@@ -2100,8 +2102,8 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 					Real	contactArea = pow((r1 + r2)/ 2.0, 2.0);
 					int		pore1 = por_it->get<0>();
 					int		pore2 = por_it->get<1>();
-					Real	minRad = (r1 > r2) ? r2 : r1;
-					Real	maxRad = (r1 > r2) ? r1 : r2;
+					Real	minRad = (r1 <= r2) ? r1 : r2;
+					Real	maxRad = (r1 >= r2) ? r1 : r2;
 					
 
 
@@ -2418,6 +2420,87 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 						
 						debugFile.flush();
 					}
+					
+					
+					
+					if (!run_in_DEM_THM_mode && !first)
+					{
+						Body::id_t	id1 = por_it->get<2>();
+						Body::id_t	id2 = por_it->get<3>();
+						bool		pseudoS2S = por_it->get<9>();
+						
+						
+						if ( pseudoS2S )
+						{
+							const Sphere* s1	= dynamic_cast<Sphere*>(((*(scene->bodies))[id1])->shape.get());
+							const Sphere* s2	= dynamic_cast<Sphere*>(((*(scene->bodies))[id2])->shape.get());
+					
+
+							if (not s1 or not s2)
+							{
+								std::cerr << "\nCRITICAL ERROR: Only spheres are supported at the moment.\n";
+								stopRunningOnError();
+							}
+							
+							
+							Real	r1 = s1->radius;
+							Real	r2 = s2->radius;
+							Real	contactArea = pow((r1 + r2)/ 2.0, 2.0);
+							Real	minRad = (r1 <= r2) ? r1 : r2;
+							Real	maxRad = (r1 >= r2) ? r1 : r2;
+							
+							
+							const boost::shared_ptr<Interaction>&	I = scene->interactions->find(id1,id2);
+							
+							
+							if (I && I->isReal())
+							{
+								valueType						values;
+								const CohFrictMat*				cMat =  dynamic_cast<CohFrictMat*>(((*(scene->bodies))[id1])->material.get());
+								const GenericSpheresContact*	geom = dynamic_cast<GenericSpheresContact*>(I->geom.get());
+								const NormShearPhys*			phys = dynamic_cast<NormShearPhys*>(I->phys.get());
+								const ScGeom*					scm = dynamic_cast<ScGeom*>(I->geom.get());
+								const CohFrictPhys*				fPhys = dynamic_cast<CohFrictPhys*>(I->phys.get());
+								const Vector3r&					n = geom->normal;		// normalny wektor kontaktu pomiędzy kulkami
+								const Vector3r&					f = phys->normalForce;	// siła normalna między kulkami
+								const Vector3r&					s = phys->shearForce;	// siła tnąca (styczna) w punkcie kontaktu między kilkami
+
+
+								values.minRadius				= minRad;
+								values.maxRadius				= maxRad;
+								values.contactArea				= contactArea;
+								values.normalStress				= corrStress;
+								values.normalCohesion			= 0.0;
+								values.shearCohesion			= 0.0;
+								values.shearForce				= s.norm();
+								values.shearStress				= 0.0;
+								values.kn						= phys->kn;
+								values.ks						= phys->ks;
+								values.normalForce				= f.dot(n);
+								values.penetrationDepth			= scm->penetrationDepth;
+								values.normalAdhesion			= fPhys->normalAdhesion;
+								values.shearAdhesion			= fPhys->shearAdhesion;
+								values.normalForceVector		= f;
+								values.shearForceVector			= s;
+								values.contactPoint				= geom->contactPoint;
+								values.normalVect				= n;
+								values.isCohesive				= cMat->isCohesive;
+								values.tangensOfFrictionAngle	= fPhys->tangensOfFrictionAngle;
+								values.isReal					= true;
+
+								if (pathFinder_weight == "")
+									pathFinder_weight = "result := contactarea";
+
+								weight_value = equation_process(pathFinder_weight, values);
+								chModCounter += 1;
+							}
+							else
+								weight_value = 0.0;
+						}
+						else
+							weight_value = 0.0;
+					}
+					
 
 
 					if (!skipTransformation)
@@ -2444,6 +2527,12 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 					if (poreError) { std::cerr << "\nCRITICAL ERROR: Inserting pores connections failed.\n"; stopRunningOnError();}
 					/* ****************************************************************************************************************** */
 				}
+			}
+			
+			
+			if (!run_in_DEM_THM_mode && !first)
+			{
+				std::cerr << "\nINFO:   Graph weight has been defined for  " << chModCounter << "  T2T channels.\n\n";
 			}
 			/* ****************************************************************************************************************** */
 			/* ****************************************************************************************************************** */
@@ -4883,6 +4972,8 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 		// clear find interactions 
 		all_points_around_some_sphere_id.clear();
 		all_contacts_for_some_sphere_id.clear();
+		
+		noSkippedDucts = 0;
 		// ***************************************************************************************************
 		
 
@@ -4937,7 +5028,7 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 			// *************************************************************************************************
 			// Determine contacts between spheres: PART II
 			meshgener.determineContacts_part_II(scene, cracksSetOfAllInteractionsEver, cracksSetOfCurrentInteractions, contacts,
-									all_contacts_for_some_sphere_id, contactsList, first, writeSpheresContacts);
+									all_contacts_for_some_sphere_id, contactsList, first, writeSpheresContacts, noSkippedDucts, lost_contacts);
 
 			if (isPerformanceProfilerON)
 				timeMarker_1 = perfomanceProfiler("Determining contacts between spheres: PART II took", timeMarker_1);
@@ -5224,9 +5315,9 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 		if (isPerformanceProfilerON)
 			timeMarker_1 = perfomanceProfiler("Finding channels took (true option)", timeMarker_1);
 		//*************************************************************************************************
-
-
 		
+		
+
 		
 		//*************************************************************************************************
 		// Determine relation between OLD grid and NEW grid
@@ -5313,6 +5404,16 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 		//*************************************************************************************************
 		
 
+		
+		
+		//*************************************************************************************************
+		// Find lost contacts and modify T2T channels
+		if (!run_in_DEM_THM_mode)
+			searchs2s.modify_T2T_channels_by_lostConnections((use_old ? oldmT : mT), scene, pores, lost_contacts, refinedChannelConnections, all_channels_by_checksum);
+		//*************************************************************************************************
+		
+		
+		
 		
 		
 		//*************************************************************************************************
@@ -5471,7 +5572,7 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 		if (updateData)
 		{
 			chanConectionsDraw.clear();
-			for (std::vector<boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r>>::iterator it = refinedChannelConnections.begin(); it != refinedChannelConnections.end(); it++)
+			for (std::vector<boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r, bool>>::iterator it = refinedChannelConnections.begin(); it != refinedChannelConnections.end(); it++)
 				chanConectionsDraw.push_back(*it);
 
 			chanProblemDraw.clear();
@@ -5614,8 +5715,6 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 	{
 		first = true;
 		_firstShaleFlowRunCALC = true;
-		
-		waitForKeyboard();
 	}
 }
 
@@ -5985,11 +6084,12 @@ void GlExtra_VPNengine::render()
 			{
 				int ch_id=0;
 
-				for (std::vector<boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start */, Vector3r /* ch_end */> >::iterator ch_it = vpnDrawEngine->chanConectionsDraw.begin()
+				for (std::vector<boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start */, Vector3r /* ch_end */, bool> >::iterator ch_it = vpnDrawEngine->chanConectionsDraw.begin()
 					; ch_it != vpnDrawEngine->chanConectionsDraw.end() ; ch_it++ , ch_id++ )
 				{
 					bool drawChannel = false;
 					bool drawText = false;
+					bool isPseudoT2T = ch_it->get<9>();
 
 					if (drawChannelsFlowPath && (vpnDrawEngine->allChannelsOnPaths.size() > 0) )
 					{
@@ -6082,11 +6182,27 @@ void GlExtra_VPNengine::render()
 
 							glLineWidth(crack_lineThickness);
 						}
+						else if (!vpnDrawEngine->is_running_in_DEM_THM_mode && !drawChannelsFlowPath)
+						{
+							glColor3f(1,0.5,0.5);
+							
+							if ((ch_it->get<4>() == false))
+								glColor3f(0.5,1.0,0.5);
+							else
+							{
+								if (isPseudoT2T)
+								{
+									glColor3f(0.97265625,0.984375,0.4296875);
+									glLineWidth(lineThickness+8);
+								}
+							}
+						}
 						else
 						{
 							glColor3f(1,0.5,0.5);
 
-							if ((ch_it->get<4>() == false)) { glColor3f(0.5,1.0,0.5);}
+							if ((ch_it->get<4>() == false))
+								glColor3f(0.5,1.0,0.5);
 
 							glLineWidth(lineThickness+2);
 						}

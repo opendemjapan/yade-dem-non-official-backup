@@ -189,7 +189,7 @@ std::pair<Real,Vector3r> searchS2S::findDistanceBetweenCentersOfTwoPoreTriangles
 /// FIXME
 
 boost::tuple<
-	  std::vector<boost::tuple<int/*pore1*/,int/*pore2*/,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >
+	  std::vector<boost::tuple<int/*pore1*/,int/*pore2*/,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/, bool /* pseudo S2S */> >
 	, std::vector<Vector3r>
 	, std::vector<bool>
 	>
@@ -213,11 +213,11 @@ searchS2S::findPoreConnections(
 								, std::ofstream&													errorFile
 								, shaleTools&														stools
 								, bool																addMissedChannelsS2SonBoundaries
-								, std::multimap<string, boost::tuple<int, int, Body::id_t, Body::id_t, bool/* między trójkątami */, Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/>>&
+								, std::multimap<string, boost::tuple<int, int, Body::id_t, Body::id_t, bool/* między trójkątami */, Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/, bool /* pseudo S2S */>>&
 													all_channels_by_checksum /* pore_id , pore_id ; sphere_id , sphere_id */)
 {
 	bool														err = false;
-	std::vector<boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> > ret_channels; // pore_id , pore_id ; sphere_id , sphere_id
+	std::vector<boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/, bool /* pseudo S2S */> > ret_channels; // pore_id , pore_id ; sphere_id , sphere_id
 	std::vector<bool>											ret_problems; // FIXME - niepotrzebne
 	std::vector<Vector3r>										ret_centers;  // środki_kanałów_x_y[channel_id]
 	searchS2S													additionalChannels;
@@ -331,6 +331,7 @@ searchS2S::findPoreConnections(
 				, false                       , 0                , 0
 				, Vector3r(ctr1zz.x(),ctr1zz.y(),0)
 				, Vector3r(ctr2zz.x(),ctr2zz.y(),0)
+				, false
 				));
 			
 			if (opMode == debugMode )
@@ -441,6 +442,7 @@ searchS2S::findPoreConnections(
 				, true                       , pcWidth                , pcLen
 				, Vector3r(ctr1.x(),ctr1.y(),0)
 				, Vector3r(ctr2.x(),ctr2.y(),0)
+				, false
 				));
 
 			ret_centers.push_back(contact);
@@ -478,22 +480,17 @@ searchS2S::findPoreConnections(
 	
 	
 	if (addMissedChannelsS2SonBoundaries)
-	{
-		err = false;
 		err = findAditionalPoreConnections_S2S_on_boundaries(TT, scene, pores_individual_triangles, ret_channels, ret_centers, channelsMaterials, boundaryConditionsPointsStart,
 																	boundaryConditionsPointsEnd, nameOfDiffPermMaterial, changeHydrApertBetweenDifferentMaterials, channelsMaterials);
-	}
 	
 	
 	
 	
 	// UZUPEŁNIANIE BRAKUJĄCYCH KANAŁÓW S2S *************************************************************************
-	err = false;
 	err = findAditionalPoreConnections_S2S(TT, scene, pores_individual_triangles, ret_channels, ret_centers, channelsMaterials, boundaryConditionsPointsStart,
-																boundaryConditionsPointsEnd, nameOfDiffPermMaterial, changeHydrApertBetweenDifferentMaterials, channelsMaterials, true, all_channels_by_checksum);
+															boundaryConditionsPointsEnd, nameOfDiffPermMaterial, changeHydrApertBetweenDifferentMaterials, channelsMaterials, true, all_channels_by_checksum);
 
-	if (!err)
-		err = findAditionalPoreConnections_S2S(TT, scene, pores_individual_triangles, ret_channels, ret_centers, channelsMaterials, boundaryConditionsPointsStart,
+	err = findAditionalPoreConnections_S2S(TT, scene, pores_individual_triangles, ret_channels, ret_centers, channelsMaterials, boundaryConditionsPointsStart,
 																boundaryConditionsPointsEnd, nameOfDiffPermMaterial, changeHydrApertBetweenDifferentMaterials, channelsMaterials, false, all_channels_by_checksum);
 
 
@@ -537,7 +534,7 @@ bool searchS2S::findAditionalPoreConnections_S2S(
 											, Scene* scene
 											, std::vector<std::set<Face_handle_2D>>& pores_individual_triangles
 											, std::vector<boost::tuple<int,int,Body::id_t,Body::id_t,bool
-											, Real, Real , Vector3r , Vector3r >>& ret_channels
+											, Real, Real , Vector3r , Vector3r, bool >>& ret_channels
 											, std::vector<Vector3r>& ret_centers
 											, std::vector< std::pair<bool, std::string>>& retChannelsMaterials
 											, std::vector<Vector3r>& boundaryConditionsPointsStart
@@ -546,7 +543,7 @@ bool searchS2S::findAditionalPoreConnections_S2S(
 											, bool changeHydrApertBetweenDifferentMaterials
 											, std::vector< std::pair<bool, std::string> >& channelsMaterials
 											, bool startS2S
-											, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >&
+											, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/, bool> >&
 													all_channels_by_checksum /* pore_id , pore_id ; sphere_id , sphere_id */)
 {
 	bool		err = false;
@@ -555,9 +552,9 @@ bool searchS2S::findAditionalPoreConnections_S2S(
 	
 	
 	// UZUPEŁNIANIE BRAKUJĄCYCH KANAŁÓW S2S *************************************************************************
-	std::multimap<int, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >
+	std::multimap<int, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/, bool> >
 											all_channels_by_pore_no; // pore_id , pore_id ; sphere_id , sphere_id
-	std::multimap<Body::id_t, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >
+	std::multimap<Body::id_t, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/, bool> >
 											all_channels_by_body_id; // pore_id , pore_id ; sphere_id , sphere_id
 	std::map<int, Face_handle_2D>			pores_to_check;
 	int										pore_id = 0;
@@ -592,19 +589,19 @@ bool searchS2S::findAditionalPoreConnections_S2S(
 	//					Real		- długość kanału (jeżeli S2S to 0.0)
 	//					Vector3r	- punkt początkowy kanału
 	//					Vector3r	- punkt końcowy kanału
-	for (std::vector<boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real , Real , Vector3r , Vector3r >>::iterator it = ret_channels.begin(); it != ret_channels.end(); it++)
+	for (std::vector<boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real , Real , Vector3r , Vector3r, bool >>::iterator it = ret_channels.begin(); it != ret_channels.end(); it++)
 	{
 		Body::id_t		id_body_1 = it->get<2>();
 		Body::id_t		id_body_2 = it->get<3>();
 		string			checksum = generateChecksum(id_body_1, id_body_2);
 		
-		all_channels_by_pore_no.insert( std::pair<int, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real , Real , Vector3r , Vector3r >>(it->get<0>(), *it));
-		all_channels_by_pore_no.insert( std::pair<int, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real , Real , Vector3r , Vector3r >>(it->get<1>(), *it));
+		all_channels_by_pore_no.insert( std::pair<int, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real , Real , Vector3r , Vector3r, bool >>(it->get<0>(), *it));
+		all_channels_by_pore_no.insert( std::pair<int, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real , Real , Vector3r , Vector3r, bool >>(it->get<1>(), *it));
 		
-		all_channels_by_checksum.insert( std::pair<string, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real , Real , Vector3r , Vector3r >>(checksum, *it));
+		all_channels_by_checksum.insert( std::pair<string, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real , Real , Vector3r , Vector3r, bool >>(checksum, *it));
 		
-		all_channels_by_body_id.insert(std::pair<Body::id_t, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real , Real , Vector3r , Vector3r >>(id_body_1, *it));
-		all_channels_by_body_id.insert(std::pair<Body::id_t, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real , Real , Vector3r , Vector3r >>(id_body_2, *it));
+		all_channels_by_body_id.insert(std::pair<Body::id_t, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real , Real , Vector3r , Vector3r, bool >>(id_body_1, *it));
+		all_channels_by_body_id.insert(std::pair<Body::id_t, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real , Real , Vector3r , Vector3r, bool >>(id_body_2, *it));
 	}
 	
 	
@@ -708,7 +705,7 @@ bool searchS2S::findAditionalPoreConnections_S2S(
 			
 
 
-			boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r>	ch_tuple;
+			boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r, bool>	ch_tuple;
 			int			no_pore_1 = checkPoreNo;
 			int			no_pore_2 = foundPore;
 			bool		is_T2T = false;
@@ -727,9 +724,9 @@ bool searchS2S::findAditionalPoreConnections_S2S(
 			ch_start = Vector3r(ctr1.x(), ctr1.y(), 0.0);
 			ch_end = Vector3r(ctr2.x(), ctr2.y(), 0.0);
 
-			ch_tuple = boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r>(no_pore_1, no_pore_2, std::min(id_body_1, id_body_2), std::max(id_body_1, id_body_2), is_T2T, pcWidth, pcLen, ch_start, ch_end);
+			ch_tuple = boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r, bool>(no_pore_1, no_pore_2, std::min(id_body_1, id_body_2), std::max(id_body_1, id_body_2), is_T2T, pcWidth, pcLen, ch_start, ch_end, false);
 
-			all_channels_by_checksum.insert( std::pair<string, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real , Real , Vector3r , Vector3r >>(check_checksum, ch_tuple));
+			all_channels_by_checksum.insert( std::pair<string, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real , Real , Vector3r , Vector3r, bool >>(check_checksum, ch_tuple));
 			ret_channels.emplace(ret_channels.begin(), ch_tuple);
 
 			if (nameOfDiffPermMaterial != "")
@@ -869,7 +866,7 @@ bool searchS2S::findAditionalPoreConnections_S2S_on_boundaries(
 											, Scene* scene
 											, std::vector<std::set<Face_handle_2D>>& pores_individual_triangles
 											, std::vector<boost::tuple<int,int,Body::id_t,Body::id_t,bool
-											, Real, Real , Vector3r , Vector3r >>& ret_channels
+											, Real, Real , Vector3r , Vector3r, bool >>& ret_channels
 											, std::vector<Vector3r>& ret_centers
 											, std::vector< std::pair<bool, std::string>>& retChannelsMaterials
 											, std::vector<Vector3r>& boundaryConditionsPointsStart
@@ -1056,7 +1053,7 @@ bool searchS2S::findAditionalPoreConnections_S2S_on_boundaries(
 
 					if (m1)
 					{
-						boost::tuple<int,int,Body::id_t,Body::id_t,bool, Real, Real , Vector3r , Vector3r >	retDuct;
+						boost::tuple<int,int,Body::id_t,Body::id_t,bool, Real, Real , Vector3r , Vector3r, bool >	retDuct;
 						Face_handle_2D				face1 = *(pores_individual_triangles[curr_pore_no].begin());
 						Face_handle_2D				face2 = *(pores_individual_triangles[next_pore_no].begin());
 						K::Triangle_2				triangle1(face1 ->vertex(0)->point(),face1->vertex(1)->point(),face1->vertex(2)->point());
@@ -1080,8 +1077,8 @@ bool searchS2S::findAditionalPoreConnections_S2S_on_boundaries(
 						
 						if (spheresInCorners.find(curr_body_no) == spheresInCorners.end())
 						{
-							retDuct = boost::tuple<int,int,Body::id_t,Body::id_t,bool, Real, Real , Vector3r , Vector3r >(curr_pore_no, next_pore_no, std::min(curr_body_no, next_body_no), std::max(curr_body_no, next_body_no), false,
-															0.0, 0.0, sPoint, ePoint);
+							retDuct = boost::tuple<int,int,Body::id_t,Body::id_t,bool, Real, Real , Vector3r , Vector3r, bool >(curr_pore_no, next_pore_no, std::min(curr_body_no, next_body_no), std::max(curr_body_no, next_body_no), false,
+															0.0, 0.0, sPoint, ePoint, false);
 
 
 							ret_channels.emplace(ret_channels.begin(), retDuct);
@@ -1124,4 +1121,132 @@ bool searchS2S::findAditionalPoreConnections_S2S_on_boundaries(
 }
 
 
-} // end of namespace YAD
+
+void searchS2S::modify_T2T_channels_by_lostConnections(
+											Alpha_shape_2& TT
+											, Scene* scene
+											, std::vector<std::set<Face_handle_2D>>& pores
+											, std::map<string, boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id1 */, Body::id_t /* id2 */ > >& lost_contacts
+											, std::vector<boost::tuple<int, int,
+												Body::id_t		/* numer kulki 1 */, 
+												Body::id_t		/* numer kulki 2 */,
+												bool			/* true - kanał T2T, false - kanał S2S */,
+												Real			/* pcWidth */,
+												Real			/* pcLen */,
+												Vector3r		/* współrzędne początku */,
+												Vector3r		/* współrzędne końca */,
+												bool			/* pseudo S2S */
+											>>& channels
+											, std::multimap<string, boost::tuple<int, int, Body::id_t, Body::id_t, bool/* między trójkątami */, Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/, bool /* pseudo S2S */>>&
+											  all_channels_by_checksum)
+{
+	int		counter = 0;
+	
+	
+	
+	// PĘTLA PO POMINIĘTYCH KONTAKTACH
+	for (std::map<string, boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id1 */, Body::id_t /* id2 */ > >::iterator cit = lost_contacts.begin(); cit != lost_contacts.end(); cit++)
+	{
+		Body::id_t		id1 = cit->second.get<4>();
+		Body::id_t		id2 = cit->second.get<5>();
+		Point_2D		contactPoint = cit->second.get<0>();
+		Real			r1 = cit->second.get<1>();
+		Real			r2 = cit->second.get<2>();
+		Real			d = cit->second.get<3>();				// Odległość pomiędzy środkami kulek
+		Real			minDist = 1e20;
+		int				chanToModify = -1;
+		int				chanId = 0;
+		Real			pcWidth = 0.0;
+		Real			pcHeight = 0.0;
+		Vector3r		chStart(0.0, 0.0, 0.0);
+		Vector3r		chEnd(0.0, 0.0, 0.0);
+		int				porId1 = -1;
+		int				porId2 = -1;
+		string			checkSum = generateChecksum(id1, id2);
+		
+		
+		
+		if (all_channels_by_checksum.lower_bound(checkSum) != all_channels_by_checksum.end())
+		{
+			bool	found = false;
+			
+			for (std::multimap<string, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r, bool>>::iterator all_it = all_channels_by_checksum.lower_bound(checkSum);
+				all_it != all_channels_by_checksum.upper_bound(checkSum); all_it++)
+			{
+				bool	isT2T = all_it->second.get<4>();
+				
+				if (!isT2T)
+				{
+					found = true;
+					break;
+				}
+				else
+				{
+					bool	pseudoT2T = all_it->second.get<9>();
+					
+					if (pseudoT2T)
+					{
+						found = true;
+						break;
+					}
+				}
+			}
+			
+			if (found) continue;
+		}
+		
+		
+		// PĘTLA PO KANAŁACH
+		for (std::vector<boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r, bool>>::iterator it = channels.begin(); it != channels.end(); it++, chanId++)
+		{
+			bool		isT2T = (*it).get<4>();
+			Body::id_t	bid1 = (*it).get<2>();
+			Body::id_t	bid2 = (*it).get<3>();
+			bool		pseudoS2S = (*it).get<9>();
+			
+			if (isT2T && !pseudoS2S)
+			{
+				Vector3r	sp = (*it).get<7>();
+				Vector3r	ep = (*it).get<8>();
+				Point_2D	gcCennel( (ep[0]+sp[0])/2.0, (ep[1]+sp[1])/2.0);
+				Real		distSqr = pow( (gcCennel.x() - contactPoint.x()), 2.0) + pow( (gcCennel.y() - contactPoint.y()), 2.0);
+
+
+				if (distSqr < minDist)
+				{
+					minDist = distSqr;
+					chanToModify = chanId;
+					
+					porId1 = (*it).get<0>();
+					porId2 = (*it).get<1>();
+					pcWidth = (*it).get<5>();
+					pcHeight = (*it).get<6>();
+					chStart = sp;
+					chEnd = ep;
+				}
+			}
+		}
+		
+		
+		// ZMODYFIKUJ NUMERY KULEK W ZGUBIONYM KONTAKCIE PRZEZ KANAŁ T2T
+		if (chanToModify != -1)
+		{
+			boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r, bool>	mChan;
+			string																						checkSum = generateChecksum(id1, id2);
+			
+			
+			mChan = boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r, bool>(porId1, porId2, id1, id2, true, pcWidth, pcHeight, chStart, chEnd, true);
+			channels[chanToModify] = mChan;
+			all_channels_by_checksum.insert( std::pair<string, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r, bool>>(checkSum, mChan) );
+			
+			counter += 1;
+		}
+	}
+	
+	
+	std::cerr << "\nINFO:   The weights of  " << counter << "  T2T channels have been updated.\n";
+}
+
+
+
+} // end of namespace YADE

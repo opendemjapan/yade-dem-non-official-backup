@@ -64,6 +64,7 @@ public:
 	Real		pathFinder_circle_coeff;				/* pathFinder_circle_coeff * max. specimen dimension = radius of circle in which pathFinder is to be searching the main flow path */
 	Real		pathFinder_bottom_circle_coeff;			/* CRACK PREDICTION MODE: pathFinder_bottom_circle_coeff * max. specimen dimension = radius of circle in which crack_pathFinder is to be searching the start points. */
 	bool		pathFinder_vertical_limits;				/* true - the crack search limits are vertical, false - the crack search limits are horizontal */
+	bool		pathFinder_delete_crack_ends;			/* CRACK PREDICTION MODE: true - delete crack ends (T2T channels up to first S2S channel), false - do not delete crack ends. */
 	bool		writeCrackPathFinderResultsTofile;		/* Do you want to write Crack PathFinder results to file? No - false, Yes - true. */
 	
 	
@@ -77,7 +78,9 @@ public:
 											, std::vector<std::string> isMainFlowPath
 											, std::set<int>& channelsOnPath
 											, Real specimenMaxSize
-											, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum);
+											, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r, bool> >& all_channels_by_checksum
+											, int coresNumber
+											, int chunkNo);
 	
 	
 	
@@ -151,6 +154,8 @@ private:
 	std::pair< bool, Eigen::Vector3d >					getIntersecPoint_2_Segements(Eigen::Vector3d sPoint1, Eigen::Vector3d ePoint1, Eigen::Vector3d sPoint2, Eigen::Vector3d ePoint2);
 	
 	int													findChannel(std::map<int, std::pair<int, int>>& channelsList, int sPoreNo, int ePoreNo);
+	
+	Eigen::Vector3d										getEndPoint(fluidflowsystem& porecracksys, Eigen::Vector3d startPoint, std::set<int>& poresList, Real specimenMaxSize);
 	// *****************************************************************************
 	
 	
@@ -163,10 +168,13 @@ private:
 																	, std::set<int>& channelsOnPath
 																	, Real specimenMaxSize
 																	, Eigen::Vector3d startPoint
-																	, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum);
+																	, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r, bool> >& all_channels_by_checksum
+																	, int coresNumber
+																	, int chunkNo);
 	
 	bool												crack_treeGenerator(std::pair< int, int >& startFrom, fluidflowsystem& porecracksys, Real specimenMaxSize, Eigen::Vector3d startPoint, std::set<int>& channelsOnPath,
-																				std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum);
+																				std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r, bool> >& all_channels_by_checksum,
+																				int coresNumber, int chunkNo);
 	
 	// new list pore no., pore no. in old list
 	std::set<int>										generatePoresList(fluidflowsystem& porecracksys, Real specimenMaxSize, Eigen::Vector3d startPoint);
@@ -181,11 +189,12 @@ private:
 	
 	bool												generateCrackTree(std::pair< int, int >& startFrom, fluidflowsystem& porecracksys, std::set<int>& poresList, std::map<int, std::pair<int, int>>& channelsList,
 																			std::set<int>& channelsOnPath, std::vector<int>& golePoresList, std::vector<int>& sourcePoresList,
-																			std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum);
+																			std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r, bool> >& all_channels_by_checksum,
+																			Real specimenMaxSize, int coresNumber, int chunkNo);
 	
 	void												writeCrackPathToFile(fluidflowsystem& porecracksys, std::list<int>& selectedPath);
 	
-	std::map<string, int>								getChannelS2Ssegments(std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum);
+	std::map<string, int>								getChannelS2Ssegments(std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r, bool> >& all_channels_by_checksum);
 	// *****************************************************************************
 
 };

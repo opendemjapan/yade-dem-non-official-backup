@@ -375,6 +375,7 @@ bool poresysflow::initPoreSystem(Real psInitPress, Real psInitTemp, Real psFillR
 		cfinder.pathFinder_bottom_circle_coeff = pathFinder_bottom_circle_coeff;
 		cfinder.pathFinder_vertical_limits = pathFinder_vertical_limits;
 		cfinder.writeCrackPathFinderResultsTofile = writeCrackPathFinderResultsTofile;
+		cfinder.pathFinder_delete_crack_ends = pathFinder_delete_crack_ends;
 	}
 
 
@@ -1173,7 +1174,7 @@ std::pair<bool, Real> poresysflow::transformResults(int noPores_OldGrid, fluidfl
  * Function returns error status
  */
 std::pair<bool, Real> poresysflow::runSimulation(Real prev_dT, Real curr_dT, Real dt_CFD, bool skipTransformation, Real specimenMaxSize,
-													std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum)
+													std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r, bool> >& all_channels_by_checksum)
 {
 	std::pair<bool, Real>	runErr;
 	static int				noPores_NewGrid = 0;
@@ -1386,7 +1387,7 @@ std::pair<bool, Real> poresysflow::runSimulation(Real prev_dT, Real curr_dT, Rea
 	if (!run_in_DEM_THM_mode)
 	{
 		cfinder.crack_generateCrackPaths(porecracksys, firstIterStartPoint, _opMode, _debugFile, _incNumber, _errorFile,
-											startPointsBC, endPointsBC, isMainFlowPath, channelsOnPath, specimenMaxSize, all_channels_by_checksum);
+											startPointsBC, endPointsBC, isMainFlowPath, channelsOnPath, specimenMaxSize, all_channels_by_checksum, coresNumber, chunkNo);
 		
 		if (isPerformanceProfilerON) timeMarker_1 = perfomanceProfiler("Running Crack Prediction", timeMarker_1);
 	}

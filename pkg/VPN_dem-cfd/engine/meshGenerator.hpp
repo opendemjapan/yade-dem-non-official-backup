@@ -63,7 +63,9 @@ public:
 										, std::map<Body::id_t, std::set< boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id2 */ > > >&	all_contacts_for_some_sphere_id
 										, std::multimap< Body::id_t, Body::id_t>&																	contactsList
 										, bool																										first
-										, bool																										writeSpheresContacts);
+										, bool																										writeSpheresContacts
+										, int&																										noSkippedDucts
+										, std::map<string, boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id1 */, Body::id_t /* id2 */ > >& lost_contacts);
 	
 	void	drawCircles(
 										Scene*																										scene
@@ -85,29 +87,6 @@ public:
 										, Real																										BB_x_max
 										, Real																										BB_y_min
 										, Real																										BB_y_max);
-	
-	
-	void	drawCircles_v1(
-										Scene*																										scene
-										, std::map<Body::id_t, std::tuple<Real, Real, Real, Real>>&													cellMaterials
-										, bool																										first
-										, bool																										writeSpheresContacts
-										, Real&																										maxSphereRadius
-										, std::map< Body::id_t, std::pair< Vector3r, Real > >&														spheresList
-										, Real&																										avgDiameter
-										, int&																										countSpheres
-										, Real&																										minRadius
-										, std::map<Body::id_t, std::set< boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id2 */ > > >&	all_contacts_for_some_sphere_id
-										, std::vector<Point_2D>&																					points_2d
-										, std::map<Body::id_t , std::vector<Point_2D> >&															all_points_around_some_sphere_id
-										, int&																										noOutOfBox
-										, std::set<std::pair<Point_2D, Body::id_t > >&																centers_2d
-										, Real																										angleInc
-										, Real																										BB_x_min
-										, Real																										BB_x_max
-										, Real																										BB_y_min
-										, Real																										BB_y_max);
-	
 	
 	void	addContactPoints(
 										std::vector<Vector3r>&																						contacts
@@ -146,8 +125,8 @@ public:
 private:
 	
 	
-	bool	pointInSphere(Vector3r spherePos, Real sphereRad, Vector3r point);
-	
+	bool			pointInSphere(Vector3r spherePos, Real sphereRad, Vector3r point);
+	std::string		generateChecksum(Body::id_t sphere_1, Body::id_t sphere_2);
 
 
 };

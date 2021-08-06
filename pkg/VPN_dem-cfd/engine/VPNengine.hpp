@@ -194,9 +194,9 @@ class VPNengine : public Engine
 									Real			/* pcWidth */,
 									Real			/* pcLen */,
 									Vector3r		/* współrzędne początku */,
-									Vector3r		/* współrzędne końca */
-								>>										channelConnections,
-																		channelConnectionsDraw,
+									Vector3r		/* współrzędne końca */,
+									bool			/* pseudo S2S kanał*/
+								>>										channelConnectionsDraw,
 																		refinedChannelConnections;
 
         std::vector< boost::tuple<int, int, Body::id_t, Body::id_t> >	/* no. pore 1, no. pore 2, no. sphere 1, no. sphere 2 */
@@ -206,6 +206,8 @@ class VPNengine : public Engine
 																		,channelCentersDraw;
         std::vector<bool>												channelProblems
 																		,channelProblemsDraw;
+		
+		int																noSkippedDucts;
 
         std::set<std::pair<Face_handle_2D, Body::id_t> >				facesInsideSpheres2d;
 
@@ -215,7 +217,7 @@ class VPNengine : public Engine
 																		sphereNeighborsInsideOutside
 																		,sphereNeighborsInsideOutside__GROUPS;
 		
-		std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >
+		std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/, bool /* pseudo S2S */> >
 																		all_channels_by_checksum /* pore_id , pore_id ; sphere_id , sphere_id */;
 
         std::mutex														draw_mutex;
@@ -233,7 +235,7 @@ class VPNengine : public Engine
         std::set<Face_handle_2D>										trianDraw;
         std::set<boost::tuple<Point_2D, int, Face_handle_2D> >			triangleCentersDraw;
         std::set<Body::id_t>											centersDraw;
-        std::vector<boost::tuple<int, int, Body::id_t,Body::id_t, bool, Real, Real, Vector3r, Vector3r> >
+        std::vector<boost::tuple<int, int, Body::id_t,Body::id_t, bool, Real, Real, Vector3r, Vector3r, bool> >
 																		chanConectionsDraw;
         std::vector<bool>												chanProblemDraw;
         std::vector<Vector3r>											chanCentersDraw;
@@ -335,7 +337,7 @@ class VPNengine : public Engine
 																		   ,bool& _firstShaleFlowRun
 																		   ,std::vector<Real>& por_vol
 																		   ,std::vector<std::set<Face_handle_2D> >& por
-																		   ,std::vector<boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start */, Vector3r /* ch_end */> >& ch_con
+																		   ,std::vector<boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start */, Vector3r /* ch_end */, bool> >& ch_con
 																		   ,std::vector<std::map<int,Real> >&
 																		   ,std::map<int, int>& boundaryPores
 																		   ,std::map<int, int>& thermal_boundaryPores
@@ -352,7 +354,7 @@ class VPNengine : public Engine
 																		   ,Real avgSphereDiam
 																		   ,Real specPorosity
 																		   ,long int& timeMarker_1
-																		   ,std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r> >& all_channels_by_checksum);
+																		   ,std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r, bool> >& all_channels_by_checksum);
 
 
 		std::map<int, int>			findPoresAlongLine_alpha(Alpha_shape_2& TT, std::vector<std::set<Face_handle_2D> >& pors);
@@ -418,9 +420,11 @@ class VPNengine : public Engine
 
 		std::map<Body::id_t, std::set< boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id2 */ > > >	all_contacts_for_some_sphere_id;
 		std::map<Body::id_t , std::vector<Point_2D> >															all_points_around_some_sphere_id;
-		boost::tuple<std::vector<boost::tuple<int/*pore1*/,int/*pore2*/,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >
+		boost::tuple<std::vector<boost::tuple<int/*pore1*/,int/*pore2*/,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/, bool> >
 					, std::vector<Vector3r>
 					, std::vector<bool> >																		findPoreConnect;
+		
+		std::map<string, boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id1 */, Body::id_t /* id2 */ > >	lost_contacts;
 		
 		bool										is_running_in_DEM_THM_mode;
 		// *************************************************************************************************
@@ -610,6 +614,7 @@ class VPNengine : public Engine
 			// ONLY FOR run_in_DEM_THM_mode=false
 			((Real,pathFinder_bottom_circle_coeff,				0.1,,"CRACK PREDICTION MODE: pathFinder_bottom_circle_coeff * max. specimen dimension = radius of circle in which crack_pathFinder is to be searching the start points."))
 			((bool,pathFinder_vertical_limits,					true,,"CRACK PREDICTION MODE: true - the crack search limits are vertical, false - the crack search limits are horizontal."))
+			((bool,pathFinder_delete_crack_ends,				false,,"CRACK PREDICTION MODE: true - delete crack ends (T2T channels up to first S2S channel), false - do not delete crack ends."))
 			((std::string,pathFinder_weight,					"",,"CRACK PREDICTION MODE: string defining expression for computing graph weights."))
 			
 

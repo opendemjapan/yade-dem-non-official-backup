@@ -176,7 +176,8 @@ public:
     bool pathfinderCriterion_global_local;		/* true - length and main flow path vetor are computed for total current flow path, false - length and main flow path vetor are computed for cleared zero values of start point. */
     Real pathFinder_circle_coeff;				/* pathFinder_circle_coeff * max. specimen dimension = radius of circle in which pathFinder is to be searching the main flow path */
 	Real pathFinder_bottom_circle_coeff;		/* CRACK PREDICTION MODE: pathFinder_bottom_circle_coeff * max. specimen dimension = radius of circle in which crack_pathFinder is to be searching the start points. */
-	bool pathFinder_vertical_limits;				/* true - the crack search limits are vertical, false - the crack search limits are horizontal */
+	bool pathFinder_vertical_limits;			/* true - the crack search limits are vertical, false - the crack search limits are horizontal */
+	bool pathFinder_delete_crack_ends;			/* CRACK PREDICTION MODE: true - delete crack ends (T2T channels up to first S2S channel), false - do not delete crack ends. */
     Real lengthWeightValue;						/* Weigth of path distance in sniffer */
 	bool run_in_DEM_THM_mode;
 
@@ -202,7 +203,7 @@ public:
 	
 	
     /* FLUID FLOW PUBLIC METHODS ******************************************** */
-    std::pair<bool, Real> runSimulation(Real, Real, Real, bool, Real, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/> >&);
+    std::pair<bool, Real> runSimulation(Real, Real, Real, bool, Real, std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool/* między trójkątami */,Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/, bool> >&);
     bool initPoreSystem(Real, Real, Real);
     void setRunMode(int);
     void reopenDebugFile();
