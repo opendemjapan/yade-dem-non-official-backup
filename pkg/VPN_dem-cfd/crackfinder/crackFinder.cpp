@@ -1062,7 +1062,7 @@ bool crackFinder::crack_generateCrackPaths(fluidflowsystem& porecracksys
 			/* ERROR: Can't find any start point */
 			char buffor[100];
 			
-			sprintf(buffor, "Can't find any PRINCIPLE FLOW VECTOR."); writeToErrorFile(buffor, _errorFile);
+			sprintf(buffor, "ERROR: In Crack Prediction, Can't find any PRINCIPLE FLOW VECTOR."); writeToErrorFile(buffor, _errorFile);
 			return true;
 		}
 		
@@ -1111,7 +1111,7 @@ bool crackFinder::crack_generateCrackPaths(fluidflowsystem& porecracksys
 	else
 	{
 		if (!isQuietMode)
-			std::cerr << "INFO: Start channel hasn't been found. Crack path prediction can't start.\n";
+			std::cerr << "ERROR: In Crack Prediction, Start channel hasn't been found. Crack path prediction can't start.\n";
 	}
 	/* ************************************************ */
 
@@ -1228,7 +1228,7 @@ bool crackFinder::crack_pathFinder(long int incNumber, std::pair< int, int > sta
 	{
 		// FLOW TREE HASN'T BEEN GENERATED
 		isCrackPathFound = false;
-		std::cerr << "WARNING: Crack tree hasn't been found.\n";
+		std::cerr << "ERROR: In Crack Prodiction, Crack tree hasn't been found.\n";
 	}
 	/* **************************************** */
 	
@@ -1482,7 +1482,7 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 			else
 			{
 				weights[counter] = 0.0;
-				std::cerr << "WARNING:   Weight of S2S channel = " << weights[counter] << "\n";
+				std::cerr << "\nWARNING:   Wrong weight of S2S channel = " << weights[counter] << ",   channel no. = " << cDuct.chNumber << "\n\n";
 			}
 		}
 		else
@@ -1510,8 +1510,8 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 	
 	
 	// MESSAGES TO DISPLAY ************************************************
-	std::cerr << "INFO:    Graph has been generated\n\n";
-	std::cerr << "INFO:    Searching for the shortest crack starts:\n";
+	std::cerr << "\nINFO:    Graph has been generated\n\n";
+	std::cerr << "INFO:    Searching for the shortest crack starts:\n\n";
 	
 	if (writeMainPathTrackerToFile)
 	{
@@ -1568,7 +1568,7 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 
 		std::cerr << "\n              Map of shotest paths has been generated\n";
 		
-		graphCoreNumber = (int)((golePoresSize + 2) / 3);
+		graphCoreNumber = (int)((golePoresSize + 1) / 2);
 		if (graphCoreNumber > coresNumber) graphCoreNumber = coresNumber;
 		
 
@@ -1588,15 +1588,12 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 			current = goal;
 			
 			
-			if (i == 0)
-			{
-				path.clear();
-				pathChannels.clear();
-			}
+			path.clear();
+			pathChannels.clear();
 			
 			
 			// MESSAGES TO DISPLAY ************************************************
-			std::cerr << "\n              Searching shortest path to vertex no. = " << golePoresList[i] << "\n";
+			std::cerr << "\n              Searching for shortest path to vertex no. = " << golePoresList[i] << "\n";
 			
 			if (writeMainPathTrackerToFile)
 			{
@@ -1615,8 +1612,6 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 				
 				continue;
 			}
-			
-			std::cerr << "              Path length = " << distance << "\n";
 
 			while (current != s)
 			{
@@ -1626,7 +1621,7 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 			path.push_back(s);
 			
 
-			std::cerr << "              Found shortest path of segments no. = " << path.size() << "\n";
+			std::cerr << "              Found shortest path of segments no. = " << path.size() << "   and total weight = " << distance << "\n";
 			
 			// MESSAGES TO DISPLAY ************************************************
 			if (writeMainPathTrackerToFile)
@@ -1669,12 +1664,11 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 				}
 			}
 			
-			path.clear();
-
 			paths.push_back(std::pair<Real, std::vector<int>>(distance, pathChannels));
-			
-			pathChannels.clear();
 		}
+		
+		path.clear();
+		pathChannels.clear();
 		// END OF FINDING SHORTEST PATHS IN THE TREE **************************
 		// ********************************************************************
 	}		
@@ -1695,7 +1689,7 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 	
 	
 	// MESSAGES TO DISPLAY ************************************************
-	std::cerr << "\n         Start choosing the shortest path :\n";
+	std::cerr << "\n         Starting to choose the shortest path :\n";
 	
 	if (writeMainPathTrackerToFile)
 	{
@@ -1782,6 +1776,9 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 		// ********************************************************************
 		
 		
+		
+		
+		
 		// REWRITE PATH TO THE LIST OF CHANNELS
 		for (std::list<int>::iterator it = selectedPath.begin(); it != selectedPath.end(); it++)
 			channelsOnPath.insert(*it);
@@ -1795,7 +1792,7 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 		if (is_success)
 		{
 			// MESSAGES TO DISPLAY ************************************************
-			std::cerr << "\nINFO:   Crack  " << pos << "  has been found.   Crack total weight = " << minDistance << ".   Number of edges = " << channelsOnPath.size() << "\n";
+			std::cerr << "\nINFO:   Crack  " << pos << "  has been found.   Crack total weight = " << minDistance << ".   Number of edges = " << channelsOnPath.size() << "\n\n";
 
 			if (writeMainPathTrackerToFile)
 			{
@@ -1807,7 +1804,7 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 		else
 		{
 			// MESSAGES TO DISPLAY ************************************************
-			std::cerr << "\nWARNING:   Crack hasn't been found.\n";
+			std::cerr << "\nERROR:   Crack hasn't been found.\n\n";
 
 			if (writeMainPathTrackerToFile)
 			{
@@ -1822,7 +1819,7 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 		is_success = false;
 		
 		// MESSAGES TO DISPLAY ************************************************
-		std::cerr << "\nWARNING:   Crack hasn't been found.\n";
+		std::cerr << "\nERROR:   Crack hasn't been found.\n\n";
 		
 		if (writeMainPathTrackerToFile)
 		{

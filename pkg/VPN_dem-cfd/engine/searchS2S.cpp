@@ -478,7 +478,7 @@ searchS2S::findPoreConnections(
 	
 
 	
-	
+	err = false;
 	if (addMissedChannelsS2SonBoundaries)
 		err = findAditionalPoreConnections_S2S_on_boundaries(TT, scene, pores_individual_triangles, ret_channels, ret_centers, channelsMaterials, boundaryConditionsPointsStart,
 																	boundaryConditionsPointsEnd, nameOfDiffPermMaterial, changeHydrApertBetweenDifferentMaterials, channelsMaterials);
@@ -487,10 +487,12 @@ searchS2S::findPoreConnections(
 	
 	
 	// UZUPEŁNIANIE BRAKUJĄCYCH KANAŁÓW S2S *************************************************************************
-	err = findAditionalPoreConnections_S2S(TT, scene, pores_individual_triangles, ret_channels, ret_centers, channelsMaterials, boundaryConditionsPointsStart,
+	if (!err)
+		err = findAditionalPoreConnections_S2S(TT, scene, pores_individual_triangles, ret_channels, ret_centers, channelsMaterials, boundaryConditionsPointsStart,
 															boundaryConditionsPointsEnd, nameOfDiffPermMaterial, changeHydrApertBetweenDifferentMaterials, channelsMaterials, true, all_channels_by_checksum);
 
-	err = findAditionalPoreConnections_S2S(TT, scene, pores_individual_triangles, ret_channels, ret_centers, channelsMaterials, boundaryConditionsPointsStart,
+	if (!err)
+		err = findAditionalPoreConnections_S2S(TT, scene, pores_individual_triangles, ret_channels, ret_centers, channelsMaterials, boundaryConditionsPointsStart,
 																boundaryConditionsPointsEnd, nameOfDiffPermMaterial, changeHydrApertBetweenDifferentMaterials, channelsMaterials, false, all_channels_by_checksum);
 
 
