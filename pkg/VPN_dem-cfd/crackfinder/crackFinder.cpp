@@ -1563,7 +1563,7 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 
 		
 
-		graphCoreNumber = (int)((golePoresSize + 1) / 2);
+		graphCoreNumber = (int)( (double)((golePoresSize + 2) / 3) );
 		if (graphCoreNumber > coresNumber) graphCoreNumber = coresNumber;
 		
 		
