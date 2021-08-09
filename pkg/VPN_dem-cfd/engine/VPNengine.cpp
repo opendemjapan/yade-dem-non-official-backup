@@ -2532,7 +2532,7 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 			
 			if (!run_in_DEM_THM_mode && !first)
 			{
-				std::cerr << "\nINFO:   Graph weight has been defined for  " << chModCounter << "  T2T channels.\n\n";
+				std::cerr << "\nINFO: Graph weight has been defined for  " << chModCounter << "  T2T channels.\n\n";
 			}
 			/* ****************************************************************************************************************** */
 			/* ****************************************************************************************************************** */
@@ -4579,6 +4579,7 @@ void VPNengine::initErrorFile()
 Real VPNengine::getMinEdgeLengthInTriang(Triang_2D& TT, std::set<Point_2D>& alphaPoints)
 {
 	Real				minLen	= 1e20;
+	Real				maxLen	= -1e20;
 	Real				len = 0.0;
 
 	
@@ -4596,6 +4597,9 @@ Real VPNengine::getMinEdgeLengthInTriang(Triang_2D& TT, std::set<Point_2D>& alph
 
 			if (len < minLen)
 				minLen = len;
+			
+			if (len > maxLen)
+				maxLen = len;
 
 			alphaPoints.insert(seg.source());
 			alphaPoints.insert(seg.target());
@@ -4696,25 +4700,8 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 		countSpheres = 0;
 		
 		is_running_in_DEM_THM_mode = run_in_DEM_THM_mode;
-		
-		trianglesCenterPoreIdVol_p1_p2_p3.clear();
-		trianglesCenterSphereIdVol_p1_p2_p3.clear();
-		cracksSetOfAllInteractionsEver.clear();
-		
-		boundaryPores.clear();
-		thermal_boundaryPores.clear();
-		boundaryCells.clear();
-		contacts.clear();
-		centers_2d.clear();
-		points_2d.clear();
-		all_contacts_for_some_sphere_id.clear();
-		all_points_around_some_sphere_id.clear();
+
 		ineractionsOverlaps.clear();
-		spheresPositions.clear();
-		
-		spheresList.clear();
-		contactsList.clear();
-		newAlphaPoints.clear();
 		
 		
 		/* INITIATE Modules ********************** */
@@ -4768,6 +4755,15 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
         
         if (maxIterBetweenRemeshing == 0)
             maxIterBetweenRemeshing = std::numeric_limits<long int>::max() - 1;
+		
+		
+		// INITIATE STOOLS
+		stools.floatPrec = floatPrec;
+		stools.isQuietMode = isQuietMode;
+
+		// INITIATE ATOOLS
+		atools.floatPrec = floatPrec;
+		atools.isQuietMode = isQuietMode;
     }
 	else
 	{
@@ -4794,9 +4790,6 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 			spheresFile.open(fpath, std::ofstream::trunc);
 			spheresFile << "LIST OF SPHERES AND THEIR CONTACTS:   Iteration no. = " << engineIter << ",   Time = " << asctime(timeinfo) << "\n\n";
 		}
-
-		spheresList.clear();
-		contactsList.clear();
 	}
 	else if (spheresFile.is_open())
 		spheresFile.close();
@@ -4829,16 +4822,7 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 	}
 	
 	
-	
 
-	// INITIATE STOOLS
-	stools.floatPrec = floatPrec;
-	stools.isQuietMode = isQuietMode;
-	
-	// INITIATE ATOOLS
-	atools.floatPrec = floatPrec;
-	atools.isQuietMode = isQuietMode;
-	
 	
 	
 	if (isRemeshingControlLogged)
@@ -4945,35 +4929,40 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 		std::cerr << "INFO: STARTING REMESHING...\n";
 
 
-		// Containers have to be prepared for next remeshing *************************************************
-		points_2d.clear();
-		centers_2d.clear();
-		cracksSetOfCurrentInteractions.clear();
-		cracksSetOfDeletedInteractions.clear();
-		boundaryPores.clear();
-		boundaryCells.clear();
-		thermal_boundaryPores.clear();
-		cPores.clear();
-		cCells.clear();
-		contacts.clear();
-		channelsMaterials.clear();
-		sphereNeighborsInsideOutside__GROUPS.clear();
-		sphereNeighborsInsideOutside.clear();
-		materialsInSphereTriangles.clear();
-		allChannelsOnPaths.clear();
-		cellMaterials.clear();
-		faces_in_contact_with_spheres.clear();
-		refinedChannelConnections.clear();
-		facesInsideSpheres2d.clear();
-		sphereCenters.clear();
-		channelsS2S.clear();
-		
+		// CONTAINERS HAVE TO BE PREPARED FOR NEXT REMESHING *************************************************
+		{
+			points_2d.clear();
+			centers_2d.clear();
+			allInteractions.clear();
+			boundaryPores.clear();
+			boundaryCells.clear();
+			thermal_boundaryPores.clear();
+			cPores.clear();
+			cCells.clear();
+			contacts.clear();
+			channelsMaterials.clear();
+			sphereNeighborsInsideOutside__GROUPS.clear();
+			sphereNeighborsInsideOutside.clear();
+			materialsInSphereTriangles.clear();
+			allChannelsOnPaths.clear();
+			cellMaterials.clear();
+			faces_in_contact_with_spheres.clear();
+			refinedChannelConnections.clear();
+			facesInsideSpheres2d.clear();
+			sphereCenters.clear();
+			channelsS2S.clear();
+			trianglesCenterPoreIdVol_p1_p2_p3.clear();
+			trianglesCenterSphereIdVol_p1_p2_p3.clear();
+			spheresList.clear();
+			contactsList.clear();
 
-		// clear find interactions 
-		all_points_around_some_sphere_id.clear();
-		all_contacts_for_some_sphere_id.clear();
-		
-		noSkippedDucts = 0;
+
+			// clear find interactions 
+			all_points_around_some_sphere_id.clear();
+			all_contacts_for_some_sphere_id.clear();
+
+			noSkippedDucts = 0;
+		}
 		// ***************************************************************************************************
 		
 
@@ -5017,7 +5006,7 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 		{
 			// *************************************************************************************************
 			// Determine contacts between spheres: PART I
-			meshgener.determineContacts_part_I(scene, cracksSetOfAllInteractionsEver, cracksSetOfCurrentInteractions);
+			meshgener.determineContacts_part_I(scene, allInteractions);
 
 			if (isPerformanceProfilerON)
 				timeMarker_1 = perfomanceProfiler("Determining contacts between spheres: PART I took", timeMarker_1);
@@ -5027,7 +5016,7 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 
 			// *************************************************************************************************
 			// Determine contacts between spheres: PART II
-			meshgener.determineContacts_part_II(scene, cracksSetOfAllInteractionsEver, cracksSetOfCurrentInteractions, contacts,
+			meshgener.determineContacts_part_II(scene, allInteractions, contacts,
 									all_contacts_for_some_sphere_id, contactsList, first, writeSpheresContacts, noSkippedDucts, lost_contacts);
 
 			if (isPerformanceProfilerON)
@@ -5152,13 +5141,21 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 		{
 			oldmT.make_alpha_shape(newAlphaPoints.begin(),newAlphaPoints.end());
 			oldmT.set_mode(Alpha_shape_2::REGULARIZED);
-			oldmT.set_alpha(minL/alphaShape2DCoeff);
+			
+			if (run_in_DEM_THM_mode)
+				oldmT.set_alpha( minL / alphaShape2DCoeff);
+			else
+				oldmT.set_alpha( (*oldmT.find_optimal_alpha(1)) * alphaShape2DCoeff);
 		}
 		else
 		{
 			mT.make_alpha_shape(newAlphaPoints.begin(),newAlphaPoints.end());
 			mT.set_mode(Alpha_shape_2::REGULARIZED);
-			mT.set_alpha(minL/alphaShape2DCoeff);
+			
+			if (run_in_DEM_THM_mode)
+				mT.set_alpha( minL / alphaShape2DCoeff);
+			else
+				mT.set_alpha( (*mT.find_optimal_alpha(1)) * alphaShape2DCoeff);
 		}
 
 
@@ -5240,13 +5237,21 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 				{
 					oldmT.make_alpha_shape(newAlphaPoints.begin(),newAlphaPoints.end());
 					oldmT.set_mode(Alpha_shape_2::REGULARIZED);
-					oldmT.set_alpha(minL/alphaShape2DCoeff);
+					
+					if (run_in_DEM_THM_mode)
+						oldmT.set_alpha( minL / alphaShape2DCoeff);
+					else
+						oldmT.set_alpha( (*oldmT.find_optimal_alpha(1)) * alphaShape2DCoeff);
 				}
 				else
 				{
 					mT.make_alpha_shape(newAlphaPoints.begin(),newAlphaPoints.end());
 					mT.set_mode(Alpha_shape_2::REGULARIZED);
-					mT.set_alpha(minL/alphaShape2DCoeff);
+					
+					if (run_in_DEM_THM_mode)
+						mT.set_alpha( minL / alphaShape2DCoeff);
+					else
+						mT.set_alpha( (*mT.find_optimal_alpha(1)) * alphaShape2DCoeff);
 				}
 				//*************************************************************************************************
 

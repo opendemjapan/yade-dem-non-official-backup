@@ -3761,7 +3761,7 @@ bool flowTools::pathFinder(int noPath, long int incNumber, std::pair< int, int >
 			std::cerr << "WARNING: Main flow path hasn't been found.\n";
 		
 		if (!foundTopPeakchannel)
-			std::cerr << "WARNING: Top peak duct han't been foud and in consequence, main flow path hasn't been found as well.\n";
+			std::cerr << "WARNING: Top peak duct han't been found and in consequence, main flow path hasn't been found as well.\n";
 	}
 	/* **************************************** */
 	

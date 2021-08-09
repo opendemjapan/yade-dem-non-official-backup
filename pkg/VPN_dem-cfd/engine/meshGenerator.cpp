@@ -72,7 +72,7 @@ bool meshGenerator::pointInSphere(Vector3r spherePos, Real sphereRad, Vector3r p
 	bool		isInSphere = false;
 	
 	Vector3r	difference = spherePos - point;
-	Real		distance = fabs(difference.norm())*0.99999999;
+	Real		distance = fabs(difference.norm()) * 0.9999999;
   
 
 	if (distance <= sphereRad)
@@ -85,8 +85,7 @@ bool meshGenerator::pointInSphere(Vector3r spherePos, Real sphereRad, Vector3r p
 
 void meshGenerator::determineContacts_part_I(
 										Scene*											scene
-										, std::set<std::pair<Body::id_t,Body::id_t> >&	cracksSetOfAllInteractionsEver
-										, std::set<std::pair<Body::id_t,Body::id_t> >&	cracksSetOfCurrentInteractions)
+										, std::set<std::pair<Body::id_t,Body::id_t> >&	allInteractions)
 {
 	// Determine contacts between spheres: PART I
 	for (const auto& I : *scene->interactions)
@@ -99,11 +98,8 @@ void meshGenerator::determineContacts_part_I(
 		const Sphere* s2 = dynamic_cast<Sphere*>(((*(scene->bodies))[id2])->shape.get());
 
 		if (s1 and s2)
-		{
 			// cracks allowed only between spheres
-			cracksSetOfAllInteractionsEver.insert(std::make_pair(std::min(id1,id2),std::max(id1,id2)));
-			cracksSetOfCurrentInteractions.insert(std::make_pair(std::min(id1,id2),std::max(id1,id2)));
-		}
+			allInteractions.insert(std::make_pair(std::min(id1,id2),std::max(id1,id2)));
 	}
 }
 
@@ -111,8 +107,7 @@ void meshGenerator::determineContacts_part_I(
 
 void meshGenerator::determineContacts_part_II(
 										Scene*																										scene
-										, std::set<std::pair<Body::id_t,Body::id_t> >&																cracksSetOfAllInteractionsEver
-										, std::set<std::pair<Body::id_t,Body::id_t> >&																cracksSetOfCurrentInteractions
+										, std::set<std::pair<Body::id_t,Body::id_t> >&																allInteractions
 										, std::vector<Vector3r>&																					contacts
 										, std::map<Body::id_t, std::set< boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id2 */ > > >&	all_contacts_for_some_sphere_id
 										, std::multimap< Body::id_t, Body::id_t>&																	contactsList
@@ -124,8 +119,8 @@ void meshGenerator::determineContacts_part_II(
 	noSkippedDucts = 0;
 	lost_contacts.clear();
 	
-	for ( std::set<std::pair<Body::id_t,Body::id_t> >::iterator it_itrs_ever = cracksSetOfAllInteractionsEver.begin();
-			it_itrs_ever != cracksSetOfAllInteractionsEver.end(); it_itrs_ever++ )
+	for ( std::set<std::pair<Body::id_t,Body::id_t> >::iterator it_itrs_ever = allInteractions.begin();
+			it_itrs_ever != allInteractions.end(); it_itrs_ever++ )
 	{
 		const Body::id_t& id1 = it_itrs_ever->first;  //I->getId1();
 		const Body::id_t& id2 = it_itrs_ever->second; //I->getId2();
@@ -143,7 +138,7 @@ void meshGenerator::determineContacts_part_II(
 			Vector3r diff    = pos2 - pos1;
 			Real     len     = diff.norm();
 			Vector3r normal  = diff/len;
-			Vector3r contact = pos1 + normal*r1; // FIXME - trzeba uwzględnić r2
+			Vector3r contact(0.0, 0.0, 0.0);
 
 
 			if (len == 0.0) continue;
@@ -163,14 +158,12 @@ void meshGenerator::determineContacts_part_II(
 			y1 = (len*len + r1*r1 - r2*r2)/(2*len);  // FIXME (22) dwa (nawet trzy!) razy ten sam wzór.
 			contact = pos1 + normal*y1;
 			
-			Vector3r lostContact = contact;
-			
 			if (gap > maxGap)
 			{
 				string		checkSum = generateChecksum(id1, id2);
 				
 				
-				lost_contacts.insert( std::pair<string, boost::tuple<Point_2D, Real, Real, Real, Body::id_t, Body::id_t>>(checkSum, boost::make_tuple(Point_2D(lostContact.x(),lostContact.y()),r2,r1,len,id1,id2)) );
+				lost_contacts.insert( std::pair<string, boost::tuple<Point_2D, Real, Real, Real, Body::id_t, Body::id_t>>(checkSum, boost::make_tuple(Point_2D(contact.x(),contact.y()),r2,r1,len,id1,id2)) );
 				noSkippedDucts += 1;
 				
 				continue;
@@ -188,7 +181,7 @@ void meshGenerator::determineContacts_part_II(
 	}
 	
 	
-	std::cerr << "\nINFO:   Total no. of contacts = " << (int)cracksSetOfAllInteractionsEver.size() << ". However, " << noSkippedDucts << " contact(s) has(have) been skipped.\n\n";
+	std::cerr << "\nINFO:   Total no. of contacts = " << (int)allInteractions.size() << ". However, " << noSkippedDucts << " contact(s) has(have) been skipped.\n\n";
 }
 
 

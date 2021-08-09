@@ -192,7 +192,7 @@ private:
 																			std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r, bool> >& all_channels_by_checksum,
 																			Real specimenMaxSize, int coresNumber, int chunkNo);
 	
-	void												writeCrackPathToFile(fluidflowsystem& porecracksys, std::list<int>& selectedPath);
+	void												writeCrackPathToFile(fluidflowsystem& porecracksys, std::set<int>& selectedPath);
 	
 	std::map<string, int>								getChannelS2Ssegments(std::multimap<string, boost::tuple<int,int,Body::id_t,Body::id_t,bool,Real, Real, Vector3r, Vector3r, bool> >& all_channels_by_checksum);
 	// *****************************************************************************

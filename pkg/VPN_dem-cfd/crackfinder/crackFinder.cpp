@@ -1101,11 +1101,7 @@ bool crackFinder::crack_generateCrackPaths(fluidflowsystem& porecracksys
 	/* FIND FLOW PATH ********************************* */
 	if ( (startPos.first != -1) && (startPos.second != -1) && (startPos.first < channelsNo) && (startPos.second < poresNo) )
 	{
-		if (!isQuietMode)
-			std::cerr << "\nINFO: Crack path searching start point: start pore no. = " << startPos.second << ",   start channel no. = " << startPos.first << "\n";
-
 		foundStartPosition = true;
-
 		foundPath = crack_pathFinder(_incNumber, startPos, porecracksys , channelsOnPath, specimenMaxSize, firstIterStartPoint[0], all_channels_by_checksum, coresNumber, chunkNo);
 	}
 	else
@@ -1322,7 +1318,7 @@ bool crackFinder::crack_treeGenerator(std::pair< int, int >& startFrom, fluidflo
  * 
  * Function returns nothing.
 */
-void crackFinder::writeCrackPathToFile(fluidflowsystem& porecracksys, std::list<int>& selectedPath)
+void crackFinder::writeCrackPathToFile(fluidflowsystem& porecracksys, std::set<int>& selectedPath)
 {
 	if (resultsCrackFile.is_open()) resultsCrackFile.close();
 		resultsCrackFile.open(writeFilePath + "VPN_crack_predict_" + std::to_string(runInteration) + ".txt", std::ofstream::trunc);
@@ -1441,16 +1437,15 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 
 	// ********************************************************************
 	// CREATE A LIST OF EDGES AND WEIGHTS OF THE TREE *********************
-	counter = -1;
+	counter = 0;
 	//           duct no. <old start pore. no., old end pore no.>>
-	for (std::map<int, std::pair<int, int>>::iterator it = channelsList.begin(); it != channelsList.end(); it++)
+	for (std::map<int, std::pair<int, int>>::iterator it = channelsList.begin(); it != channelsList.end(); it++, counter++)
 	{
 		int							startVertex = it->second.first;
 		int							endVertex = it->second.second;
 		Edge						cEdge = std::pair<int, int>(startVertex, endVertex);
 		poreconnects				cDuct = porecracksys._poresysList[gridStatus::newGrid].getConnectionAccess(it->first);
 
-		counter += 1;
 
 		edge_array[counter] = cEdge;
 		
@@ -1511,7 +1506,7 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 	
 	// MESSAGES TO DISPLAY ************************************************
 	std::cerr << "\nINFO:    Graph has been generated\n\n";
-	std::cerr << "INFO:    Searching for the shortest crack starts:\n\n";
+	std::cerr << "INFO:    Searching for the shortest path starts:\n\n";
 	
 	if (writeMainPathTrackerToFile)
 	{
@@ -1527,18 +1522,20 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 	
 	// ********************************************************************
 	// FIND CRACKS PATH IN THE TREE ***************************************
-
+	int		progCounter = 0;
+	int		maxProgress = (int)sourcePoresList.size();
+	int		progress = 0;
+	
 	for (std::vector<int>::iterator source_it = sourcePoresList.begin(); source_it != sourcePoresList.end(); source_it++)
 	{
 		// MESSAGES TO DISPLAY ************************************************
-		std::cerr << "\n         Starting search from vertex no. = " << *source_it << "\n";
-		
 		if (writeMainPathTrackerToFile)
 		{
 			debugPathFiner << "\n         Starting search from vertex no. = " << *source_it << "\n";
 			debugPathFiner.flush();
 		}
 		// ********************************************************************
+		
 		
 		
 		
@@ -1566,10 +1563,14 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 
 		
 
-		std::cerr << "\n              Map of shotest paths has been generated\n";
-		
 		graphCoreNumber = (int)((golePoresSize + 1) / 2);
 		if (graphCoreNumber > coresNumber) graphCoreNumber = coresNumber;
+		
+		
+		progCounter += 1;
+		
+		if (progCounter == 1)
+			std::cout << "         Searching progress = " << 0.0 << " % ";
 		
 
 		
@@ -1592,9 +1593,7 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 			pathChannels.clear();
 			
 			
-			// MESSAGES TO DISPLAY ************************************************
-			std::cerr << "\n              Searching for shortest path to vertex no. = " << golePoresList[i] << "\n";
-			
+			// MESSAGES TO DISPLAY ************************************************		
 			if (writeMainPathTrackerToFile)
 			{
 				debugPathFiner << "\n             Searching for shortests path to goal vertex no. = " << golePoresList[i] << "\n";
@@ -1621,7 +1620,6 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 			path.push_back(s);
 			
 
-			std::cerr << "              Found shortest path of segments no. = " << path.size() << "   and total weight = " << distance << "\n";
 			
 			// MESSAGES TO DISPLAY ************************************************
 			if (writeMainPathTrackerToFile)
@@ -1640,13 +1638,14 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 				int													channelNo = -1;
 
 				next_it++;
+				paralCounter++;
+				
 				if (next_it == path.rend()) break;
 				
 				channelNo = findChannel(channelsList, *it, *next_it);
 
 				if (channelNo != -1)
 				{
-					paralCounter++;
 					pathChannels.push_back(channelNo);
 					
 					// MESSAGES TO DISPLAY ************************************************
@@ -1671,11 +1670,16 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 		pathChannels.clear();
 		// END OF FINDING SHORTEST PATHS IN THE TREE **************************
 		// ********************************************************************
-	}		
+		
 // END OF PARALLELIZATION ************************************************************************************************************************************
 // ***********************************************************************************************************************************************************
-	
+		
+		progress = (int)std::ceil( (double)((100 * progCounter) / maxProgress));
+		std::cout << "\r         Searching progress = " << progress << " %" << std::flush;;
+	}		
 
+	
+	std::cout << "\n";
 	// END OF FIND CRACKS PATH IN THE TREE ********************************
 	// ********************************************************************
 	
@@ -1699,12 +1703,11 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 	// ********************************************************************
 	
 	
-	counter = -1;
-	for (std::vector<std::pair<Real, std::vector<int>>>::iterator it = paths.begin(); it != paths.end(); it++)
+	counter = 0;
+	for (std::vector<std::pair<Real, std::vector<int>>>::iterator it = paths.begin(); it != paths.end(); it++, counter++)
 	{
 		Real	dist = it->first;
-		
-		counter++;
+
 		
 		
 		// MESSAGES TO DISPLAY ************************************************
@@ -1724,10 +1727,11 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 	}
 
 	
-	std::list<int>		selectedPath;
+	
 	
 	if (pos > -1)
 	{
+		std::list<int>		selectedPath;
 		int					end_to_delete = 0;
 		int					begine_to_delete = 0;
 		
@@ -1792,7 +1796,7 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 		if (is_success)
 		{
 			// MESSAGES TO DISPLAY ************************************************
-			std::cerr << "\nINFO:   Crack  " << pos << "  has been found.   Crack total weight = " << minDistance << ".   Number of edges = " << channelsOnPath.size() << "\n\n";
+			std::cerr << "\nINFO:   Crack has been found. Total weight = " << minDistance << ". Number of edges = " << channelsOnPath.size() << "\n\n";
 
 			if (writeMainPathTrackerToFile)
 			{
@@ -1837,7 +1841,7 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 	// ********************************************************************
 	// WRITE RESULTS TO FILE ***********************************************
 	if (writeCrackPathFinderResultsTofile && is_success)
-		writeCrackPathToFile(porecracksys, selectedPath);
+		writeCrackPathToFile(porecracksys, channelsOnPath);
 	// END OF WRITE RESULTS TO FILE ***************************************
 	// ********************************************************************
 	

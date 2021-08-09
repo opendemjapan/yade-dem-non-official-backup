@@ -65,7 +65,6 @@ class VPNengine : public Engine
         //
         Real															floatPrec;
         std::map<std::string, Real>										ineractionsOverlaps;
-        std::map<Body::id_t, Vector3r>									spheresPositions;
         Real															maxSphereMoveCoeff;
         Real															maxInteractMoveCoeff;
 		
@@ -393,9 +392,7 @@ class VPNengine : public Engine
 		/////////////////////////////////////////////////////////////////////////////////
 		//////////////////////////// CRACKS start ///////////////////////////////////////
 
-		std::set<std::pair<Body::id_t,Body::id_t> >	 cracksSetOfAllInteractionsEver
-													,cracksSetOfCurrentInteractions
-													,cracksSetOfDeletedInteractions;
+		std::set<std::pair<Body::id_t,Body::id_t> >	 allInteractions;
 
 
 		std::set<int>								poreCanditateIDsForCracks

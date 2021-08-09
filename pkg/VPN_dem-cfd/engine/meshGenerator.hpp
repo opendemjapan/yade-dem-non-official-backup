@@ -52,13 +52,11 @@ public:
 	
 	void	determineContacts_part_I(
 										Scene*																										scene
-										, std::set<std::pair<Body::id_t,Body::id_t> >&																cracksSetOfAllInteractionsEver
-										, std::set<std::pair<Body::id_t,Body::id_t> >&																cracksSetOfCurrentInteractions);
+										, std::set<std::pair<Body::id_t,Body::id_t> >&																allInteractions);
 	
 	void	determineContacts_part_II(
 										Scene*																										scene
-										, std::set<std::pair<Body::id_t,Body::id_t> >&																cracksSetOfAllInteractionsEver
-										, std::set<std::pair<Body::id_t,Body::id_t> >&																cracksSetOfCurrentInteractions
+										, std::set<std::pair<Body::id_t,Body::id_t> >&																allInteractions
 										, std::vector<Vector3r>&																					contacts
 										, std::map<Body::id_t, std::set< boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id2 */ > > >&	all_contacts_for_some_sphere_id
 										, std::multimap< Body::id_t, Body::id_t>&																	contactsList
