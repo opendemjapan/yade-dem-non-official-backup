@@ -152,10 +152,14 @@ private:
 	void poreDEBUGinfo(std::ofstream& _debugFile, pore aPore, int indxI, Eigen::VectorXd& vectorX, Real newAlfaQ, Real alfaQ_I, Real sumMassRateQ, Real fluxBC,
 								Real sumMassRateP, Real roI_Q, Real roI_Q_next, Real roI_P, Real roI_P_next, Vector3r gasVect, Vector3r liquidVect, Real freeVolFlux, Vector3r sumEffVelVect, bool energysolver, Real temperature);
 	
-	void					maxminVelocities(fluidflowsystem& porecracksys);
-	Real					getAreaCorossedByChannel(Face_handle_2D, Face_handle_2D);
-	Real					getThroatRadius(fluidflowsystem&, poreconnects, int);
-	std::pair<bool, Real>	dumpPressure(Real, Real);
+	void									maxminVelocities(fluidflowsystem& porecracksys);
+	Real									getAreaCorossedByChannel(Face_handle_2D, Face_handle_2D);
+	Real									getThroatRadius(fluidflowsystem&, poreconnects, int);
+	Real									dumpPressure(Real, Real);
+	std::pair<bool, Real >					compNewAlfaQ(pore aPore, Real opTemperature, Real roI_Q, Real roI_P, Real pVolume_prev, Real pVolume_next,
+															Real alfaQ_I, Real alfaP_I, Real sumMassRateQ, Real sumMassRateP, Real _dTime, flowTools& ftools, int indxI, std::ofstream& _errorFile);
+	std::pair<Real, std::pair<Real, Real>>	compNewPressure(pore aPore, Real opTemperature, Real roI_Q, Real roI_P, Real pVolume_prev, Real pVolume_next,
+														Real alfaQ_I, Real alfaP_I, Real sumMassRateQ, Real sumMassRateP, Real _dTime, flowTools& ftools, Real newAlfaQ);
 
 };
 

@@ -59,26 +59,261 @@ flowSolvers::~flowSolvers()
 /*
  * SINGLE & MULTI PHASE FLOW
  * EXPLICIT & IMPLICIT SOLVER
+ * Function computes new value of alfaQ:
+ * aPore				- pore I,
+ * opTemperature		- previous temperature,
+ * roI_Q				- liquid density,
+ * roI_P				- gas density,
+ * pVolume_prev			- previous pore volume,
+ * pVolume_prev			- next pore volume,
+ * alfaQ_I				- previous liquid phase fraction,
+ * alfaP_I				- previous gas phase fraction,
+ * sumMassRateQ			- liquid mass per second flowing to the pore,
+ * sumMassRateP			- gas mass per second flowing to the pore,
+ * _dTime				- current time step,
+ * ftools				- flowTools object.
+ * 
+ * Function returns a pair: error occured (true or false) and new value of liquid phase fraction.
+*/
+std::pair< bool, Real >	 flowSolvers::compNewAlfaQ(pore aPore, Real opTemperature, Real roI_Q, Real roI_P, Real pVolume_prev, Real pVolume_next,
+														Real alfaQ_I, Real alfaP_I, Real sumMassRateQ, Real sumMassRateP, Real _dTime, flowTools& ftools, int indxI, std::ofstream& _errorFile)
+{
+	std::pair< bool, Real >		ret;
+	
+	
+	if ( (alfaQ_I >= fabs(1.0 - fractPrecision)) && (sumMassRateP == 0.0) )
+		ret = std::pair<bool, Real>(false, 1.0);
+	else if ( (alfaP_I >= fabs(1.0 - fractPrecision)) && (sumMassRateQ == 0.0) )
+		ret = std::pair<bool, Real>(false, 0.0);
+	else
+	{
+		if (includeEnegyEquation)
+		{
+			if (fullEOSmodel)
+				ret = ftools.compAlfaQ_RealGas_full(flowTools::solvers, aPore, opTemperature, roI_Q, roI_P, pVolume_prev, pVolume_next, alfaQ_I, alfaP_I, sumMassRateQ, sumMassRateP, _dTime);
+			else
+				ret = ftools.compAlfaQ_RealGas(flowTools::solvers, aPore, opTemperature, roI_Q, roI_P, pVolume_prev, pVolume_next, alfaQ_I, alfaP_I, sumMassRateQ, sumMassRateP, _dTime);
+		}
+		else
+		{
+			if (gasEOS_IdealGas_model)
+				ret = ftools.compAlfaQ(indxI, roI_Q, roI_P, pVolume_prev, pVolume_next, alfaQ_I, alfaP_I, sumMassRateQ, sumMassRateP, _errorFile, _dTime);
+			else
+				ret = ftools.compAlfaQ_RealGas(flowTools::solvers, aPore, opTemperature, roI_Q, roI_P, pVolume_prev, pVolume_next, alfaQ_I, alfaP_I, sumMassRateQ, sumMassRateP, _dTime);
+		}
+	}
+	
+	
+	return ret;
+}
+
+
+/*
+ * SINGLE & MULTI PHASE FLOW
+ * EXPLICIT & IMPLICIT SOLVER
+ * Function computes new value of pressure and densities:
+ * solvetype			- transformation or solver,
+ * aPore				- pore I,
+ * opTemperature		- previous temperature,
+ * roI_Q				- liquid density,
+ * roI_P				- gas density,
+ * pVolume_prev			- previous pore volume,
+ * pVolume_prev			- next pore volume,
+ * alfaQ_I				- previous liquid phase fraction,
+ * alfaP_I				- previous gas phase fraction,
+ * sumMassRateQ			- liquid mass per second flowing to the pore,
+ * sumMassRateP			- gas mass per second flowing to the pore,
+ * _dTime				- current time step,
+ * ftools				- flowTools object,
+ * newAlfaQ				- new value of liquid phase fraction.
+ * 
+ * Function returns a pair: error occured (true or false) and new value of liquid phase fraction.
+ */
+//      pressure,  gas denity, liquid density
+std::pair<Real, std::pair<Real, Real>> flowSolvers::compNewPressure(pore aPore, Real opTemperature, Real roI_Q, Real roI_P, Real pVolume_prev, Real pVolume_next,
+														Real alfaQ_I, Real alfaP_I, Real sumMassRateQ, Real sumMassRateP, Real _dTime, flowTools& ftools, Real newAlfaQ)
+{
+	std::pair<Real, std::pair<Real, Real>>	ret;
+	Real									roI_Q_next = 0.0;
+	Real									roI_P_next = 0.0;
+	Real									dumppedPressure = 0.0;
+	Real									pressure = 0.0;
+	std::pair<Real, Real>					densities;
+	
+	
+	if (newAlfaQ > 0.0)		// GAS AND LIQUID
+	{
+		if (includeEnegyEquation && fullEOSmodel)
+		{
+			if (newAlfaQ >= 1.0)
+			{
+				roI_Q_next = ( (roI_Q * pVolume_prev * alfaQ_I + _dTime * sumMassRateQ) / ( pVolume_next * newAlfaQ) );
+
+				pressure = ftools.computePressure(flowTools::liquid, roI_Q_next, opTemperature);
+
+				dumppedPressure = dumpPressure( (pressure - aPore.pPressure_prev), aPore.pPressure_prev );
+
+				if (pressure != dumppedPressure)
+				{
+					pressure = dumppedPressure;
+					
+					densities = ftools.getFluidPhasesDensities(pressure, opTemperature);
+					roI_P_next = densities.first;
+					roI_Q_next = densities.second;
+				}
+				else
+				{
+					densities = ftools.getFluidPhasesDensities(pressure, opTemperature);
+					roI_P_next = densities.first;
+				}
+			}
+			else if ( (newAlfaQ >= 0.25) && (newAlfaQ < 1.0) )
+			{
+				roI_Q_next = ( (roI_Q * pVolume_prev * alfaQ_I + _dTime * sumMassRateQ) / ( pVolume_next * newAlfaQ) );
+
+				pressure = ftools.computePressure(flowTools::liquid, roI_Q_next, opTemperature);
+
+				dumppedPressure = dumpPressure( (pressure - aPore.pPressure_prev), aPore.pPressure_prev );
+
+				if (pressure != dumppedPressure)
+				{
+					pressure = dumppedPressure;
+					
+					densities = ftools.getFluidPhasesDensities(pressure, opTemperature);
+					roI_P_next = densities.first;
+					roI_Q_next = densities.second;
+				}
+				else
+					roI_P_next = ( (roI_P * pVolume_prev * alfaP_I + _dTime * sumMassRateP) / ( pVolume_next * (1.0 - newAlfaQ)) );
+			}
+			else
+			{
+				roI_P_next = ( (roI_P * pVolume_prev * alfaP_I + _dTime * sumMassRateP) / ( pVolume_next * (1.0 - newAlfaQ)) );
+
+				pressure = ftools.computePressure(flowTools::gas, roI_P_next, opTemperature);
+
+				dumppedPressure = dumpPressure( (pressure - aPore.pPressure_prev), aPore.pPressure_prev );
+
+				if (pressure != dumppedPressure)
+				{
+					pressure = dumppedPressure;
+					
+					densities = ftools.getFluidPhasesDensities(pressure, opTemperature);
+					roI_P_next = densities.first;
+					roI_Q_next = densities.second;
+				}
+				else
+					roI_Q_next = ( (roI_Q * pVolume_prev * alfaQ_I + _dTime * sumMassRateQ) / ( pVolume_next * newAlfaQ) );
+			}
+		}
+		else
+		{
+			if (newAlfaQ >= 0.25)
+			{
+				roI_Q_next = ( (roI_Q * pVolume_prev * alfaQ_I + _dTime * sumMassRateQ) / ( pVolume_next * newAlfaQ) );
+
+				pressure = ftools.computePressure(flowTools::liquid, roI_Q_next, opTemperature);
+
+				dumppedPressure = dumpPressure( (pressure - aPore.pPressure_prev), aPore.pPressure_prev );
+
+				if (pressure != dumppedPressure)
+				{
+					pressure = dumppedPressure;
+					
+					densities = ftools.getFluidPhasesDensities(pressure, opTemperature);
+					roI_P_next = densities.first;
+					roI_Q_next = densities.second;
+				}
+				else
+					roI_P_next = ( (roI_P * pVolume_prev * alfaP_I + _dTime * sumMassRateP) / ( pVolume_next * (1.0 - newAlfaQ)) );
+			}
+			else
+			{
+				roI_P_next = ( (roI_P * pVolume_prev * alfaP_I + _dTime * sumMassRateP) / ( pVolume_next * (1.0 - newAlfaQ)) );
+
+				pressure = ftools.computePressure(flowTools::gas, roI_P_next, opTemperature);
+
+				dumppedPressure = dumpPressure( (pressure - aPore.pPressure_prev), aPore.pPressure_prev );
+
+				if (pressure != dumppedPressure)
+				{
+					pressure = dumppedPressure;
+					
+					densities = ftools.getFluidPhasesDensities(pressure, opTemperature);
+					roI_P_next = densities.first;
+					roI_Q_next = densities.second;
+				}
+				else
+					roI_Q_next = ( (roI_Q * pVolume_prev * alfaQ_I + _dTime * sumMassRateQ) / ( pVolume_next * newAlfaQ) );
+			}
+		}
+	}
+	else					// GAS ONLY
+	{
+		roI_P_next = ( (roI_P * pVolume_prev * alfaP_I + _dTime * sumMassRateP) / ( pVolume_next * (1.0-newAlfaQ)) );
+
+		pressure = ftools.computePressure(flowTools::gas, roI_P_next, opTemperature);
+
+		dumppedPressure = dumpPressure( (pressure - aPore.pPressure_prev), aPore.pPressure_prev );
+
+		if (pressure != dumppedPressure)
+		{
+			pressure = dumppedPressure;
+
+			densities = ftools.getFluidPhasesDensities(pressure, opTemperature);
+			roI_P_next = densities.first;
+			roI_Q_next = densities.second;
+		}
+		else
+		{
+			densities = ftools.getFluidPhasesDensities(pressure, opTemperature);
+			roI_Q_next = densities.second;
+		}
+	}
+	
+	
+	
+	ret = std::pair<Real, std::pair<Real, Real>>(pressure, std::pair<Real, Real>(roI_P_next, roI_Q_next));
+	
+	
+	return ret;
+}
+
+
+/*
+ * SINGLE & MULTI PHASE FLOW
+ * EXPLICIT & IMPLICIT SOLVER
  * Function checks pressure increase at the current time step. If increase is too high cut down pressure to the limit:
  * gradP			- pressure gradient,
  * prev_pressure	- previous value of temperature.
  * 
  * Function returns a pair: pressure corrected (true or false) and new value of pressure.
 */
-std::pair<bool, Real> flowSolvers::dumpPressure( Real gradP, Real prev_pressure )
+Real flowSolvers::dumpPressure( Real gradP, Real prev_pressure )
 {
-	std::pair<bool, Real>	ret;
+	Real	ret;
 	
 	
-	if (fabs(gradP) > (maxGradPressure * prev_pressure))
+	if (maxGradPressure == 0.0)
+	{
+		ret = prev_pressure + gradP;
+		return ret;
+	}
+	
+	if (fabs(gradP / prev_pressure) > maxGradPressure)
 	{
 		if (gradP < 0.0)
-			ret = std::pair<bool, Real>( true, (1.0 - maxGradPressure/2.0) * prev_pressure );
+			ret = prev_pressure - maxGradPressure * prev_pressure;
 		else
-			ret = std::pair<bool, Real>( true, (1.0 + maxGradPressure/2.0) * prev_pressure );
+			ret = prev_pressure + maxGradPressure * prev_pressure;
 	}
 	else
-		ret = std::pair<bool, Real>( false, 0.0 );
+	{
+		if (gradP < 0.0)
+			ret = prev_pressure - gradP;
+		else
+			ret = prev_pressure + gradP;
+	}
 	
 	
 	return ret;
@@ -449,7 +684,7 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 	Real						lambda_eff = 0.0;
 	Real						area = 0.0;
 	std::pair<Real, Real>		densities;
-	std::pair<bool, Real>		pressDump;
+	std::pair<Real, std::pair<Real, Real>>	pressureData;
 	Vector3r					tempVelVect;
 	Vector3r					effVel;
 	Real						mi = 0.0;
@@ -481,12 +716,12 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 										avgAlfaQ, avgAlfaP, faceAlfaQ, faceAlfaP, newAlfaQ, roI_P, roI_Q, roJ_P, roJ_Q, ro_Q_Avg, ro_P_Avg, volFluxQ, volFluxP, effVel, \
 										massRateQ, massRateP, sumMassRateQ, sumMassRateP, sumVolRateQ, sumVolRateP, freeVolFlux, freeBClength, roI_Q_next, roI_P_next, \
 										vel_Q, vel_P, ReNumber_Q, ReNumber_P, ReNumber_Fluid, computeNewAlfaQ, computeNewPressure, _H, _h_q, _h_p, _ro_q, _ro_p, _q_q, _q_p, \
-										_m, _n, _q, _h, _Ups, _a1, _a2, _b1, _b2, _P_dimless, _ufi, _ui, _uqs, _ups, _uq_avg, _up_avg, fluxBClength, add_pressureBC_duct, \
+										_m, _n, _q, _h, _Ups, _a1, _a2, _b1, _b2, _P_dimless, _ufi, _ui, _uqs, _ups, _uq_avg, _up_avg, fluxBClength, add_pressureBC_duct, pressureData, \
 										vel, fluxBC, tau_p, tau_q, tau_avg, _mieff, totalDP, capPressure, freeBCro, gasVelVect, liquidVelVect, velocityVect, flowDir, ductCosinus, \
 										gasVelPoreVect, liquidVelPoreVect, velocityPoreVect, currVect, gasVel, liquidVel, density, avg_Height, avg_gas_Height, avg_liquid_Height, \
 										sumEnergyRateQ, sumEnergyRateP, sumDifusionEnergyRate, sumEffVelVect, sumEffVelocity, effVelocity, sumArea, isToSmooth, chnCounter, effDuctVect, \
 										avgPress, avgGasRe, avgLiquidRe, avgTemperature, count, dTemperature, lambda_eff, area, densities, is_fictitious_duct, por_on_main_flow_path, \
-										pressDump, tempVelVect, mi, ro, gasVect, liquidVect, Renum, eSource,maxPoreCapPressure, capilarPressTreshold, pore_is_totaly_filled, opTemperature) \
+										tempVelVect, mi, ro, gasVect, liquidVect, Renum, eSource,maxPoreCapPressure, capilarPressTreshold, pore_is_totaly_filled, opTemperature) \
 								shared(errRes, _opMode, _debugFile, vectorX, vectorAlfaQ, porecracksys, maxCapillaryPressure, prev_dT, _dTime, _errorFile, \
 										maxPoreVelocity, maxSpecLength, maxFreeBCflux, ftools, skipTransformation)
 	
@@ -844,6 +1079,8 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 						{
 							if ((alfaQ_I >= 1.0) && (alfaQ_J < 1.0))
 							{
+								// POR I JEST WYPEŁNIONY CIECZĄ A PORE J MIESZANINĄ GAS/CZIECZ
+								
 								Real	cap_radius = getThroatRadius(porecracksys, currDuct, indxJ);
 							
 
@@ -855,7 +1092,8 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 								// CAPILLARY FLOW FROM PORE I TO PORE J
 								if (dP >= 0)
 								{
-									totalDP = dP + capPressure;
+									//totalDP = dP + capPressure;
+									totalDP = capPressure;
 									flowDir = flowDirType::I_to_J;
 								}
 								else if ( (dP < 0) && (fabs(dP) > capPressure) )
@@ -873,6 +1111,8 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 							}
 							else if ((alfaQ_J >= 1.0) && (alfaQ_I < 1.0))
 							{
+								// POR J JEST WYPEŁNIONY CIECZĄ A PORE I MIESZANINĄ GAS/CZIECZ
+								
 								Real	cap_radius = getThroatRadius(porecracksys, currDuct, indxI);
 							
 
@@ -884,7 +1124,8 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 								// CAPILLARY FLOW FROM PORE J TO PORE I
 								if (dP <= 0)
 								{
-									totalDP = dP - capPressure;
+									//totalDP = dP - capPressure;
+									totalDP = -capPressure;
 									flowDir = flowDirType::J_to_I;
 								}
 								else if ( (dP > 0) && (fabs(dP) > capPressure) )
@@ -895,6 +1136,7 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 								else if ( (dP > 0) && (fabs(dP) <= capPressure) )
 								{
 									totalDP = dP - capPressure;
+									//totalDP = 0.0;
 									flowDir = flowDirType::I_to_J;
 								}
 								
@@ -1433,32 +1675,12 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 					/* NEW PHASE FRACTIONS : VOLUME CHANGE INCLUDED ******************************** */
 					if (computeNewAlfaQ)
 					{
-						if ( (alfaQ_I >= fabs(1.0 - fractPrecision)) && (sumMassRateP == 0.0) )
-							newAlfaQ = 1.0;
-						else if ( (alfaP_I >= fabs(1.0 - fractPrecision)) && (sumMassRateQ == 0.0) )
-							newAlfaQ = 0.0;
-						else
-						{
-							if (includeEnegyEquation)
-							{
-								if (fullEOSmodel)
-									alfaRes = ftools.compAlfaQ_RealGas_full(flowTools::solvers, aPore, opTemperature, roI_Q, roI_P, aPore.pVolume, aPore.pVolume+aPore.dVol, alfaQ_I, alfaP_I, sumMassRateQ, sumMassRateP, _dTime);
-								else
-									alfaRes = ftools.compAlfaQ_RealGas(flowTools::solvers, aPore, opTemperature, roI_Q, roI_P, aPore.pVolume, aPore.pVolume+aPore.dVol, alfaQ_I, alfaP_I, sumMassRateQ, sumMassRateP, _dTime);
-							}
-							else
-							{
-								if (gasEOS_IdealGas_model)
-									alfaRes = ftools.compAlfaQ(indxI, roI_Q, roI_P, aPore.pVolume, aPore.pVolume + aPore.dVol, alfaQ_I, alfaP_I, sumMassRateQ, sumMassRateP, _errorFile, _dTime);
-								else
-									alfaRes = ftools.compAlfaQ_RealGas(flowTools::solvers, aPore, opTemperature, roI_Q, roI_P, aPore.pVolume, aPore.pVolume + aPore.dVol, alfaQ_I, alfaP_I, sumMassRateQ, sumMassRateP, _dTime);
-							}
+						alfaRes = compNewAlfaQ(aPore, opTemperature, roI_Q, roI_P, aPore.pVolume, aPore.pVolume + aPore.dVol, alfaQ_I, alfaP_I, sumMassRateQ, sumMassRateP, _dTime, ftools, indxI, _errorFile);
 
-							if (!alfaRes.first)
-								newAlfaQ = alfaRes.second;
-							else
-								errRes = flowTools::solveNotConverged;
-						}
+						if (!alfaRes.first)
+							newAlfaQ = alfaRes.second;
+						else
+							errRes = flowTools::solveNotConverged;
 					}
 					/* ***************************************************************************** */
 
@@ -1467,135 +1689,11 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 					/* NEW PRESSURE IN PORE ******************************************************** */
 					if (computeNewPressure)
 					{
-						if (newAlfaQ > 0.0)		// GAS AND LIQUID
-						{
-							if (includeEnegyEquation && fullEOSmodel)
-							{
-								if (newAlfaQ >= 1.0)
-								{
-									roI_Q_next = ( (roI_Q * aPore.pVolume * alfaQ_I + _dTime * sumMassRateQ) / ( (aPore.pVolume + aPore.dVol) * newAlfaQ) );
-
-									vectorX[indxI] = ftools.computePressure(flowTools::liquid, roI_Q_next, opTemperature);
-
-									pressDump = dumpPressure( (vectorX[indxI] - aPore.pPressure_prev), aPore.pPressure_prev );
-
-									if (pressDump.first)
-									{
-										vectorX[indxI] = pressDump.second;
-										
-										densities = ftools.getFluidPhasesDensities(vectorX[indxI], opTemperature);
-										roI_P_next = densities.first;
-										roI_Q_next = densities.second;
-									}
-									else
-									{
-										densities = ftools.getFluidPhasesDensities(vectorX[indxI], opTemperature);
-										roI_P_next = densities.first;
-									}
-								}
-								else if ( (newAlfaQ >= 0.25) && (newAlfaQ < 1.0) )
-								{
-									roI_Q_next = ( (roI_Q * aPore.pVolume * alfaQ_I + _dTime * sumMassRateQ) / ( (aPore.pVolume + aPore.dVol) * newAlfaQ) );
-
-									vectorX[indxI] = ftools.computePressure(flowTools::liquid, roI_Q_next, opTemperature);
-
-									pressDump = dumpPressure( (vectorX[indxI] - aPore.pPressure_prev), aPore.pPressure_prev );
-
-									if (pressDump.first)
-									{
-										vectorX[indxI] = pressDump.second;
-										
-										densities = ftools.getFluidPhasesDensities(vectorX[indxI], opTemperature);
-										roI_P_next = densities.first;
-										roI_Q_next = densities.second;
-									}
-									else
-										roI_P_next = ( (roI_P * aPore.pVolume * alfaP_I + _dTime * sumMassRateP) / ( (aPore.pVolume + aPore.dVol) * (1.0 - newAlfaQ)) );
-								}
-								else
-								{
-									roI_P_next = ( (roI_P * aPore.pVolume * alfaP_I + _dTime * sumMassRateP) / ( (aPore.pVolume + aPore.dVol) * (1.0 - newAlfaQ)) );
-									
-									vectorX[indxI] = ftools.computePressure(flowTools::gas, roI_P_next, opTemperature);
-
-									pressDump = dumpPressure( (vectorX[indxI] - aPore.pPressure_prev), aPore.pPressure_prev );
-
-									if (pressDump.first)
-									{
-										vectorX[indxI] = pressDump.second;
-										
-										densities = ftools.getFluidPhasesDensities(vectorX[indxI], opTemperature);
-										roI_P_next = densities.first;
-										roI_Q_next = densities.second;
-									}
-									else
-										roI_Q_next = ( (roI_Q * aPore.pVolume * alfaQ_I + _dTime * sumMassRateQ) / ( (aPore.pVolume + aPore.dVol) * newAlfaQ) );
-								}
-							}
-							else
-							{
-								if (newAlfaQ >= 0.25)
-								{
-									roI_Q_next = ( (roI_Q * aPore.pVolume * alfaQ_I + _dTime * sumMassRateQ) / ( (aPore.pVolume + aPore.dVol) * newAlfaQ) );
-									
-									vectorX[indxI] = ftools.computePressure(flowTools::liquid, roI_Q_next, opTemperature);
-
-									pressDump = dumpPressure( (vectorX[indxI] - aPore.pPressure_prev), aPore.pPressure_prev );
-
-									if (pressDump.first)
-									{
-										vectorX[indxI] = pressDump.second;
-										
-										densities = ftools.getFluidPhasesDensities(vectorX[indxI], opTemperature);
-										roI_P_next = densities.first;
-										roI_Q_next = densities.second;
-									}
-									else
-										roI_P_next = ( (roI_P * aPore.pVolume * alfaP_I + _dTime * sumMassRateP) / ( (aPore.pVolume + aPore.dVol) * (1.0 - newAlfaQ)) );
-								}
-								else
-								{
-									roI_P_next = ( (roI_P * aPore.pVolume * alfaP_I + _dTime * sumMassRateP) / ( (aPore.pVolume + aPore.dVol) * (1.0 - newAlfaQ)) );
-
-									vectorX[indxI] = ftools.computePressure(flowTools::gas, roI_P_next, opTemperature);
-									
-									pressDump = dumpPressure( (vectorX[indxI] - aPore.pPressure_prev), aPore.pPressure_prev );
-
-									if (pressDump.first)
-									{
-										vectorX[indxI] = pressDump.second;
-										
-										densities = ftools.getFluidPhasesDensities(vectorX[indxI], opTemperature);
-										roI_P_next = densities.first;
-										roI_Q_next = densities.second;
-									}
-									else
-										roI_Q_next = ( (roI_Q * aPore.pVolume * alfaQ_I + _dTime * sumMassRateQ) / ( (aPore.pVolume + aPore.dVol) * newAlfaQ) );
-								}
-							}
-						}
-						else					// GAS ONLY
-						{
-							roI_P_next = ( (roI_P * aPore.pVolume * alfaP_I + _dTime * sumMassRateP) / ( (aPore.pVolume + aPore.dVol) * (1.0-newAlfaQ)) );
-
-							vectorX[indxI] = ftools.computePressure(flowTools::gas, roI_P_next, opTemperature);
-
-							pressDump = dumpPressure( (vectorX[indxI] - aPore.pPressure_prev), aPore.pPressure_prev );
-
-							if (pressDump.first)
-							{
-								vectorX[indxI] = pressDump.second;
-								
-								densities = ftools.getFluidPhasesDensities(vectorX[indxI], opTemperature);
-								roI_P_next = densities.first;
-								roI_Q_next = densities.second;
-							}
-							else
-							{
-								densities = ftools.getFluidPhasesDensities(vectorX[indxI], opTemperature);
-								roI_Q_next = densities.second;
-							}
-						}
+						pressureData = compNewPressure(aPore, opTemperature, roI_Q, roI_P, aPore.pVolume, aPore.pVolume + aPore.dVol, alfaQ_I, alfaP_I, sumMassRateQ, sumMassRateP, _dTime, ftools, newAlfaQ);
+						
+						vectorX[indxI] = pressureData.first;
+						roI_P_next = pressureData.second.first;
+						roI_Q_next = pressureData.second.second;
 					}
 					/* ***************************************************************************** */
 					
@@ -1620,11 +1718,6 @@ flowTools::solMessageType flowSolvers::flow_solver(int _opMode, std::ofstream& _
 
 					// *******************************************************************************
 					// COMPUTING EFFECTIVE VELOCITY IN PORE FOR HEAT TRANSFER ************************
-//					tempVelVect = velocityPoreVect;
-//
-//					tempVelVect.normalize();
-//					sumEffVelVect = fabs(sumEffVelocity)*tempVelVect;
-
 					porecracksys._poresysList[gridStatus::newGrid].setEffVelocityVector(indxI, sumEffVect);
 					
 					if (maxPoreVelocity < sumEffVect.norm())
