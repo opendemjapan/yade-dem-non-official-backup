@@ -266,9 +266,6 @@ void meshGenerator::drawCircles(
 
 		if (s)
 		{
-			add_lost_contact = true;
-			
-			
 			r = s->radius;
 			cp = e1->specheat;
 			lambda = e1->heattranscoeff;
@@ -334,7 +331,7 @@ void meshGenerator::drawCircles(
 					rel_cont = contact - pos;
 					dot_prod = rel_cont.dot(rel_point_on_circle);
 
-					
+					add_lost_contact = true;
 
 					if ( pointInSphere(pos, r, check_point) && pointInSphere(pos2, radius, check_point) )
 					{ 
@@ -376,6 +373,7 @@ void meshGenerator::drawCircles(
 					
 					
 					
+					// DYSKRETYZACJA GUBI KONTAKT. TRZEBA GO DODAĆ DO LISTY ZGUBIONYCH KONTAKTÓW ***********************************************
 					if (add_lost_contact)
 					{
 						Vector3r	diff		= pos2 - pos;
@@ -389,7 +387,16 @@ void meshGenerator::drawCircles(
 						add_id2 = id2;
 						add_radius = radius;
 						add_d = diff.norm();
+						
+						
+						boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id1 */, Body::id_t /* id2 */ >	addCont;
+						string																											checkSum = generateChecksum(add_id1, add_id2);
+						
+						
+						addCont = boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id1 */, Body::id_t /* id2 */ >(Point_2D(add_contact[0], add_contact[1]), r, add_radius, add_d, add_id1, add_id2);
+						lost_contacts.insert(std::pair<string, boost::tuple<Point_2D, Real, Real, Real, Body::id_t, Body::id_t>>(checkSum, addCont));
 					}
+					// *************************************************************************************************************************
 				}
 				
 				
@@ -406,20 +413,6 @@ void meshGenerator::drawCircles(
 				else
 					noOutOfBox++;
 			};
-			
-			
-			
-			// DYSKRETYZACJA GUBI KONTAKT. TRZEBA GO DODAĆ DO LISTY ZGUBIONYCH KONTAKTÓW ***********************************************
-			if (add_lost_contact)
-			{
-				boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id1 */, Body::id_t /* id2 */ >	addCont;
-				string																											checkSum = generateChecksum(add_id1, add_id2);
-
-
-				addCont = boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id1 */, Body::id_t /* id2 */ >(Point_2D(add_contact[0], add_contact[1]), r, add_radius, add_d, add_id1, add_id2);
-				lost_contacts.insert(std::pair<string, boost::tuple<Point_2D, Real, Real, Real, Body::id_t, Body::id_t>>(checkSum, addCont));
-			}
-			// *************************************************************************************************************************
 			
 			
 			
