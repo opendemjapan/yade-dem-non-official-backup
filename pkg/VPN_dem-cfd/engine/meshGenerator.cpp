@@ -393,8 +393,11 @@ void meshGenerator::drawCircles(
 						string																											checkSum = generateChecksum(add_id1, add_id2);
 						
 						
-						addCont = boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id1 */, Body::id_t /* id2 */ >(Point_2D(add_contact[0], add_contact[1]), r, add_radius, add_d, add_id1, add_id2);
-						lost_contacts.insert(std::pair<string, boost::tuple<Point_2D, Real, Real, Real, Body::id_t, Body::id_t>>(checkSum, addCont));
+						if (lost_contacts.find(checkSum) == lost_contacts.end())
+						{
+							addCont = boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id1 */, Body::id_t /* id2 */ >(Point_2D(add_contact[0], add_contact[1]), r, add_radius, add_d, add_id1, add_id2);
+							lost_contacts.insert(std::pair<string, boost::tuple<Point_2D, Real, Real, Real, Body::id_t, Body::id_t>>(checkSum, addCont));
+						}
 					}
 					// *************************************************************************************************************************
 				}
