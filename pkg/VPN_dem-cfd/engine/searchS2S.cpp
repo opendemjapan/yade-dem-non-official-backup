@@ -1223,17 +1223,7 @@ void searchS2S::modify_T2T_channels_by_lostConnections(
 		if (canProcessContact(all_channels_by_checksum, checkSum))
 			checkSumToProcess = checkSum;
 		else
-		{
-			if (canProcessContact(all_channels_by_checksum, checkSum1))
-				checkSumToProcess = checkSum1;
-			else
-			{
-				if (canProcessContact(all_channels_by_checksum, checkSum2))
-					checkSumToProcess = checkSum2;
-				else
-					continue;
-			}
-		}
+			continue;
 
 		
 		
@@ -1254,7 +1244,7 @@ void searchS2S::modify_T2T_channels_by_lostConnections(
 				Real		distSqr = pow( (gcCennel.x() - contactPoint.x()), 2.0) + pow( (gcCennel.y() - contactPoint.y()), 2.0);
 
 
-				if ( (distSqr < minDist) && (distSqr < minGap) )
+				if (distSqr < minDist)
 				{
 					minDist = distSqr;
 					chanToModify = chanId;
