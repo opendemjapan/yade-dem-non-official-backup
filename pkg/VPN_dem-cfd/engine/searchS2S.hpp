@@ -166,6 +166,10 @@ class searchS2S : public Serializable
 									, bool changeHydrApertBetweenDifferentMaterials
 									, std::vector< std::pair<bool, std::string> >& channelsMaterials);
 		
+			bool				canProcessContact(std::multimap<string, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r, bool>>&
+									all_channels_by_checksum
+									, string checkSum);
+		
 		
 };
 

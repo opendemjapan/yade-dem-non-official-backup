@@ -72,7 +72,7 @@ bool meshGenerator::pointInSphere(Vector3r spherePos, Real sphereRad, Vector3r p
 	bool		isInSphere = false;
 	
 	Vector3r	difference = spherePos - point;
-	Real		distance = fabs(difference.norm()) * 0.9999999;
+	Real		distance = fabs(difference.norm()) * (1.0 / 1e20);
   
 
 	if (distance <= sphereRad)
@@ -152,7 +152,7 @@ void meshGenerator::determineContacts_part_II(
 			// Those above are example four separate classes, with different laws.
 			Real y1 = 0.0;
 			Real gap = (len - (r1 + r2));
-			Real maxGap = 0.0;
+			Real maxGap = 1.0 / 1e20;
 			
 			
 			y1 = (len*len + r1*r1 - r2*r2)/(2*len);  // FIXME (22) dwa (nawet trzy!) razy ten sam wzór.
@@ -161,7 +161,6 @@ void meshGenerator::determineContacts_part_II(
 			if (gap > maxGap)
 			{
 				string		checkSum = generateChecksum(id1, id2);
-				
 				
 				lost_contacts.insert( std::pair<string, boost::tuple<Point_2D, Real, Real, Real, Body::id_t, Body::id_t>>(checkSum, boost::make_tuple(Point_2D(contact.x(),contact.y()),r2,r1,len,id1,id2)) );
 				noSkippedDucts += 1;

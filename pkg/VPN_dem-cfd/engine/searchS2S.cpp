@@ -1123,6 +1123,49 @@ bool searchS2S::findAditionalPoreConnections_S2S_on_boundaries(
 }
 
 
+bool searchS2S::canProcessContact(std::multimap<string, boost::tuple<int, int, Body::id_t, Body::id_t, bool/* między trójkątami */, Real /* pcWidth */, Real /* pcLen */, Vector3r /*ch_start*/, Vector3r /*ch_end*/, bool /* pseudo S2S */>>&
+											  all_channels_by_checksum, string checkSum)
+{
+	bool	process = true;
+	bool	isT2T = false;
+	bool	pseudoT2T = false;
+	
+	
+	
+	if (all_channels_by_checksum.lower_bound(checkSum) != all_channels_by_checksum.end())
+	{
+		for (std::multimap<string, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r, bool>>::iterator all_it = all_channels_by_checksum.lower_bound(checkSum);
+			all_it != all_channels_by_checksum.upper_bound(checkSum); all_it++)
+		{
+			isT2T = all_it->second.get<4>();
+
+			if (!isT2T)
+			{
+				// S2S channel
+				process = false;
+				break;
+			}
+			else
+			{
+				// T2T channel
+				pseudoT2T = all_it->second.get<9>();
+
+				if (pseudoT2T)
+				{
+					process = false;
+					break;
+				}
+			}
+		}
+	}
+	else
+		process = false;
+	
+	
+	
+	return process;
+}
+
 
 void searchS2S::modify_T2T_channels_by_lostConnections(
 											Alpha_shape_2& TT
@@ -1154,6 +1197,7 @@ void searchS2S::modify_T2T_channels_by_lostConnections(
 		Point_2D		contactPoint = cit->second.get<0>();
 		Real			r1 = cit->second.get<1>();
 		Real			r2 = cit->second.get<2>();
+		Real			minGap = (r1< r2) ? (r1/2.0) : (r2/2.0);
 		Real			d = cit->second.get<3>();				// Odległość pomiędzy środkami kulek
 		Real			minDist = 1e20;
 		int				chanToModify = -1;
@@ -1165,48 +1209,44 @@ void searchS2S::modify_T2T_channels_by_lostConnections(
 		int				porId1 = -1;
 		int				porId2 = -1;
 		string			checkSum = generateChecksum(id1, id2);
+		string			checkSum1 = generateChecksum(-1, id2);
+		string			checkSum2 = generateChecksum(-1, id1);
+		string			checkSumToProcess = "";
+		bool			isT2T = false;
+		bool			pseudoT2T = false;
+		
+		std::multimap<string, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r, bool>>::iterator		delPos;
 		
 		
 		
-		if (all_channels_by_checksum.lower_bound(checkSum) != all_channels_by_checksum.end())
+		
+		if (canProcessContact(all_channels_by_checksum, checkSum))
+			checkSumToProcess = checkSum;
+		else
 		{
-			bool	found = false;
-			
-			for (std::multimap<string, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r, bool>>::iterator all_it = all_channels_by_checksum.lower_bound(checkSum);
-				all_it != all_channels_by_checksum.upper_bound(checkSum); all_it++)
+			if (canProcessContact(all_channels_by_checksum, checkSum1))
+				checkSumToProcess = checkSum1;
+			else
 			{
-				bool	isT2T = all_it->second.get<4>();
-				
-				if (!isT2T)
-				{
-					found = true;
-					break;
-				}
+				if (canProcessContact(all_channels_by_checksum, checkSum2))
+					checkSumToProcess = checkSum2;
 				else
-				{
-					bool	pseudoT2T = all_it->second.get<9>();
-					
-					if (pseudoT2T)
-					{
-						found = true;
-						break;
-					}
-				}
+					continue;
 			}
-			
-			if (found) continue;
 		}
+
 		
 		
 		// PĘTLA PO KANAŁACH
 		for (std::vector<boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r, bool>>::iterator it = channels.begin(); it != channels.end(); it++, chanId++)
 		{
-			bool		isT2T = (*it).get<4>();
 			Body::id_t	bid1 = (*it).get<2>();
 			Body::id_t	bid2 = (*it).get<3>();
-			bool		pseudoS2S = (*it).get<9>();
 			
-			if (isT2T && !pseudoS2S)
+			pseudoT2T = (*it).get<9>();
+			isT2T = (*it).get<4>();
+			
+			if (isT2T && !pseudoT2T)
 			{
 				Vector3r	sp = (*it).get<7>();
 				Vector3r	ep = (*it).get<8>();
@@ -1214,7 +1254,7 @@ void searchS2S::modify_T2T_channels_by_lostConnections(
 				Real		distSqr = pow( (gcCennel.x() - contactPoint.x()), 2.0) + pow( (gcCennel.y() - contactPoint.y()), 2.0);
 
 
-				if (distSqr < minDist)
+				if ( (distSqr < minDist) && (distSqr < minGap) )
 				{
 					minDist = distSqr;
 					chanToModify = chanId;
@@ -1234,11 +1274,32 @@ void searchS2S::modify_T2T_channels_by_lostConnections(
 		if (chanToModify != -1)
 		{
 			boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r, bool>	mChan;
-			string																						checkSum = generateChecksum(id1, id2);
+			bool																						found = false;
 			
 			
 			mChan = boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r, bool>(porId1, porId2, id1, id2, true, pcWidth, pcHeight, chStart, chEnd, true);
 			channels[chanToModify] = mChan;
+			
+			
+			// Usuń kanał z listy  all_channels_by_checksum
+			for (std::multimap<string, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r, bool>>::iterator all_it = all_channels_by_checksum.lower_bound(checkSumToProcess);
+				all_it != all_channels_by_checksum.upper_bound(checkSumToProcess); all_it++)
+			{
+				int		pore1 = all_it->second.get<0>();
+				int		pore2 = all_it->second.get<1>();
+				
+				
+				if ( ((pore1 == porId1) && (pore2 == porId2)) || ((pore1 == porId2) && (pore2 == porId1)) )
+				{
+					delPos = all_it;
+					found = true;
+					break;
+				}
+			}
+			
+			if (found)
+				all_channels_by_checksum.erase(delPos);
+			
 			all_channels_by_checksum.insert( std::pair<string, boost::tuple<int, int, Body::id_t, Body::id_t, bool, Real, Real, Vector3r, Vector3r, bool>>(checkSum, mChan) );
 			
 			counter += 1;
