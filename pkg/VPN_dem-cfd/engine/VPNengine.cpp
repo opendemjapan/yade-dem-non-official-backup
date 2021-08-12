@@ -5029,7 +5029,7 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 			// Draw circles around spheres, and add sphere centers:
 			meshgener.drawCircles(scene, cellMaterials, first, writeSpheresContacts, maxSphereRadius, spheresList, avgDiameter, countSpheres, minRadius,
 									all_contacts_for_some_sphere_id, points_2d, all_points_around_some_sphere_id, noOutOfBox, centers_2d, angleInc,
-									BB_x_min, BB_x_max, BB_y_min, BB_y_max);
+									BB_x_min, BB_x_max, BB_y_min, BB_y_max, lost_contacts);
 
 			if (first)
 				avgDiameter = avgDiameter / countSpheres;
@@ -5058,7 +5058,7 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 		
 		//*************************************************************************************************
 		// Write spheres and contacts to file
-		if (writeSpheresContacts)
+		if (first && writeSpheresContacts)
 		{
 			// Write spheres
 			spheresFile << "Spheres (id, x, y, z, radius):\n";

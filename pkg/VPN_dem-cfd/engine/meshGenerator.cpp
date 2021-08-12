@@ -204,7 +204,8 @@ void meshGenerator::drawCircles(
 										, Real																										BB_x_min
 										, Real																										BB_x_max
 										, Real																										BB_y_min
-										, Real																										BB_y_max)
+										, Real																										BB_y_max
+										, std::map<string, boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id1 */, Body::id_t /* id2 */ > >& lost_contacts)
 {
 	long size = scene->bodies->size();
 	long bid = 0;
@@ -238,6 +239,12 @@ void meshGenerator::drawCircles(
 	Vector3r			point_on_circle(0.0, 0.0, 0.0);
 	Point_2D			the_point;
 	Real				circleAngle = Mathr::TWO_PI;
+	bool				add_lost_contact = true;
+	Body::id_t			add_id1 = -1;
+	Body::id_t			add_id2 = -1;
+	Vector3r			add_contact(0.0, 0.0, 0.0);
+	Real				add_radius = 0.0;
+	Real				add_d = 0.0;
 
 
 	if (first) avgDiameter = 0.0;
@@ -259,6 +266,9 @@ void meshGenerator::drawCircles(
 
 		if (s)
 		{
+			add_lost_contact = true;
+			
+			
 			r = s->radius;
 			cp = e1->specheat;
 			lambda = e1->heattranscoeff;
@@ -300,6 +310,7 @@ void meshGenerator::drawCircles(
 
 				Vector3r	check_point = pos + rel_point_on_circle;
 				
+				
 				// make sure that point on circle NEVER is farther away than any contact for this sphere
 				for (std::set< boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id2 */ > >::iterator contact_it = all_contacts_for_some_sphere_id[id].begin()
 				  ; contact_it != all_contacts_for_some_sphere_id[id].end()
@@ -323,6 +334,7 @@ void meshGenerator::drawCircles(
 					rel_cont = contact - pos;
 					dot_prod = rel_cont.dot(rel_point_on_circle);
 
+					
 
 					if ( pointInSphere(pos, r, check_point) && pointInSphere(pos2, radius, check_point) )
 					{ 
@@ -357,9 +369,29 @@ void meshGenerator::drawCircles(
 
 							scaleFactor = new_len / r1;
 							rel_point_on_circle *= scaleFactor;
+							
+							add_lost_contact = false;
 						}
 					}
+					
+					
+					
+					if (add_lost_contact)
+					{
+						Vector3r	diff		= pos2 - pos;
+						Real		len			= diff.norm();
+						Vector3r	normal		= diff/len;
+						Real		y1			= (len*len + r*r - radius*radius)/(2*len);
+						
+						add_contact = pos + normal*y1;
+
+						add_id1 = id;
+						add_id2 = id2;
+						add_radius = radius;
+						add_d = diff.norm();
+					}
 				}
+				
 				
 
 				point_on_circle = pos + rel_point_on_circle ; //( pos.x()+r*std::cos(angle) , pos.y()+r*std::sin(angle) , 0);
@@ -374,6 +406,23 @@ void meshGenerator::drawCircles(
 				else
 					noOutOfBox++;
 			};
+			
+			
+			
+			// DYSKRETYZACJA GUBI KONTAKT. TRZEBA GO DODAĆ DO LISTY ZGUBIONYCH KONTAKTÓW ***********************************************
+			if (add_lost_contact)
+			{
+				boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id1 */, Body::id_t /* id2 */ >	addCont;
+				string																											checkSum = generateChecksum(add_id1, add_id2);
+
+
+				addCont = boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id1 */, Body::id_t /* id2 */ >(Point_2D(add_contact[0], add_contact[1]), r, add_radius, add_d, add_id1, add_id2);
+				lost_contacts.insert(std::pair<string, boost::tuple<Point_2D, Real, Real, Real, Body::id_t, Body::id_t>>(checkSum, addCont));
+			}
+			// *************************************************************************************************************************
+			
+			
+			
 
 			// Points can't exceed the bounding box
 			if ( (pos.x() >= BB_x_min) && (pos.x() <= BB_x_max) && (pos.y() >= BB_y_min) && (pos.y() <= BB_y_max) )
