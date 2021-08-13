@@ -114,7 +114,8 @@ void meshGenerator::determineContacts_part_II(
 										, bool																										first
 										, bool																										writeSpheresContacts
 										, int&																										noSkippedDucts
-										, std::map<string, boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id1 */, Body::id_t /* id2 */ > >& lost_contacts)
+										, std::map<string, boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id1 */, Body::id_t /* id2 */ > >& lost_contacts
+										, bool																										run_in_DEM_THM_mode)
 {
 	noSkippedDucts = 0;
 	lost_contacts.clear();
@@ -160,11 +161,14 @@ void meshGenerator::determineContacts_part_II(
 			
 			if (gap > maxGap)
 			{
-				string		checkSum = generateChecksum(id1, id2);
+				if (!run_in_DEM_THM_mode)
+				{
+					string		checkSum = generateChecksum(id1, id2);
+
+					lost_contacts.insert( std::pair<string, boost::tuple<Point_2D, Real, Real, Real, Body::id_t, Body::id_t>>(checkSum, boost::make_tuple(Point_2D(contact.x(),contact.y()),r2,r1,len,id1,id2)) );
+				}
 				
-				lost_contacts.insert( std::pair<string, boost::tuple<Point_2D, Real, Real, Real, Body::id_t, Body::id_t>>(checkSum, boost::make_tuple(Point_2D(contact.x(),contact.y()),r2,r1,len,id1,id2)) );
 				noSkippedDucts += 1;
-				
 				continue;
 			}
 
@@ -205,7 +209,8 @@ void meshGenerator::drawCircles(
 										, Real																										BB_x_max
 										, Real																										BB_y_min
 										, Real																										BB_y_max
-										, std::map<string, boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id1 */, Body::id_t /* id2 */ > >& lost_contacts)
+										, std::map<string, boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id1 */, Body::id_t /* id2 */ > >& lost_contacts
+										, bool																										run_in_DEM_THM_mode)
 {
 	long size = scene->bodies->size();
 	long bid = 0;
@@ -374,7 +379,7 @@ void meshGenerator::drawCircles(
 					
 					
 					// DYSKRETYZACJA GUBI KONTAKT. TRZEBA GO DODAĆ DO LISTY ZGUBIONYCH KONTAKTÓW ***********************************************
-					if (add_lost_contact)
+					if (!run_in_DEM_THM_mode && add_lost_contact)
 					{
 						Vector3r	diff		= pos2 - pos;
 						Real		len			= diff.norm();

@@ -63,7 +63,8 @@ public:
 										, bool																										first
 										, bool																										writeSpheresContacts
 										, int&																										noSkippedDucts
-										, std::map<string, boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id1 */, Body::id_t /* id2 */ > >& lost_contacts);
+										, std::map<string, boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id1 */, Body::id_t /* id2 */ > >& lost_contacts
+										, bool																										run_in_DEM_THM_mode);
 	
 	void	drawCircles(
 										Scene*																										scene
@@ -85,7 +86,8 @@ public:
 										, Real																										BB_x_max
 										, Real																										BB_y_min
 										, Real																										BB_y_max
-										, std::map<string, boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id1 */, Body::id_t /* id2 */ > >& lost_contacts);
+										, std::map<string, boost::tuple<Point_2D, Real /* r1 */, Real /* r2*/, Real /* d */, Body::id_t /* id1 */, Body::id_t /* id2 */ > >& lost_contacts
+										, bool																										run_in_DEM_THM_mode);
 	
 	void	addContactPoints(
 										std::vector<Vector3r>&																						contacts

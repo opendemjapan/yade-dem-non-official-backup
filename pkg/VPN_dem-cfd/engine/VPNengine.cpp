@@ -2541,20 +2541,20 @@ boost::tuple<std::vector<Real>,std::vector<Real>, std::vector<boost::tuple<Body:
 			
 			/* MESSAGES ********************************************************************************************************* */
 			{
-				if (!skipTransformation && !isQuietMode)
+				if (!skipTransformation && run_in_DEM_THM_mode && !isQuietMode)
 					std::cerr << "INFO: Fluid volume in fluid flow network = " << channVolume << " m3\n";
 
 
 				if (writeForcesToFile && !skipTransformation)
 					ioforces.close();
 
-				if (foundITZ)
+				if (run_in_DEM_THM_mode && foundITZ)
 				{
 					if (!isQuietMode)
 						std::cerr << "INFO: Material of different permeability has been found : " << strITZ << ".\n";
 				}
 
-				if ( (nameOfDiffPermMaterial != "") && !foundITZ )
+				if ( run_in_DEM_THM_mode && (nameOfDiffPermMaterial != "") && !foundITZ )
 				{
 					if (!isQuietMode)
 						std::cerr << "WARNING: Material of different permeability was defined but has not been found : " << nameOfDiffPermMaterial << ".\n";
@@ -5017,7 +5017,7 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 			// *************************************************************************************************
 			// Determine contacts between spheres: PART II
 			meshgener.determineContacts_part_II(scene, allInteractions, contacts,
-									all_contacts_for_some_sphere_id, contactsList, first, writeSpheresContacts, noSkippedDucts, lost_contacts);
+									all_contacts_for_some_sphere_id, contactsList, first, writeSpheresContacts, noSkippedDucts, lost_contacts, run_in_DEM_THM_mode);
 
 			if (isPerformanceProfilerON)
 				timeMarker_1 = perfomanceProfiler("Determining contacts between spheres: PART II took", timeMarker_1);
@@ -5029,7 +5029,7 @@ Real VPNengine::compPorosity(Alpha_shape_2& mTT, std::set<std::pair<Face_handle_
 			// Draw circles around spheres, and add sphere centers:
 			meshgener.drawCircles(scene, cellMaterials, first, writeSpheresContacts, maxSphereRadius, spheresList, avgDiameter, countSpheres, minRadius,
 									all_contacts_for_some_sphere_id, points_2d, all_points_around_some_sphere_id, noOutOfBox, centers_2d, angleInc,
-									BB_x_min, BB_x_max, BB_y_min, BB_y_max, lost_contacts);
+									BB_x_min, BB_x_max, BB_y_min, BB_y_max, lost_contacts, run_in_DEM_THM_mode);
 
 			if (first)
 				avgDiameter = avgDiameter / countSpheres;
