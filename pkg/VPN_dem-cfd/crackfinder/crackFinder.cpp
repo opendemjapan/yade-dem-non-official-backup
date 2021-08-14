@@ -1493,12 +1493,12 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 	
 	
 	// ********************************************************************
-	// GENERATE A WEIGHTED AND DIRECTED GRAPH *****************************
+	// GENERATE A WEIGHTED AND UNDIRECTED GRAPH ***************************
 	graph_t								g(edge_array, edge_array + num_arcs, weights, num_nodes);
 	std::vector< vertex_descriptor >	p(num_vertices(g));
 	std::vector< Real >					d(num_vertices(g));
 	vertex_descriptor					s;
-	// END OF GENERATING A WEIGHTED AND DIRECTED GRAPH ********************
+	// END OF GENERATING A WEIGHTED AND UNDIRECTED GRAPH ******************
 	// ********************************************************************
 
 	
@@ -1525,6 +1525,9 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 	int		progCounter = 0;
 	int		maxProgress = (int)sourcePoresList.size();
 	int		progress = 0;
+	
+	
+	std::cout << "         Searching progress = " << 0.0 << " % ";
 	
 	for (std::vector<int>::iterator source_it = sourcePoresList.begin(); source_it != sourcePoresList.end(); source_it++)
 	{
@@ -1568,9 +1571,7 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 		
 		
 		progCounter += 1;
-		
-		if (progCounter == 1)
-			std::cout << "         Searching progress = " << 0.0 << " % ";
+
 		
 
 		
