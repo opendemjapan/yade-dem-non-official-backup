@@ -30,7 +30,7 @@ if rank is not None: #mpiexec was used
 	numThreads=int(os.getenv('OMPI_COMM_WORLD_SIZE'))
 else: #non-mpi execution, numThreads will still be used as multiplier for the problem size (2 => multiplier is 1)
 	numThreads=2 if len(sys.argv)<1 else (int(sys.argv[1]))
-	print "numThreads",numThreads
+	print("numThreads",numThreads)
 
 ############  Build a scene (we use Yade's pre-filled scene)  ############
 
@@ -91,8 +91,8 @@ if rank is None: #######  Single-core  ######
 	from yade import timing
 	timing.stats()
 	collectTiming()
-	print "num. bodies:",len([b for b in O.bodies]),len(O.bodies)
-	print "Total force on floor=",O.forces.f(WALL_ID)[1]
+	print("num. bodies:",len([b for b in O.bodies]),len(O.bodies))
+	print("Total force on floor=",O.forces.f(WALL_ID)[1])
 else: #######  MPI  ######
 	#import yade's mpi module
 	from yade import mpy as mp
@@ -104,7 +104,7 @@ else: #######  MPI  ######
 	mp.USE_CPP_MPI=True and mp.OPTIMIZE_COM #L2-optimization: workaround python by passing a vector<double> at the c++ level
 
 	mp.mpirun(NSTEPS,True) # passing numThreads 
-	print "num. bodies:",len([b for b in O.bodies]),len(O.bodies)
+	print("num. bodies:",len([b for b in O.bodies]),len(O.bodies))
 	if rank==0:
 		mp.mprint( "Total force on floor="+str(O.forces.f(WALL_ID)[1]))
 		collectTiming()

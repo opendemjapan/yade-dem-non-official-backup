@@ -22,6 +22,71 @@ bool Ig2_Sphere_Sphere_ScGeom::go(
         const shared_ptr<Interaction>& c)
 {
 	TIMING_DELTAS_START();
+	
+	
+	
+#ifdef VPN_ENGINE		// MODIFIED ALGORITHM OF THE ORIGINAL ONE
+	
+	
+	const Se3r& se31=state1.se3; const Se3r& se32=state2.se3;
+	const Sphere *s1=static_cast<Sphere*>(cm1.get()), *s2=static_cast<Sphere*>(cm2.get());
+	Vector3r normal=(se32.position+shift2)-se31.position;
+	if (!c->isReal() && !force) {//don't fast-check distance if geometry will be updated anyway
+		Real penetrationDepthSq=pow(interactionDetectionFactor*(s1->radius+s2->radius),2) - normal.squaredNorm();
+		if (penetrationDepthSq<0) {
+			TIMING_DELTAS_CHECKPOINT("Ig2_Sphere_Sphere_ScGeom");
+			return false;
+		}
+	}
+	shared_ptr<ScGeom> scm;
+	bool isNew = !c->geom;
+	if(!isNew) scm=YADE_PTR_CAST<ScGeom>(c->geom);
+	else { scm=shared_ptr<ScGeom>(new ScGeom()); c->geom=scm; }
+	Real norm=normal.norm(); normal/=norm; // normal is unit vector now
+#ifdef YADE_DEBUG
+	if(norm==0) throw runtime_error(("Zero distance between spheres #"+boost::lexical_cast<string>(c->getId1())+" and #"+boost::lexical_cast<string>(c->getId2())+".").c_str());
+#endif
+	Real penetrationDepth=s1->radius+s2->radius-norm;
+	scm->contactPoint=se31.position+(s1->radius-0.5*penetrationDepth)*normal;//0.5*(pt1+pt2);
+	///////////////////////////// zapamietuje penetration depth ///////////////////
+	static bool test(true);
+	if(test){
+		std::cerr << "======= zaczynam zapamietywanie penetration depth =========\n";
+		test=false;
+	}
+	static std::map<std::pair<int,int> , Real > mapa;
+	Real id1 = std::min(c->getId1(),c->getId2());
+	Real id2 = std::max(c->getId1(),c->getId2());
+	std::pair<int,int> para=std::make_pair(id1,id2); // robie pare liczb id1,id2 zeby zidentyfikowac ta penetracje
+	std::map<std::pair<int,int> , Real >::iterator it;
+	it=mapa.find(para); // szukam czy juz zapisalem penetracje dla id1,id2
+	if(it == mapa.end()) { // jesli tej pary id1,id2 nie znalazlen to to jest nowa interakcja
+		if(penetrationDepth > -0.2/1000.0) // biore tylko kulki oddalne o mniej niz 0.2mm
+		{
+			static bool bleh=true;
+			if(bleh) {
+				std::cerr << "nowa para: " << c->getId1() << " " << c->getId2() 
+					<< "\t penetracja: " << penetrationDepth << "\n";
+				bleh=false;
+			}
+			mapa[para] = penetrationDepth; // zapamietuje penetracje w mapie
+			penetrationDepth = penetrationDepth - mapa[para]; // odejmuje penetracje
+		} else { // ignoruje pare, nie zapamietuje penetracji
+		}
+
+	} else { // jesli ta pare znalazlem, to odejmuje uprzednio zapamietana penetracje
+		penetrationDepth = penetrationDepth - mapa[para];
+	}
+////////////////////////////////// koniec mieszania ///////////////////////////
+	scm->penetrationDepth=penetrationDepth;
+	scm->radius1=s1->radius;
+	scm->radius2=s2->radius;
+	scm->precompute(state1,state2,scene,c,normal,isNew,shift2,avoidGranularRatcheting);
+	
+	
+#else		// ORIGINAL ALGORITHM
+	
+	
 	const Se3r&   se31 = state1.se3;
 	const Se3r&   se32 = state2.se3;
 	const Sphere *s1 = static_cast<Sphere*>(cm1.get()), *s2 = static_cast<Sphere*>(cm2.get());
@@ -54,6 +119,8 @@ bool Ig2_Sphere_Sphere_ScGeom::go(
 	scm->radius1          = s1->radius;
 	scm->radius2          = s2->radius;
 	scm->precompute(state1, state2, scene, c, normal, isNew, shift2, avoidGranularRatcheting);
+#endif
+	
 	TIMING_DELTAS_CHECKPOINT("Ig2_Sphere_Sphere_ScGeom");
 	return true;
 }
