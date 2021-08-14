@@ -1527,7 +1527,7 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 	int		progress = 0;
 	
 	
-	std::cout << "         Searching progress = " << 0.0 << " % ";
+	std::cout << "         Searching progress = " << 0.0 << " % " << std::flush;
 	
 	for (std::vector<int>::iterator source_it = sourcePoresList.begin(); source_it != sourcePoresList.end(); source_it++)
 	{
@@ -1676,7 +1676,7 @@ bool crackFinder::generateCrackTree(std::pair< int, int >& startFrom, fluidflows
 		
 		
 		progress = (int)std::ceil( (double)((100 * progCounter) / maxProgress));
-		std::cout << "\r         Searching progress = " << progress << " %" << std::flush;;
+		std::cout << "\r         Searching progress = " << progress << " %" << std::flush;
 	}		
 
 	
