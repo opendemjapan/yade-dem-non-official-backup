@@ -262,13 +262,13 @@ void NewtonIntegrator::action()
 			//This is the convective term, appearing in the time derivation of Cundall/Thornton expression (dx/dt=velGrad*pos -> d²x/dt²=dvelGrad/dt*pos+velGrad*vel), negligible in many cases but not for high speed large deformations (gaz or turbulent flow).
 			if (isPeriodic && homoDeform > 1) linAccel += prevVelGrad * state->vel;
 			//finally update velocity
-			state->vel += dt * linAccel;
+			state->vel += dt*(1.0 - 0.5*state->leapfrogInitialize) * linAccel;
 			// angular acceleration
 			if (!useAspherical) { // uses angular velocity
 				Vector3r angAccel = computeAngAccel(m, state->inertia, state->blockedDOFs);
 				if (densityScaling) angAccel *= state->densityScaling;
 				if (state->isDamped) cundallDamp2nd(dt, state->angVel, angAccel);
-				state->angVel += dt * angAccel;
+				state->angVel += dt*(1.0 - 0.5*state->leapfrogInitialize) * angAccel;
 			} else { // uses torque
 				for (int i = 0; i < 3; i++)
 					if (state->blockedDOFs & State::axisDOF(i, true)) m[i] = 0; // block DOFs here
@@ -297,6 +297,9 @@ void NewtonIntegrator::action()
             	break;
 			}
 		}
+
+		if (state->leapfrogInitialize) 
+			state->leapfrogInitialize = false;
 
 		saveMaximaDisplacement(b);
 		// move individual members of the clump, save maxima velocity (for collider stride)
@@ -356,13 +359,13 @@ void NewtonIntegrator::leapfrogAsphericalRotate(State* state, const Real& dt, co
 	//FIXME: where to increment angular velocity like this? Only done for spherical rotations at the moment
 	//if(scene->isPeriodic && homoDeform) {state->angVel+=dSpin;}
 	Matrix3r       A          = state->ori.conjugate().toRotationMatrix(); // rotation matrix from global to local r.f.
-	const Vector3r l_n        = state->angMom + dt / 2. * M;               // global angular momentum at time n
+	const Vector3r l_n        = state->angMom + dt*(0.5 - 0.5*state->leapfrogInitialize) * M; // global angular momentum at time n
 	const Vector3r l_b_n      = A * l_n;                                   // local angular momentum at time n
 	Vector3r       angVel_b_n = l_b_n.cwiseQuotient(state->inertia);       // local angular velocity at time n
 	if (densityScaling) angVel_b_n *= state->densityScaling;
 	const Quaternionr dotQ_n = DotQ(angVel_b_n, state->ori);                                 // dQ/dt at time n
 	const Quaternionr Q_half = Quaternionr(state->ori.coeffs() + dt / 2. * dotQ_n.coeffs()); // Q at time n+1/2
-	state->angMom += dt * M;                                                                 // global angular momentum at time n+1/2
+	state->angMom += dt*(1.0 - 0.5*state->leapfrogInitialize) * M;                           // global angular momentum at time n+1/2
 	const Vector3r l_b_half      = A * state->angMom;                                        // local angular momentum at time n+1/2
 	Vector3r       angVel_b_half = l_b_half.cwiseQuotient(state->inertia);                   // local angular velocity at time n+1/2
 	if (densityScaling) angVel_b_half *= state->densityScaling;
@@ -388,7 +391,7 @@ void NewtonIntegrator::leapfrogAsphericalRotateOmelyan_1998(State* state, const 
             (w[1]*w[2]+ww[1]*ww[2])*(II[1]-II[2]),
             (w[2]*w[0]+ww[2]*ww[0])*(II[2]-II[0]),
             (w[0]*w[1]+ww[0]*ww[1])*(II[0]-II[1])
-            )).cwiseQuotient(II)*dt;
+            )).cwiseQuotient(II)*dt*(1.0 - 0.5*state->leapfrogInitialize);
 
     // Calculate quaternion at time n + 1
     const Real a = dt*dt*ww.squaredNorm()*0.0625;  // 1/16.0
@@ -418,9 +421,9 @@ void NewtonIntegrator::leapfrogAsphericalRotateCarlos_2023(State* state, const R
     const Vector3r tau        = A * M;                                     // Torque in the local reference frame
 
     // Calculate angular velocity at time n + 1/2, solve nonlinear system of equations.
-    const Vector3r K1 = dt*w_dot(w                 , tau, state->inertia);
-	const Vector3r K2 = dt*w_dot(w + K1            , tau, state->inertia);
-	const Vector3r K3 = dt*w_dot(w + 0.25*(K1 + K2), tau, state->inertia);
+    const Vector3r K1 = dt*(1.0 - 0.5*state->leapfrogInitialize)*w_dot(w                 , tau, state->inertia);
+	const Vector3r K2 = dt*(1.0 - 0.5*state->leapfrogInitialize)*w_dot(w + K1            , tau, state->inertia);
+	const Vector3r K3 = dt*(1.0 - 0.5*state->leapfrogInitialize)*w_dot(w + 0.25*(K1 + K2), tau, state->inertia);
 	w += (K1 + K2 + 4.0*K3)/6.0;
 
  	// Update orientation q(t + dt)
