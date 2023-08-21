@@ -215,11 +215,11 @@ bool LevelSet::rayTraceInCell(const Vector3r& ray, const Vector3r& pointP, const
 	return touched;
 }
 
-Vector3r LevelSet::normal(const Vector3r& pt) const
+Vector3r LevelSet::normal(const Vector3r& pt, const bool& outsideOK) const
 {
 	// Returns the normal vector at pt
 	// Checking which cell we're in:
-	Vector3i indices = lsGrid->closestCorner(pt);
+	Vector3i indices = lsGrid->closestCorner(pt,outsideOK);
 	int      xInd(indices[0]), yInd(indices[1]), zInd(indices[2]);
 
 	if (xInd < 0 || yInd < 0 || zInd < 0) { // operators precedence OK in || vs <
@@ -407,10 +407,10 @@ void LevelSet::init() // computes stuff (nVoxInside, center, volume, inertia, bo
 	initDone = true;
 }
 
-Real LevelSet::distance(const Vector3r& pt) const
+Real LevelSet::distance(const Vector3r& pt, const bool& outsideOK) const
 {
 	// We work here in the "reference configuration"
-	Vector3i indices = lsGrid->closestCorner(pt);
+	Vector3i indices = lsGrid->closestCorner(pt,outsideOK);
 	int      xInd(indices[0]), yInd(indices[1]), zInd(indices[2]);
 	if (xInd < 0 || yInd < 0 || zInd < 0) { // operators precedence OK in || vs <
 		LOG_ERROR("Can not compute the distance, returning NaN");

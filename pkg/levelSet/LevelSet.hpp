@@ -32,9 +32,10 @@ private:
 	};
 	mcData marchingCubesData; // Actual marching cubes data holder
 public:
-	Real             distance(const Vector3r&) const; // gives through interpolation the distance from a point to the surface
-	Vector3r         normal(const Vector3r&) const;   // gives the outwards normal at some point
-	Real             getVolume();                     // these 3 get*() may call init() if not already done, they can not be const-declared
+	Real distance(const Vector3r&, const bool& outsideOK = false)
+	        const; // gives (through interpolation or extrapolation) the distance from a point to the surface
+	Vector3r         normal(const Vector3r&, const bool& outsideOK = false) const; // gives the outwards normal at some point
+	Real             getVolume(); // these 3 get*() may call init() if not already done, they can not be const-declared
 	Vector3r         getCenter();
 	Vector3r         getInertia();
 	Real             getSurface() const;           // this one can be const-declared
@@ -72,8 +73,8 @@ public:
 		.def("center",&LevelSet::getCenter,"The center of mass of the :yref:`volume<LevelSet.volume>` (considering obviously an uniform density for this volume), in local axes (for verification purposes, by comparison with the origin).")
  		.def("inertia",&LevelSet::getInertia,"The eigenvalues of the geometric inertia matrix (the one considering the infinitesimal volume as the integrand, instead of infinitesimal mass) as a Vector3r.")
 // 		.def("nodesInCell",&LevelSet::getNodesInCellCube,(boost::python::args("i", "j", "k")),"Which boundary nodes belong to a given grid cube (given by its i,j,k indices)")
-		.def("distance",&LevelSet::distance,(boost::python::arg("pt")),"Distance to surface value at pt, pt being expressed in local frame.")
-		.def("normal",&LevelSet::normal,(boost::python::arg("pt")),"Normal vector to the surface, at some pt. Local frame applies to both output normal and input pt.")
+		.def("distance",&LevelSet::distance,(boost::python::arg("pt"),boost::python::arg("outsideOK")=false),"Distance to surface value at pt, pt being expressed in local frame.")
+		.def("normal",&LevelSet::normal,(boost::python::args("pt"),boost::python::arg("outsideOK")=false),"Normal vector to the surface, at some pt. Local frame applies to both output normal and input pt.")
 		.def("rayTrace",&LevelSet::rayTrace,(boost::python::arg("ray")),"Performs one ray tracing, possibly modifying :yref:`surfNodes<LevelSet.surfNodes>`. Provided for debugging purposes")
 		.def("getSurface",&LevelSet::getSurface,"Returns particle surface as computed from numeric integration over the :yref:`surface nodes<LevelSet.surfNodes>`. Requires :yref:`nodesPath<LevelSet.nodesPath>` = 1.")
 		.def("computeMarchingCubes",&LevelSet::computeMarchingCubes,"Compute or recompute the triangulation of the particle surface after using the Marching Cubes algorithm on :yref:`distField<LevelSet.distField>`.")
