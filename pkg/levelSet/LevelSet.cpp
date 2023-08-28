@@ -215,11 +215,11 @@ bool LevelSet::rayTraceInCell(const Vector3r& ray, const Vector3r& pointP, const
 	return touched;
 }
 
-Vector3r LevelSet::normal(const Vector3r& pt, const bool& outsideOK) const
+Vector3r LevelSet::normal(const Vector3r& pt, const bool& unbound) const
 {
 	// Returns the normal vector at pt
 	// Checking which cell we're in:
-	Vector3i indices = lsGrid->closestCorner(pt,outsideOK);
+	Vector3i indices = lsGrid->closestCorner(pt,unbound);
 	int      xInd(indices[0]), yInd(indices[1]), zInd(indices[2]);
 
 	if (xInd < 0 || yInd < 0 || zInd < 0) { // operators precedence OK in || vs <
@@ -407,32 +407,43 @@ void LevelSet::init() // computes stuff (nVoxInside, center, volume, inertia, bo
 	initDone = true;
 }
 
-Real LevelSet::distance(const Vector3r& pt, const bool& outsideOK) const
+Real LevelSet::distance(const Vector3r& pt, const bool& unbound) const
 {
 	// We work here in the "reference configuration"
-	Vector3i indices = lsGrid->closestCorner(pt,outsideOK);
+	Vector3i indices = lsGrid->closestCorner(pt,unbound);
 	int      xInd(indices[0]), yInd(indices[1]), zInd(indices[2]);
 	if (xInd < 0 || yInd < 0 || zInd < 0) { // operators precedence OK in || vs <
 		LOG_ERROR("Can not compute the distance, returning NaN");
 		return (NaN);
 	}
-	Real                               f0yz(NaN), f1yz(NaN); // distance values at the same y and z than pt and for a x-value just before (resp. after) pt
-	std::array<Real, 2>                yzCoord = { pt[1], pt[2] };
-	std::array<Real, 2>                yExtr   = { lsGrid->gridPoint(xInd, yInd, zInd)[1], lsGrid->gridPoint(xInd, yInd + 1, zInd)[1] };
-	std::array<Real, 2>                zExtr   = { lsGrid->gridPoint(xInd, yInd, zInd)[2], lsGrid->gridPoint(xInd, yInd, zInd + 1)[2] };
-	std::array<std::array<Real, 2>, 2> knownValx0;
-	knownValx0[0][0] = distField[xInd][yInd][zInd];
-	knownValx0[0][1] = distField[xInd][yInd][zInd + 1];
-	knownValx0[1][0] = distField[xInd][yInd + 1][zInd];
-	knownValx0[1][1] = distField[xInd][yInd + 1][zInd + 1];
-	std::array<std::array<Real, 2>, 2> knownValx1;
-	knownValx1[0][0] = distField[xInd + 1][yInd][zInd];
-	knownValx1[0][1] = distField[xInd + 1][yInd][zInd + 1];
-	knownValx1[1][0] = distField[xInd + 1][yInd + 1][zInd];
-	knownValx1[1][1] = distField[xInd + 1][yInd + 1][zInd + 1];
-	f0yz             = ShopLS::biInterpolate(yzCoord, yExtr, zExtr, knownValx0);
-	f1yz             = ShopLS::biInterpolate(yzCoord, yExtr, zExtr, knownValx1);
-	return (pt[0] - lsGrid->gridPoint(xInd, yInd, zInd)[0]) / lsGrid->spacing * (f1yz - f0yz) + f0yz;
+	Real ret(std::numeric_limits<Real>::infinity());
+	if(!unbound){ // we perform the classical trilinear interpolation from surrounding grid distance values
+		Real                               f0yz(NaN), f1yz(NaN); // distance values at the same y and z than pt and for a x-value just before (resp. after) pt
+		std::array<Real, 2>                yzCoord = { pt[1], pt[2] };
+		std::array<Real, 2>                yExtr   = { lsGrid->gridPoint(xInd, yInd, zInd)[1], lsGrid->gridPoint(xInd, yInd + 1, zInd)[1] };
+		std::array<Real, 2>                zExtr   = { lsGrid->gridPoint(xInd, yInd, zInd)[2], lsGrid->gridPoint(xInd, yInd, zInd + 1)[2] };
+		std::array<std::array<Real, 2>, 2> knownValx0;
+		knownValx0[0][0] = distField[xInd][yInd][zInd];
+		knownValx0[0][1] = distField[xInd][yInd][zInd + 1];
+		knownValx0[1][0] = distField[xInd][yInd + 1][zInd];
+		knownValx0[1][1] = distField[xInd][yInd + 1][zInd + 1];
+		std::array<std::array<Real, 2>, 2> knownValx1;
+		knownValx1[0][0] = distField[xInd + 1][yInd][zInd];
+		knownValx1[0][1] = distField[xInd + 1][yInd][zInd + 1];
+		knownValx1[1][0] = distField[xInd + 1][yInd + 1][zInd];
+		knownValx1[1][1] = distField[xInd + 1][yInd + 1][zInd + 1];
+		f0yz             = ShopLS::biInterpolate(yzCoord, yExtr, zExtr, knownValx0);
+		f1yz             = ShopLS::biInterpolate(yzCoord, yExtr, zExtr, knownValx1);
+		ret = (pt[0] - lsGrid->gridPoint(xInd, yInd, zInd)[0]) / lsGrid->spacing * (f1yz - f0yz) + f0yz;
+	}
+	else{ // neither interpolation nor extrapolation, we are probably too far from the grid for relying directly on grid data and *polate from those and pt coordinates
+		if (xInd != 0 and xInd != lsGrid->nGP[0]-2 and yInd != 0 and yInd != lsGrid->nGP[1]-2 and zInd != 0 and zInd != lsGrid->nGP[2])
+			LOG_ERROR("Point " << pt << " is considered to be outside of the grid while its closest corner "<< xInd << " " << yInd << " " << zInd << " is striclty inside. Returned distance value may be wrong in sign");
+		Vector3r cornerC = lsGrid->gridPoint(xInd, yInd, zInd); // going instead through C the grid corner being the closest from pt
+		Vector3r projecC = cornerC - distance(cornerC,false) * normal(cornerC,false); // where interpolation should still give an acceptable distance in that line
+		ret = (pt- projecC).norm();
+	}
+	return ret;
 }
 
 Real LevelSet::getVolume()
