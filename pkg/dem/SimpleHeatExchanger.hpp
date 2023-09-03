@@ -48,7 +48,8 @@ public:
 		((Real,maxT,,,"Maximum temperature for color scale."))
         ((bool,colorize,true,,"Whether color of bodies should be updated based on the temperature."))  
 		((bool,needsInit,true,,"Should be set to true if setup changes, so the the bodyEth is initialized. Authomatically turns true if number of bodies changes."))
-			,//!!!!!!!! uwaga - ten przecinek dopiero po wszystkich argumentach
+		((bool,heatPipeConcept,true,,"If true, takes into account body dimension L. In such a case, two bodies with L=0 cannot exchange heat. Otherwise, body dimension L is ignored. Also, conductivity is not averaged but set as minimum of two. This approach is recommended for the case where contact heat transfer is bottleneck for the heat flow."))
+			,//this comma after all the params
 			/*ctor*/,
 		.def("addRealBody",&SimpleHeatExchanger::addRealBody,"Simplified adding of the real body, since some of the properties are taken from body information.")// makes the method accesible in python
 		.def("addBody",&SimpleHeatExchanger::addBody,"Simplified adding of the any body (ral or dummy).")

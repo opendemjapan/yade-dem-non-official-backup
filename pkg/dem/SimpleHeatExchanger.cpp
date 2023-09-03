@@ -246,12 +246,19 @@ void SimpleHeatExchanger::energyFlowOneInteraction(Body::id_t id1, Body::id_t id
     m2 = mass[pos2];
     L1 = L[pos1];
     L2 = L[pos2];
-    if (L1 == 0 and L2 == 0) throw runtime_error("Characteristic lengtch (L) of two bodies exchanging heat cannot be equal to zero.");
     T1 = T[pos1];
     T2 = T[pos2];
     cond1 = cond[pos1];
     cond2 = cond[pos2];
-    condMean = 1/(L1/cond1+L2/cond2);// heat pipe concept
+    if (heatPipeConcept) 
+    {
+        if (L1 == 0 and L2 == 0) throw runtime_error("Characteristic lengtch (L) of two bodies exchanging heat cannot be equal to zero if heatPipeConcept is True.");
+        condMean = 1/(L1/cond1+L2/cond2);// heat pipe concept
+    }
+    else
+    {
+        condMean = math::min(cond1,cond2);//L is ignored (L=1)
+    }
     Eth1 = bodyEth[pos1];
     Eth2 = bodyEth[pos2];
     
