@@ -211,7 +211,7 @@ void SimpleHeatExchanger::energyFlow()//
 	        Sphere* sh1 = dynamic_cast<Sphere*>(Body::byId(id1)->shape.get());// Based on VTKRecorder.cpp and  SPherePack.cpp
 	        if (sh1) r1 = sh1->radius; //
 	        Sphere* sh2 = dynamic_cast<Sphere*>(Body::byId(id2)->shape.get());// Based on VTKRecorder.cpp and  SPherePack.cpp
-	        if (sh2) r1 = sh2->radius; //
+	        if (sh2) r2 = sh2->radius; //
 
 		    
 		    Real A = contactArea(r1, r2, penetrationDepth);
