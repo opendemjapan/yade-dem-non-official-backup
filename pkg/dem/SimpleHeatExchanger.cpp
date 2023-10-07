@@ -1,4 +1,4 @@
-// 2023 © Karol Brzeziński <karol.brze@gmail.com>
+// 2023 © Karol Brzeziński <karol.brze@gmail.com> Needs fix for the case if some real interactions need to be handled, bud bodies are not covered by the engine.
 #include <lib/high-precision/Constants.hpp>
 #include "SimpleHeatExchanger.hpp"
 #include "ScGeom.hpp"
@@ -198,24 +198,27 @@ void SimpleHeatExchanger::energyFlow()//
            if(!i->isReal()) continue;
 		    Body::id_t id1 = i->getId1();
 		    Body::id_t id2 = i->getId2();
-		    const auto b1  = Body::byId(id1, scene);
-		    const auto b2  = Body::byId(id2, scene);
-		    Real r1 = 0;// if body is not sphere assume radius = 0
-		    Real r2 = 0;
+		    if (std::count(bodyIds.begin(),bodyIds.end(), id1) == 1 and std::count(bodyIds.begin(),bodyIds.end(), id2) == 1)//only proceed if interaction covers bodies from bodyIds
+		    {
+		        const auto b1  = Body::byId(id1, scene);
+		        const auto b2  = Body::byId(id2, scene);
+		        Real r1 = 0;// if body is not sphere assume radius = 0
+		        Real r2 = 0;
 
-		    
-		    ScGeom*      geom  = dynamic_cast<ScGeom*>(i->geom.get()); 
-		    if (typeid(*geom) != typeid(ScGeom)) throw runtime_error("Currently the SimpleHeatExchanger can handle only real interactions of ScGeom type.");
-		    Real penetrationDepth = geom->penetrationDepth;
+		        
+		        ScGeom*      geom  = dynamic_cast<ScGeom*>(i->geom.get()); 
+		        if (typeid(*geom) != typeid(ScGeom)) throw runtime_error("Currently the SimpleHeatExchanger can handle only real interactions of ScGeom type.");
+		        Real penetrationDepth = geom->penetrationDepth;
 
-	        Sphere* sh1 = dynamic_cast<Sphere*>(Body::byId(id1)->shape.get());// Based on VTKRecorder.cpp and  SPherePack.cpp
-	        if (sh1) r1 = sh1->radius; //
-	        Sphere* sh2 = dynamic_cast<Sphere*>(Body::byId(id2)->shape.get());// Based on VTKRecorder.cpp and  SPherePack.cpp
-	        if (sh2) r2 = sh2->radius; //
+	            Sphere* sh1 = dynamic_cast<Sphere*>(Body::byId(id1)->shape.get());// Based on VTKRecorder.cpp and  SPherePack.cpp
+	            if (sh1) r1 = sh1->radius; //
+	            Sphere* sh2 = dynamic_cast<Sphere*>(Body::byId(id2)->shape.get());// Based on VTKRecorder.cpp and  SPherePack.cpp
+	            if (sh2) r2 = sh2->radius; //
 
-		    
-		    Real A = contactArea(r1, r2, penetrationDepth);
-		    energyFlowOneInteraction(id1, id2, A);
+		        
+		        Real A = contactArea(r1, r2, penetrationDepth);
+		        energyFlowOneInteraction(id1, id2, A);
+		    };
         }        
 
 
@@ -319,7 +322,7 @@ void SimpleHeatExchanger::updateTemp()//
 	            {
 	                long pos = positions[vCounter];
 	                T[pos] = Temp;
-	            }
+	            };
                 
             }// Else is not necessary since clump members were handled with the clump
             
