@@ -49,6 +49,7 @@ public:
         ((bool,colorize,true,,"Whether color of bodies should be updated based on the temperature."))  
 		((bool,needsInit,true,,"Should be set to true if setup changes, so the the bodyEth is initialized. Authomatically turns true if number of bodies changes."))
 		((bool,heatPipeConcept,true,,"If true, takes into account body dimension L. In such a case, two bodies with L=0 cannot exchange heat. Otherwise, body dimension L is ignored. Also, conductivity is not averaged but set as minimum of two. This approach is recommended for the case where contact heat transfer is bottleneck for the heat flow."))
+		((Real,facetThickness,-1,,"If negavitve, prescribe use 'L' for all interactions (normal behavior). Otherwise, prescribe 'facetThickness' instead of 'L' for facet-nonfacet bodies (and still 'L' between facets)."))
 			,//this comma after all the params
 			/*ctor*/,
 		.def("addRealBody",&SimpleHeatExchanger::addRealBody,"Simplified adding of the real body, since some of the properties are taken from body information.")// makes the method accesible in python

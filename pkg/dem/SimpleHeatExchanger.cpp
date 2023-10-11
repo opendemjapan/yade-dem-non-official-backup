@@ -4,6 +4,7 @@
 #include "ScGeom.hpp"
 #include <core/Scene.hpp>
 #include <pkg/common/Sphere.hpp>
+#include <pkg/common/Facet.hpp>
 
 namespace yade { // Cannot have #include directive inside.
 
@@ -253,6 +254,33 @@ void SimpleHeatExchanger::energyFlowOneInteraction(Body::id_t id1, Body::id_t id
     T2 = T[pos2];
     cond1 = cond[pos1];
     cond2 = cond[pos2];
+    /* The facetThickness feature: If prescribed facet thicknes is not negative check if one of the bodies if facet and the other one not. If so, prescribe facet thickness instead of L for the facet. */
+    if (facetThickness>=0)
+    {   
+        // before accesing shape need to check if body is real (I use bodyReal for this, however it can be prone to user mistakes)
+        bool b1Real = bodyReal[pos1];
+        bool b2Real = bodyReal[pos2];
+        bool b1Facet = false;
+        bool b2Facet = false;
+        if (b1Real)
+        {
+            Facet* b1sh = dynamic_cast<Facet*>(Body::byId(id1)->shape.get());// Based on VTKRecorder.cpp and  SPherePack.cpp (modified to check if shape is facet)
+            if (b1sh) b1Facet = true;
+        }
+        if (b2Real)
+        {
+            Facet* b2sh = dynamic_cast<Facet*>(Body::byId(id2)->shape.get());// Based on VTKRecorder.cpp and  SPherePack.cpp (modified to check if shape is facet)
+            if (b2sh) b2Facet = true;
+        }
+        if (!(b1Facet and b2Facet))// If both are not Facets, check both separately and if one is, than prescribe facetThickness instead of L.
+        {
+            if (b1Facet) L1 = facetThickness;
+            if (b2Facet) L2 = facetThickness;
+        }
+    }
+    /* end of facetThickness feature */
+    
+    
     if (heatPipeConcept) 
     {
         if (L1 == 0 and L2 == 0) throw runtime_error("Characteristic lengtch (L) of two bodies exchanging heat cannot be equal to zero if heatPipeConcept is True.");
