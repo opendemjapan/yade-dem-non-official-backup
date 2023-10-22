@@ -54,8 +54,8 @@
 #  PYTHON_VERSION: force python version to the given one, set -1 to automatically use the last version on the system. (-1 by default)
 #  DISABLE_PKGS : comma-separated list of disabled packages from 'pkg', 'preprocessing' or 'postprocessing', if empty all packages will be built.The packages `common` and `dem` are required to run, but the project can be compiled without them. (EMPTY by default)
 
-project(Yade C CXX)
 cmake_minimum_required(VERSION 3.5.0)
+project(Yade C CXX)
 IF(CMAKE_CXX_COMPILER_VERSION VERSION_LESS 7.0.0)
   set (CMAKE_CXX_STANDARD 14)
 ELSE()
