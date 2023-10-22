@@ -893,7 +893,11 @@ ELSE(ENABLE_GTS)
 ENDIF(ENABLE_GTS)
 #===========================================================
 IF(ENABLE_GUI)
+  # This is needed for Qt5
+  # https://cmake.org/cmake/help/latest/policy/CMP0072.html
+  cmake_policy (SET CMP0072 NEW)
   FIND_PACKAGE(OpenGL)
+
   FIND_PACKAGE(GLUT)
   FIND_PACKAGE(glib2)
   FIND_PACKAGE(FREEGLUT REQUIRED)
