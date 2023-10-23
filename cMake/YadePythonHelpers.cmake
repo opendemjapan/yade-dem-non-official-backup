@@ -56,17 +56,17 @@ FUNCTION(FIND_PYTHON_PACKAGES)
 		SET(LocalBoost "1.47.0") # Minimal required Boost version
 	ENDIF ( NOT LocalBoost )
 	# Next loop is due to libboost-pythonXXX naming mismatch between ubuntu versions and debian versions, so try three possibilities that cover all distros.
-	FOREACH(PYTHON_PREFIX python python-py python${PYTHON_VERSION_MAJOR}-py) #boost>1.67 should pick-up the first one.
+	FOREACH(PYTHON_PREFIX python python-py python${Python_VERSION_MAJOR}-py) #boost>1.67 should pick-up the first one.
 		IF(ENABLE_LOGGER)
-			FIND_PACKAGE(Boost ${LocalBoost}  QUIET COMPONENTS ${PYTHON_PREFIX}${PYTHON_VERSION_MAJOR}${PYTHON_VERSION_MINOR} thread filesystem iostreams regex serialization system date_time log)
+			FIND_PACKAGE(Boost ${LocalBoost}  QUIET COMPONENTS ${PYTHON_PREFIX}${Python_VERSION_MAJOR}${Python_VERSION_MINOR} thread filesystem iostreams regex serialization system date_time log)
 		ELSE(ENABLE_LOGGER)
-			FIND_PACKAGE(Boost ${LocalBoost}  QUIET COMPONENTS ${PYTHON_PREFIX}${PYTHON_VERSION_MAJOR}${PYTHON_VERSION_MINOR} thread filesystem iostreams regex serialization system date_time)
+			FIND_PACKAGE(Boost ${LocalBoost}  QUIET COMPONENTS ${PYTHON_PREFIX}${Python_VERSION_MAJOR}${Python_VERSION_MINOR} thread filesystem iostreams regex serialization system date_time)
 		ENDIF(ENABLE_LOGGER)
 		IF(Boost_FOUND)
 			# for some reason boost_python37 is found but not linked with boost 1.71, we add it here (is it a specific issue within NIX?)
 			IF (${Boost_VERSION} GREATER 107100 OR ${Boost_VERSION} EQUAL 107100) #maybe it should start at boost 1.67?
-				MESSAGE("Boost_VERSION=${Boost_VERSION}, adding boost_python${PYTHON_VERSION_MAJOR}${PYTHON_VERSION_MINOR} lib")
-				SET(Boost_LIBRARIES "${Boost_LIBRARIES};libboost_python${PYTHON_VERSION_MAJOR}${PYTHON_VERSION_MINOR}.so")
+				MESSAGE("Boost_VERSION=${Boost_VERSION}, adding boost_python${Python_VERSION_MAJOR}${Python_VERSION_MINOR} lib")
+				SET(Boost_LIBRARIES "${Boost_LIBRARIES};libboost_python${Python_VERSION_MAJOR}${Python_VERSION_MINOR}.so")
 
 			ENDIF()
 			BREAK()
@@ -75,9 +75,9 @@ FUNCTION(FIND_PYTHON_PACKAGES)
 
 	IF(NOT Boost_FOUND) # for opensuze
 		IF(ENABLE_LOGGER)
-			FIND_PACKAGE(Boost ${LocalBoost}  QUIET COMPONENTS python-py${PYTHON_VERSION_MAJOR} thread filesystem iostreams regex serialization system date_time log)
+			FIND_PACKAGE(Boost ${LocalBoost}  QUIET COMPONENTS python-py${Python_VERSION_MAJOR} thread filesystem iostreams regex serialization system date_time log)
 		ELSE(ENABLE_LOGGER)
-			FIND_PACKAGE(Boost ${LocalBoost}  QUIET COMPONENTS python-py${PYTHON_VERSION_MAJOR} thread filesystem iostreams regex serialization system date_time)
+			FIND_PACKAGE(Boost ${LocalBoost}  QUIET COMPONENTS python-py${Python_VERSION_MAJOR} thread filesystem iostreams regex serialization system date_time)
 		ENDIF(ENABLE_LOGGER)
 	ENDIF()
 
@@ -101,7 +101,7 @@ FUNCTION(FIND_PYTHON_PACKAGES)
 			RETURN()
 		ENDIF()
 	ENDFOREACH()
-	IF(${PYTHON_VERSION_MAJOR} EQUAL 2)
+	IF(${Python_VERSION_MAJOR} EQUAL 2)
 		FIND_PYTHON_MODULE(Tkinter QUIET)
 		IF(NOT Tkinter_FOUND)
 			MESSAGE(${fail_message} Tkinter)
@@ -145,11 +145,11 @@ FUNCTION(PYTHON_VERSION_MATCHES version_number)
 	set(ver_minor ${CMAKE_MATCH_2})
 	MESSAGE("Trying python version: " ${version_number} " parsed as " ${ver_major} " " ${ver_minor})
 
-	IF(NOT (${PYTHON_VERSION_MAJOR} EQUAL ${ver_major}))
+	IF(NOT (${Python_VERSION_MAJOR} EQUAL ${ver_major}))
 		RETURN()
 	ENDIF()
 
-	IF(NOT(${PYTHON_VERSION_MINOR} EQUAL ${ver_minor}))
+	IF(NOT(${Python_VERSION_MINOR} EQUAL ${ver_minor}))
 		RETURN()
 	ENDIF()
 	#if we are here we match major and minor
