@@ -42,17 +42,17 @@
 
 # Finding NumPy involves calling the Python interpreter
 if(NumPy_FIND_REQUIRED)
-    find_package(PythonInterp REQUIRED)
+    FIND_PACKAGE(Python REQUIRED COMPONENTS Development Interpreter)
 else()
-    find_package(PythonInterp)
+    FIND_PACKAGE(Python COMPONENTS Development Interpreter)
 endif()
 
-if(NOT PYTHONINTERP_FOUND)
+if(NOT Python_FOUND)
     set(NUMPY_FOUND FALSE)
     return()
 endif()
 
-execute_process(COMMAND "${PYTHON_EXECUTABLE}" "-c"
+execute_process(COMMAND "${Python_EXECUTABLE}" "-c"
     "import numpy as n; print(n.__version__); print(n.get_include());"
     RESULT_VARIABLE _NUMPY_SEARCH_SUCCESS
     OUTPUT_VARIABLE _NUMPY_VALUES

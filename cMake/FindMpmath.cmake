@@ -11,8 +11,8 @@
 #  MPMATH_VERSION - python-mpmath version
 
 
-MESSAGE(STATUS "Will now try to find python-mpmath using ${PYTHON_EXECUTABLE}")
-execute_process(COMMAND "${PYTHON_EXECUTABLE}" "-c"
+MESSAGE(STATUS "Will now try to find python-mpmath using ${Python_EXECUTABLE}")
+execute_process(COMMAND "${Python_EXECUTABLE}" "-c"
     "import mpmath ; print(mpmath.__version__)"
     RESULT_VARIABLE _MPMATH_COMMAND_SUCCESS
     OUTPUT_VARIABLE _MPMATH_OUTPUT_LIST

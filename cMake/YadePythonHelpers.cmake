@@ -18,7 +18,7 @@ FUNCTION(FIND_PYTHON_MODULE module)
     SET(${module}_FIND_REQUIRED TRUE)
   ENDIF(ARGC GREATER 1 AND ARGV1 STREQUAL "REQUIRED")
 
-  EXECUTE_PROCESS(COMMAND "${PYTHON_EXECUTABLE}" "-c" 
+  EXECUTE_PROCESS(COMMAND "${Python_EXECUTABLE}" "-c"
     "from __future__ import print_function ; import re, ${module} ; print (re.compile('/__init__.py.*').sub('',${module}.__file__))" #NOTE: from __future__ imports MUST be at the beginning of command.
     RESULT_VARIABLE _${module}_status 
     OUTPUT_VARIABLE _${module}_location
@@ -45,11 +45,6 @@ FUNCTION(FIND_PYTHON_PACKAGES)
 
 	UNSET(PYTHON_LIBRARY CACHE)
 	UNSET(PYTHON_INCLUDE_DIR CACHE)
-	FIND_PACKAGE(PythonLibs QUIET)
-	IF(NOT PYTHONLIBS_FOUND)
-		MESSAGE(${fail_message} PythonLibs)
-		RETURN()
-	ENDIF()
 
 	# BEGIN find Boost for py_version
 	IF ( NOT LocalBoost )
