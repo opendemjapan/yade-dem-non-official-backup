@@ -107,6 +107,7 @@ public:
 		((bool,trackEnergy,false,Attr::readonly,"Whether energies are being traced."))
 		((bool,doSort,false,Attr::readonly,"Used, when new body is added to the scene."))
 		((bool,runInternalConsistencyChecks,true,Attr::hidden,"Run internal consistency check, right before the very first simulation step."))
+		((bool,negativeTimeStep,false,,"Enable backward time-integration using negative time-step. If false (default) and dt<0, the scene will look for a TimeStepper in O.engines to assign a positive value."))
 		((Body::id_t,selectedBody,-1,,"Id of body that is selected by the user"))
 	#ifdef YADE_MPI
 		((int,subdomain,0,,"the subdomain this scene is assigned in MPI/domain decomposition."))
