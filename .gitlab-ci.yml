@@ -1020,7 +1020,7 @@ doc_22_04:
 
 # 5. pages stage; uploads documentation to the website
 pages:
-  image: registry.gitlab.com/yade-dev/docker-yade:ubuntu18.04
+  image: registry.gitlab.com/yade-dev/docker-yade:ubuntu22.04
   stage: pages
   <<: *gitlab_runner_retry_definition
   only:
@@ -1030,8 +1030,8 @@ pages:
     - mv install/share/doc/yade-ci/Yade.pdf public
     - mv install/share/doc/yade-ci/Yade.epub public
   dependencies:
-    - doc_18_04
-  needs: ["doc_18_04"]
+    - doc_22_04
+  needs: ["doc_22_04"]
   artifacts:
     paths:
       - public
