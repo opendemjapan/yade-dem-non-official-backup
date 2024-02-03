@@ -75,9 +75,9 @@ void Ip2_CpmMat_CpmMat_CpmPhys::go(const shared_ptr<Material>& pp1, const shared
 		_CPATTR(relDuctility);
 		_CPATTR(equivStrainShearContrib);
 		_CPATTR(neverDamage);
-		_CPATTR(dmgTau);
+		//_CPATTR(dmgTau);
 		_CPATTR(dmgRateExp);
-		_CPATTR(plTau);
+		//_CPATTR(plTau);
 		_CPATTR(plRateExp);
 		_CPATTR(isoPrestress);
 #undef _CPATTR
@@ -94,9 +94,9 @@ void Ip2_CpmMat_CpmMat_CpmPhys::go(const shared_ptr<Material>& pp1, const shared
 		_AVGATTR(relDuctility);
 		_AVGATTR(equivStrainShearContrib);
 		cpmPhys->neverDamage = (mat1->neverDamage || mat2->neverDamage);
-		_AVGATTR(dmgTau);
+		//_AVGATTR(dmgTau);
 		_AVGATTR(dmgRateExp);
-		_AVGATTR(plTau);
+		//_AVGATTR(plTau);
 		_AVGATTR(plRateExp);
 		_AVGATTR(isoPrestress);
 #undef _AVGATTR
@@ -262,17 +262,17 @@ void CpmPhys::setRelResidualStrength(Real r)
 CREATE_LOGGER(Law2_ScGeom_CpmPhys_Cpm);
 
 
-#ifdef YADE_CPM_FULL_MODEL_AVAILABLE
+/* #ifdef YADE_CPM_FULL_MODEL_AVAILABLE
 #include "../../../brefcom-mm.hh"
-#endif
+#endif*/
 
 // #undef CPM_MATERIAL_MODEL (force trunk version of the model)
 
 Real Law2_ScGeom_CpmPhys_Cpm::elasticEnergy()
 {
-#ifdef YADE_CPM_FULL_MODEL_AVAILABLE
+/* #ifdef YADE_CPM_FULL_MODEL_AVAILABLE
 	CPM_MATERIAL_MODEL_ELE
-#else
+#else */
 	Real ret = 0.;
 	FOREACH(const shared_ptr<Interaction>& I, *scene->interactions)
 	{
@@ -284,7 +284,7 @@ Real Law2_ScGeom_CpmPhys_Cpm::elasticEnergy()
 		}
 	}
 	return ret;
-#endif
+//#endif
 }
 
 
@@ -388,14 +388,14 @@ bool Law2_ScGeom_CpmPhys_Cpm::go(shared_ptr<IGeom>& _geom, shared_ptr<IPhys>& _p
 	const bool& isCohesive(phys->isCohesive);
 
 
-#ifdef CPM_MATERIAL_MODEL
+/* #ifdef CPM_MATERIAL_MODEL
 	const Real& dt = scene->dt;
 	const Real& dmgTau(phys->dmgTau);
 	const Real& plTau(phys->plTau);
 	const Real& yieldLogSpeed(this->yieldLogSpeed);
 	const int&  yieldSurfType(this->yieldSurfType);
 	const Real& yieldEllipseShift(this->yieldEllipseShift);
-#endif
+#endif */
 	Real& epsNPl(phys->epsNPl);
 // FIXME - remove this pragma. Fixing epsSoft and relKnSoft shadow is to be done later.
 #pragma GCC diagnostic push
@@ -420,9 +420,9 @@ bool Law2_ScGeom_CpmPhys_Cpm::go(shared_ptr<IGeom>& _geom, shared_ptr<IPhys>& _p
 	NNANV(epsT);
 
 /* constitutive law */
-#ifdef CPM_MATERIAL_MODEL
+/* #ifdef CPM_MATERIAL_MODEL
 	CPM_MATERIAL_MODEL
-#else
+#else */
 	/* simplified public model */
 	epsN += phys->isoPrestress / E;
 	/* very simplified version of the constitutive law */
@@ -447,7 +447,7 @@ bool Law2_ScGeom_CpmPhys_Cpm::go(shared_ptr<IGeom>& _geom, shared_ptr<IPhys>& _p
 		epsTPl += sigmaT * (1 - scale) / G;
 	}
 	relResidualStrength = isCohesive ? (kappaD < epsCrackOnset ? 1. : (1 - omega) * (kappaD) / epsCrackOnset) : 0;
-#endif
+//#endif
 
 	sigmaN -= phys->isoPrestress;
 
