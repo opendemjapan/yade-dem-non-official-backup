@@ -4,8 +4,11 @@
 - commented out the methods that are not used in public model (to be later erased)
 - commented out macros with the full model from Václav Šmilauer
 - check and comment out variables dependent on macro CPM_MATERIAL_MODEL 
-- todo check if other variables are used
-- todo check if epsNPl is modified by any method, if no - change the name and use in viscous strain
+- check if other variables are used (remove: dmgRateExp, plRateExp, dmgStrain, dmgOverstress)
+        Note that I have proviously commented out function 'setRelResidualStrength', but property 'relResidualStrength' is still in use (handled by Law2)
+- check if epsNPl is modified by any method, if no - change the name and use in viscous strain
+    it looks that it is used in compression
+    todo - still check it experimentally
 - todo implement normal viscosity (optionally tangential viscosity)
 - todo implement static fatigue
 - todo update documentation
@@ -90,7 +93,7 @@ None of that is used for computation (at least not now), only for post-processin
 class CpmState : public State {
 	// clang-format off
 	YADE_CLASS_BASE_DOC_ATTRS_CTOR(CpmState,State,"State information about body use by :yref:`cpm-model<CpmMat>`.\n\nNone of that is used for computation (at least not now), only for post-processing.",
-		((Real,epsVolumetric,0,,"Volumetric strain around this body (unused for now)"))
+		// not used according too prior comment ((Real,epsVolumetric,0,,"Volumetric strain around this body (unused for now)"))
 		((int,numBrokenCohesive,0,,"Number of (cohesive) contacts that damaged completely"))
 		((int,numContacts,0,,"Number of contacts with this body"))
 		((Real,normDmg,0,,"Average damage including already deleted contacts (it is really not damage, but 1-relResidualStrength now)"))
@@ -126,9 +129,9 @@ public:
 		((Real,equivStrainShearContrib,0,,"Coefficient of shear contribution to equivalent strain"))
 		((int,damLaw,1,,"Law for damage evolution in uniaxial tension. 0 for linear stress-strain softening branch, 1 (default) for exponential damage evolution law"))
 		//((Real,dmgTau,((void)"deactivated if negative",-1),,"Characteristic time for normal viscosity. [s]"))
-		((Real,dmgRateExp,0,,"Exponent for normal viscosity function. [-]"))
+		// not in public model // ((Real,dmgRateExp,0,,"Exponent for normal viscosity function. [-]"))
 		//((Real,plTau,((void)"deactivated if negative",-1),,"Characteristic time for visco-plasticity. [s]"))
-		((Real,plRateExp,0,,"Exponent for visco-plasticity function. [-]"))
+		//((Real,plRateExp,0,,"Exponent for visco-plasticity function. [-]"))
 		((Real,isoPrestress,0,,"Isotropic prestress of the whole specimen. [Pa]")),
 		createIndex(); density=4800;
 	);
@@ -186,11 +189,11 @@ public:
 			((Real,epsFracture,NaN,,"strain at which the bond is fully broken [-]"))
 			((Real,equivStrainShearContrib,NaN,,"Coefficient of shear contribution to equivalent strain"))
 			//((Real,dmgTau,-1,,"characteristic time for damage (if non-positive, the law without rate-dependence is used)"))
-			((Real,dmgRateExp,0,,"exponent in the rate-dependent damage evolution"))
-			((Real,dmgStrain,0,,"damage strain (at previous or current step)"))
-			((Real,dmgOverstress,0,,"damage viscous overstress (at previous step or at current step)"))
+			// not in public model // ((Real,dmgRateExp,0,,"exponent in the rate-dependent damage evolution"))
+			//((Real,dmgStrain,0,,"damage strain (at previous or current step)"))
+			//((Real,dmgOverstress,0,,"damage viscous overstress (at previous step or at current step)"))
 			//((Real,plTau,-1,,"characteristic time for viscoplasticity (if non-positive, no rate-dependence for shear)"))
-			((Real,plRateExp,0,,"exponent in the rate-dependent viscoplasticity"))
+			//((Real,plRateExp,0,,"exponent in the rate-dependent viscoplasticity"))
 			((Real,isoPrestress,0,,"\"prestress\" of this link (used to simulate isotropic stress)"))
 			((bool,neverDamage,false,,"the damage evolution function will always return virgin state"))
 			((int,damLaw,1,,"Law for softening part of uniaxial tension. 0 for linear, 1 for exponential (default)"))

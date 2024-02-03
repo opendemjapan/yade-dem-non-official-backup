@@ -76,9 +76,9 @@ void Ip2_CpmMat_CpmMat_CpmPhys::go(const shared_ptr<Material>& pp1, const shared
 		_CPATTR(equivStrainShearContrib);
 		_CPATTR(neverDamage);
 		//_CPATTR(dmgTau);
-		_CPATTR(dmgRateExp);
+		//_CPATTR(dmgRateExp);
 		//_CPATTR(plTau);
-		_CPATTR(plRateExp);
+		//_CPATTR(plRateExp);
 		_CPATTR(isoPrestress);
 #undef _CPATTR
 	} else {
@@ -95,9 +95,9 @@ void Ip2_CpmMat_CpmMat_CpmPhys::go(const shared_ptr<Material>& pp1, const shared
 		_AVGATTR(equivStrainShearContrib);
 		cpmPhys->neverDamage = (mat1->neverDamage || mat2->neverDamage);
 		//_AVGATTR(dmgTau);
-		_AVGATTR(dmgRateExp);
+		//_AVGATTR(dmgRateExp);
 		//_AVGATTR(plTau);
-		_AVGATTR(plRateExp);
+		//_AVGATTR(plRateExp);
 		_AVGATTR(isoPrestress);
 #undef _AVGATTR
 	}
