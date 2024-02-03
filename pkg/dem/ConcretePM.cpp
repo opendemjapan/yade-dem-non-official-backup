@@ -114,6 +114,7 @@ CREATE_LOGGER(CpmPhys);
 // !! at least one virtual function in the .cpp file
 CpmPhys::~CpmPhys() {};
 
+/* probably not used in the public model
 long CpmPhys::cummBetaIter = 0, CpmPhys::cummBetaCount = 0;
 
 Real CpmPhys::solveBeta(const Real c, const Real N)
@@ -137,7 +138,9 @@ Real CpmPhys::solveBeta(const Real c, const Real N)
 	LOG_FATAL("No convergence after " << maxIter << " iters; c=" << c << ", N=" << N << ", ret=" << ret << ", f=" << f);
 	throw runtime_error("CpmPhys::solveBeta failed to converge.");
 }
+*/
 
+/* NOT USED IN PUBLIC MODEL - TO BE ERASED
 Real CpmPhys::computeDmgOverstress(Real dt)
 {
 	if (dmgStrain >= epsN * omega) { // unloading, no viscous stress
@@ -150,10 +153,11 @@ Real CpmPhys::computeDmgOverstress(Real dt)
 	Real deltaDmgStrain = (epsN * omega - dmgStrain) * exp(beta);
 	dmgStrain += deltaDmgStrain;
 	LOG_TRACE("deltaDmgStrain=" << deltaDmgStrain << ", viscous overstress " << (epsN * omega - dmgStrain) * E);
-	/* σN=Kn(εN-εd); dmgOverstress=σN-(1-ω)*Kn*εN=…=Kn(ω*εN-εd) */
+	// σN=Kn(εN-εd); dmgOverstress=σN-(1-ω)*Kn*εN=…=Kn(ω*εN-εd) 
 	return (epsN * omega - dmgStrain) * E;
-}
+}*/
 
+/* NOT USED IN PUBLIC MODEL - TO BE ERASED
 Real CpmPhys::computeViscoplScalingFactor(Real sigmaTNorm, Real sigmaTYield, Real dt)
 {
 	if (sigmaTNorm < sigmaTYield) return 1.;
@@ -161,7 +165,7 @@ Real CpmPhys::computeViscoplScalingFactor(Real sigmaTNorm, Real sigmaTYield, Rea
 	Real beta = solveBeta(c, plRateExp);
 	//LOG_DEBUG("scaling factor "<<1.-exp(beta)*(1-sigmaTYield/sigmaTNorm));
 	return 1. - exp(beta) * (1 - sigmaTYield / sigmaTNorm);
-}
+}*/
 
 Real CpmPhys::funcG(const Real& kappaD, const Real& epsCrackOnset, const Real& epsFracture, const bool& neverDamage, const int& damLaw)
 {
@@ -176,7 +180,8 @@ Real CpmPhys::funcG(const Real& kappaD, const Real& epsCrackOnset, const Real& e
 	throw runtime_error("CpmPhys::funcG: wrong damLaw\n");
 }
 
-Real CpmPhys::funcGDKappa(const Real& kappaD, const Real& epsCrackOnset, const Real& epsFracture, const bool& /*neverDamage*/, const int& damLaw)
+/* probably NOT USED IN THE PUBLIC MODEL
+Real CpmPhys::funcGDKappa(const Real& kappaD, const Real& epsCrackOnset, const Real& epsFracture, const bool& , const int& damLaw)
 {
 	switch (damLaw) {
 		case 0: // linear
@@ -186,8 +191,9 @@ Real CpmPhys::funcGDKappa(const Real& kappaD, const Real& epsCrackOnset, const R
 		default: throw std::runtime_error(__FILE__ " : switch default case error.");
 	}
 	throw runtime_error("CpmPhys::funcGDKappa: wrong damLaw\n");
-}
+}*/
 
+/* used only in 'setDamage()' so probably NOT USED IN PUBLIC MODEL - TO BE ERASED
 Real CpmPhys::funcGInv(const Real& omega, const Real& epsCrackOnset, const Real& epsFracture, const bool& neverDamage, const int& damLaw)
 {
 	if (omega == 0. || neverDamage) return 0;
@@ -211,15 +217,17 @@ Real CpmPhys::funcGInv(const Real& omega, const Real& epsCrackOnset, const Real&
 		default: throw std::runtime_error(__FILE__ " : switch default case error.");
 	}
 	throw runtime_error("CpmPhys::funcGInv: wrong damLaw\n");
-}
+}*/
 
+/* NOT USED IN PUBLIC MODEL - TO BE ERASED
 void CpmPhys::setDamage(Real dmg)
 {
 	if (neverDamage) { return; }
 	omega  = dmg;
 	kappaD = CpmPhys::funcGInv(dmg, epsCrackOnset, epsFracture, neverDamage, damLaw);
-}
+}*/
 
+/* NOT USED IN PUBLIC MODEL - TO BE ERASED
 void CpmPhys::setRelResidualStrength(Real r)
 {
 	if (neverDamage) { return; }
@@ -247,7 +255,7 @@ void CpmPhys::setRelResidualStrength(Real r)
 		}
 	}
 	throw runtime_error("CpmPhys::setRelResidualStrength: no convergence\n");
-}
+}*/
 
 
 /********************** Law2_ScGeom_CpmPhys_Cpm ****************************/

@@ -137,23 +137,23 @@ REGISTER_SERIALIZABLE(CpmMat);
  */
 class CpmPhys : public NormShearPhys {
 public:
-	static long cummBetaIter, cummBetaCount;
+	// static long cummBetaIter, cummBetaCount; probably NOT USED IN THE PUBLIC MODEL
 	/*! auxiliary variable for visualization, recalculated in Law2_ScGeom_CpmPhys_Cpm at every iteration */
 	// Fn and Fs are also stored as Vector3r normalForce, shearForce in NormShearPhys
 	Real     omega = 0, Fn = 0, sigmaN, epsN = 0, relResidualStrength, kappaD = 0, epsNPl = 0;
 	Vector3r sigmaT, Fs, epsTPl, epsT;
 
-	static Real solveBeta(const Real c, const Real N);
-	Real        computeDmgOverstress(Real dt);
-	Real        computeViscoplScalingFactor(Real sigmaTNorm, Real sigmaTYield, Real dt);
+	// static Real solveBeta(const Real c, const Real N); 
+	//Real        computeDmgOverstress(Real dt); NOT USED IN PUBLIC MODEL - TO BE ERASED
+	//Real        computeViscoplScalingFactor(Real sigmaTNorm, Real sigmaTYield, Real dt); NOT USED IN PUBLIC MODEL - TO BE ERASED
 
 	/* damage evolution law */
 	static Real funcG(const Real& kappaD, const Real& epsCrackOnset, const Real& epsFracture, const bool& neverDamage, const int& damLaw);
-	static Real funcGDKappa(const Real& kappaD, const Real& epsCrackOnset, const Real& epsFracture, const bool& neverDamage, const int& damLaw);
+	//static Real funcGDKappa(const Real& kappaD, const Real& epsCrackOnset, const Real& epsFracture, const bool& neverDamage, const int& damLaw); probably NOT USED IN THE PUBLIC MODEL
 	/* inverse damage evolution law */
-	static Real funcGInv(const Real& omega, const Real& epsCrackOnset, const Real& epsFracture, const bool& neverDamage, const int& damLaw);
-	void        setDamage(Real dmg);
-	void        setRelResidualStrength(Real r);
+	//static Real funcGInv(const Real& omega, const Real& epsCrackOnset, const Real& epsFracture, const bool& neverDamage, const int& damLaw); used only in 'setDamage()' so probably NOT USED IN PUBLIC MODEL - TO BE ERASED
+	//void        setDamage(Real dmg); NOT USED IN PUBLIC MODEL - TO BE ERASED
+	//void        setRelResidualStrength(Real r);
 
 	virtual ~CpmPhys();
 #define _ZERO_VECTOR3R(v) v = Vector3r::Zero()
@@ -197,14 +197,14 @@ public:
 			.def_readonly("epsNPl",&CpmPhys::epsNPl,"normal plastic strain (initially zero) |yupdate|")
 			.def_readonly("epsTPl",&CpmPhys::epsTPl,"shear plastic strain (initially zero) |yupdate|")
 			.def_readonly("relResidualStrength",&CpmPhys::relResidualStrength,"Relative residual strength |yupdate|")
-			.def_readonly("cummBetaIter",&CpmPhys::cummBetaIter,"Cummulative number of iterations inside CpmMat::solveBeta (for debugging).")
-			.def_readonly("cummBetaCount",&CpmPhys::cummBetaCount,"Cummulative number of calls of CpmMat::solveBeta (for debugging).")
+			//.def_readonly("cummBetaIter",&CpmPhys::cummBetaIter,"Cummulative number of iterations inside CpmMat::solveBeta (for debugging).") probably NOT USED IN THE PUBLIC MODEL
+			//.def_readonly("cummBetaCount",&CpmPhys::cummBetaCount,"Cummulative number of calls of CpmMat::solveBeta (for debugging).") probably NOT USED IN THE PUBLIC MODELF
 			.def("funcG",&CpmPhys::funcG,(py::arg("kappaD"),py::arg("epsCrackOnset"),py::arg("epsFracture"),py::arg("neverDamage")=false,py::arg("damLaw")=1),"Damage evolution law, evaluating the $\\omega$ parameter. $\\kappa_D$ is historically maximum strain, *epsCrackOnset* ($\\varepsilon_0$) = :yref:`CpmPhys.epsCrackOnset`, *epsFracture* = :yref:`CpmPhys.epsFracture`; if *neverDamage* is ``True``, the value returned will always be 0 (no damage). TODO")
 			.staticmethod("funcG")
-			.def("funcGInv",&CpmPhys::funcGInv,(py::arg("omega"),py::arg("epsCrackOnset"),py::arg("epsFracture"),py::arg("neverDamage")=false,py::arg("damLaw")=1),"Inversion of damage evolution law, evaluating the $\\kappa_D$ parameter. $\\omega$ is damage, for other parameters see funcG function")
-			.staticmethod("funcGInv")
-			.def("setDamage",&CpmPhys::setDamage,"TODO")
-			.def("setRelResidualStrength",&CpmPhys::setRelResidualStrength,"TODO")
+			//.def("funcGInv",&CpmPhys::funcGInv,(py::arg("omega"),py::arg("epsCrackOnset"),py::arg("epsFracture"),py::arg("neverDamage")=false,py::arg("damLaw")=1),"Inversion of damage evolution law, evaluating the $\\kappa_D$ parameter. $\\omega$ is damage, for other parameters see funcG function")// used only in 'setDamage()' so probably NOT USED IN PUBLIC MODEL - TO BE ERASED
+			//.staticmethod("funcGInv")
+			//.def("setDamage",&CpmPhys::setDamage,"TODO")  NOT USED IN THE PUBLIC MODEL
+			//.def("setRelResidualStrength",&CpmPhys::setRelResidualStrength,"TODO") NOT USED IN PUBLIC MODEL - TO BE ERASED
 		);
 	// clang-format on
 #undef _ZERO_VECTOR3R
