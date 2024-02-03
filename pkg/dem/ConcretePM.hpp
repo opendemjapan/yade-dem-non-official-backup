@@ -278,15 +278,15 @@ public:
 	bool go(shared_ptr<IGeom>& _geom, shared_ptr<IPhys>& _phys, Interaction* I) override;
 	Real elasticEnergy();
 
-	/// Real yieldSigmaTMagnitude(Real /*sigmaN*/, Real /*omega*/, Real /*undamagedCohesion*/, Real /*tanFrictionAngle*/) // related to yieldSurfType  (dependent on macro)thus probably not used in public model
-	{
+	// Real yieldSigmaTMagnitude(Real /*sigmaN*/, Real /*omega*/, Real /*undamagedCohesion*/, Real /*tanFrictionAngle*/) // related to yieldSurfType  (dependent on macro)thus probably not used in public model
+	/*{
 #ifdef CPM_MATERIAL_MODEL
 		return CPM_YIELD_SIGMA_T_MAGNITUDE(sigmaN);
 #else
 		//return max((Real)0.,undamagedCohesion*(1-omega)-sigmaN*tanFrictionAngle);
 		throw std::runtime_error("Full CPM model not available in this build");
 #endif
-	}
+	} */
 
 	//void go(shared_ptr<IGeom>& _geom, shared_ptr<IPhys>& _phys, Interaction* I);
 
