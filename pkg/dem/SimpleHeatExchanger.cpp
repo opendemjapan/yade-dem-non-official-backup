@@ -15,57 +15,57 @@ CREATE_LOGGER(SimpleHeatExchanger);
 /*############ INITIALIZATION ##############*/
 void SimpleHeatExchanger::init()
 {
-	needsInit = false;
-	assert(bodyIds.size() > 0);
-	assert(bodyIds.size() == clumpIds.size());
-	
+    needsInit = false;
+    assert(bodyIds.size() > 0);
+    assert(bodyIds.size() == clumpIds.size());
+    
     // clear initialized values
     bodyIdtoPosition.clear();
     clumpIdtoPosition.clear();
     bodyEth.clear();
-    test.clear();	
+    test.clear();    
 
-	long        size = bodyIds.size();
+    long        size = bodyIds.size();
 
-	for (long counter = 0; counter < size; counter++) 
-	{
-		const auto bId = bodyIds[counter];
-		const auto cId  = clumpIds[counter];
-		test.push_back(0);// prepare proper length of the test vector
-		// Prepare map of body IDs
-		if (bodyIdtoPosition.count(bId) == 0 ) 
-		{
-		    bodyIdtoPosition.insert(std::pair<Body::id_t, long>(bId,counter));// map counter to body Ids, so the position in table is stored
-		} 
-		else
-		{
+    for (long counter = 0; counter < size; counter++) 
+    {
+        const auto bId = bodyIds[counter];
+        const auto cId  = clumpIds[counter];
+        test.push_back(0);// prepare proper length of the test vector
+        // Prepare map of body IDs
+        if (bodyIdtoPosition.count(bId) == 0 ) 
+        {
+            bodyIdtoPosition.insert(std::pair<Body::id_t, long>(bId,counter));// map counter to body Ids, so the position in table is stored
+        } 
+        else
+        {
             throw runtime_error("All bodyIds should be unique");
-		};
-		
-		// Prepare map of clump IDs
-		if (cId != -1)
-		{// store clump info only for clump ids different than -1
-		    if (clumpIdtoPosition.count(cId) == 0 ) //if there is no current cId in the map (if count>0 is interpreted as true)
-		    {
-		        vector<long> positions;
-		        positions.push_back(counter);
-		        clumpIdtoPosition.insert(std::pair<Body::id_t, vector<long>>(cId,positions));
-		    } 
-		    else 
-		    {
-		         vector<long> positions;
-		         positions = clumpIdtoPosition[cId];
-		         positions.push_back(counter);
-		         clumpIdtoPosition[cId] = positions;
-		    };
-		};
-		// Initialize Eth (compute Eth based on Temperature in the initialization phase. Usually compute Temperature based on Eth)
-		Real Eth;
-		Eth = mass[counter] * T[counter] * cap[counter];
-		bodyEth.push_back(Eth);// prepare proper length of the bodyEth vector
-	}
+        };
+        
+        // Prepare map of clump IDs
+        if (cId != -1)
+        {// store clump info only for clump ids different than -1
+            if (clumpIdtoPosition.count(cId) == 0 ) //if there is no current cId in the map (if count>0 is interpreted as true)
+            {
+                vector<long> positions;
+                positions.push_back(counter);
+                clumpIdtoPosition.insert(std::pair<Body::id_t, vector<long>>(cId,positions));
+            } 
+            else 
+            {
+                 vector<long> positions;
+                 positions = clumpIdtoPosition[cId];
+                 positions.push_back(counter);
+                 clumpIdtoPosition[cId] = positions;
+            };
+        };
+        // Initialize Eth (compute Eth based on Temperature in the initialization phase. Usually compute Temperature based on Eth)
+        Real Eth;
+        Eth = mass[counter] * T[counter] * cap[counter];
+        bodyEth.push_back(Eth);// prepare proper length of the bodyEth vector
+    }
 
-	return;
+    return;
 
 }
 
@@ -82,8 +82,8 @@ void SimpleHeatExchanger::addRealBody(Body::id_t bId, Real L_, Real T_, Real cap
     Body::id_t cId = b->clumpId;
     
     addBody(bId, cId, m, L_, T_, cap_, cond_, true);
-	
-	return;
+    
+    return;
 }
 
 void SimpleHeatExchanger::addBody(Body::id_t bId, Body::id_t cId, Real mass_, Real L_, Real T_, Real cap_, Real cond_, bool Real_)
@@ -113,8 +113,8 @@ void SimpleHeatExchanger::addBody(Body::id_t bId, Body::id_t cId, Real mass_, Re
         bodyReal[pos] = Real_;
         clumpIds[pos] = cId;
     }
-	
-	return;
+    
+    return;
 }
 
 
@@ -123,50 +123,50 @@ void SimpleHeatExchanger::addAllBodiesFromSimulation(Real T_ , Real cap_, Real c
 {
     long nBodies = scene->bodies->size();
     
-	for (long counter = 0; counter < nBodies; counter++) 
-	{
-	    const shared_ptr<Body>& b=(*scene->bodies)[counter];
-	    Body::id_t bId = b->id;
-	    Real L_ = 0;
-	    
-	    Sphere* sh = dynamic_cast<Sphere*>(Body::byId(bId)->shape.get());// Based on VTKRecorder.cpp and  SPherePack.cpp
-	    if (sh) L_ = sh->radius; //
-	    
-	    addRealBody(bId, L_, T_, cap_, cond_);
-	};     
-	init();
-	return;
+    for (long counter = 0; counter < nBodies; counter++) 
+    {
+        const shared_ptr<Body>& b=(*scene->bodies)[counter];
+        Body::id_t bId = b->id;
+        Real L_ = 0;
+        
+        Sphere* sh = dynamic_cast<Sphere*>(Body::byId(bId)->shape.get());// Based on VTKRecorder.cpp and  SPherePack.cpp
+        if (sh) L_ = sh->radius; //
+        
+        addRealBody(bId, L_, T_, cap_, cond_);
+    };     
+    init();
+    return;
 }
 
 void SimpleHeatExchanger::addRealBodies(vector<Body::id_t> bodyIds_,  vector<Real> vectL_, Real T_, Real cap_, Real cond_)
 {
     long        size = bodyIds_.size();
-	for (long counter = 0; counter < size; counter++) 
-	{
-	    Body::id_t bId = bodyIds_[counter];
-	    Real L_ = vectL_[counter];
-	    addRealBody(bId, L_, T_, cap_, cond_);
-	};  
+    for (long counter = 0; counter < size; counter++) 
+    {
+        Body::id_t bId = bodyIds_[counter];
+        Real L_ = vectL_[counter];
+        addRealBody(bId, L_, T_, cap_, cond_);
+    };  
 
-	init();
-	return;
+    init();
+    return;
 }
 /*############ MAIN ACTION ##############*/
 
 void SimpleHeatExchanger::action()//
 {
     if (previousNumberOfBodies != bodyIds.size()) needsInit = true;
-	if (needsInit) init();
-	
-	dTime = scene->time-lastTime;
-	lastTime = scene->time;
+    if (needsInit) init();
+    
+    dTime = scene->time-lastTime;
+    lastTime = scene->time;
     energyFlow();
     updateTemp();
     
     if (colorize) updateColors();
     
-	previousNumberOfBodies = bodyIds.size();
-	return;
+    previousNumberOfBodies = bodyIds.size();
+    return;
 
 }
 
@@ -195,37 +195,46 @@ void SimpleHeatExchanger::energyFlow()//
 #pragma omp parallel for schedule(guided) num_threads(ompThreads > 0 ? std::min(ompThreads, omp_get_max_threads()) : omp_get_max_threads())
 #endif
         for(int j=0; j<nIntr; j++){
-           const shared_ptr<Interaction>& i=(*scene->interactions)[j];
-           if(!i->isReal()) continue;
-		    Body::id_t id1 = i->getId1();
-		    Body::id_t id2 = i->getId2();
-		    if (std::count(bodyIds.begin(),bodyIds.end(), id1) == 1 and std::count(bodyIds.begin(),bodyIds.end(), id2) == 1)//only proceed if interaction covers bodies from bodyIds
-		    {
-		        const auto b1  = Body::byId(id1, scene);
-		        const auto b2  = Body::byId(id2, scene);
-		        Real r1 = 0;// if body is not sphere assume radius = 0
-		        Real r2 = 0;
+            const shared_ptr<Interaction>& i=(*scene->interactions)[j];
+            Body::id_t id1 = i->getId1();
+            Body::id_t id2 = i->getId2();
+            if (std::count(bodyIds.begin(),bodyIds.end(), id1) == 1 and std::count(bodyIds.begin(),bodyIds.end(), id2) == 1)//only proceed if interaction covers bodies from bodyIds
+            {
+                const auto b1  = Body::byId(id1, scene);
+                const auto b2  = Body::byId(id2, scene);
+                if(!i->isReal()) continue;
+                if(mask != -1){//if mask is not equal -1, check whether both bodies have required mask, otherwise skip the iteration with continue
+                    if ((b1->groupMask != mask) || (b2->groupMask != mask)) continue;
+                }
+                                           
+                Real r1 = 0;// if body is not sphere assume radius = 0
+                Real r2 = 0;
 
-		        
-		        ScGeom*      geom  = dynamic_cast<ScGeom*>(i->geom.get()); 
-		        if (typeid(*geom) != typeid(ScGeom)) throw runtime_error("Currently the SimpleHeatExchanger can handle only real interactions of ScGeom type.");
-		        Real penetrationDepth = geom->penetrationDepth;
+                
+                ScGeom*      geom  = dynamic_cast<ScGeom*>(i->geom.get()); 
+                if (typeid(*geom) != typeid(ScGeom)) throw runtime_error("Currently the SimpleHeatExchanger can handle only real interactions of ScGeom type.");
+                Real penetrationDepth = geom->penetrationDepth;
 
-	            Sphere* sh1 = dynamic_cast<Sphere*>(Body::byId(id1)->shape.get());// Based on VTKRecorder.cpp and  SPherePack.cpp
-	            if (sh1) r1 = sh1->radius; //
-	            Sphere* sh2 = dynamic_cast<Sphere*>(Body::byId(id2)->shape.get());// Based on VTKRecorder.cpp and  SPherePack.cpp
-	            if (sh2) r2 = sh2->radius; //
+                Sphere* sh1 = dynamic_cast<Sphere*>(Body::byId(id1)->shape.get());// Based on VTKRecorder.cpp and  SPherePack.cpp
+                if (sh1) r1 = sh1->radius; //
+                Sphere* sh2 = dynamic_cast<Sphere*>(Body::byId(id2)->shape.get());// Based on VTKRecorder.cpp and  SPherePack.cpp
+                if (sh2) r2 = sh2->radius; //
 
-		        
-		        Real A = contactArea(r1, r2, penetrationDepth);
-		        energyFlowOneInteraction(id1, id2, A);
-		    };
-        }        
+                
+                if (overWriteContactArea <= 0){
+                    Real A = contactArea(r1, r2, penetrationDepth);
+                    energyFlowOneInteraction(id1, id2, A);
+                } else {
+                    energyFlowOneInteraction(id1, id2, overWriteContactArea);
+                };
+                
+            };
+        };        
 
 
-    }
+    };
     
-	return;
+    return;
 
 }
 
@@ -310,7 +319,7 @@ void SimpleHeatExchanger::energyFlowOneInteraction(Body::id_t id1, Body::id_t id
         bodyEth[pos1] = Eth1-EthFlow;
     if (m2 > 0)
         bodyEth[pos2] = Eth2+EthFlow;
-	return;
+    return;
 
 }
 
@@ -345,12 +354,12 @@ void SimpleHeatExchanger::updateTemp()//
                 vector<long> positions;// positions of the clump members
                 positions = clumpIdtoPosition[cId];
                 long posSize = positions.size();
-	        
-	        	for (long vCounter = 0; vCounter < posSize; vCounter++) 
-	            {
-	                long pos = positions[vCounter];
-	                T[pos] = Temp;
-	            };
+            
+                for (long vCounter = 0; vCounter < posSize; vCounter++) 
+                {
+                    long pos = positions[vCounter];
+                    T[pos] = Temp;
+                };
                 
             }// Else is not necessary since clump members were handled with the clump
             
@@ -361,21 +370,21 @@ void SimpleHeatExchanger::updateTemp()//
 /*############ PRE AND POST PROCESSING ##############*/
 Real SimpleHeatExchanger::contactArea(Real r1, Real r2, Real penetrationDepth)//Provide radii of both spheres. If one of the radii is 0.0, assume that sphere is contacting facet.
 {
-	assert(penetrationDepth >= 0);// I don't think this assert works at all.
-	assert(r1 >= 0);
-	assert(r2 >= 0);
-	if (r1 == 0 and r2 == 0) throw runtime_error("Both radii cannot be equal to zero for ScGeom.");
-	
-	Real d = r1 + r2 - penetrationDepth;//# distance between bodies
-	Real a;//radius of intersection circle
-	
-	if (r1>0 and r2>0)//#two spheres case: https://mathworld.wolfram.com/Sphere-SphereIntersection.html
+    assert(penetrationDepth >= 0);// I don't think this assert works at all.
+    assert(r1 >= 0);
+    assert(r2 >= 0);
+    if (r1 == 0 and r2 == 0) throw runtime_error("Both radii cannot be equal to zero for ScGeom.");
+    
+    Real d = r1 + r2 - penetrationDepth;//# distance between bodies
+    Real a;//radius of intersection circle
+    
+    if (r1>0 and r2>0)//#two spheres case: https://mathworld.wolfram.com/Sphere-SphereIntersection.html
         a = (0.5/d)*pow((4*pow(d,2)*pow(r1,2)-pow((pow(d,2)-pow(r2,2)+pow(r1,2)),2)),0.5);
     else
         a = pow((2*d*penetrationDepth-pow(penetrationDepth,2)),0.5);//#https://en.wikipedia.org/wiki/Spherical_cap
   
     Real area = Mathr::PI * pow(a,2);
-	return area;
+    return area;
 
 }
 
@@ -416,12 +425,12 @@ void SimpleHeatExchanger::updateColors()//
                 
             Body::id_t id = bodyIds[i];
             auto b  = Body::byId(id, scene);
-		    if (!b) continue;
-		    Vector3r color = Vector3r(red,green,blue);
-		    b->shape->color = color;
-		    
+            if (!b) continue;
+            Vector3r color = Vector3r(red,green,blue);
+            b->shape->color = color;
             
-		}
+            
+        }
     }; 
     return; 
 }

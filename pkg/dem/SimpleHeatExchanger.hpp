@@ -44,6 +44,8 @@ public:
 		((vector<Body::id_t>,dummyIntId2,,,"Id2 of interactions."))
 		((bool,onlyDummyInt,false,,"If true, the heat is exchanged only via dummy interactions."))
 		((vector<Real>,test,,,"For testing purposes, this vector is initialized with some numbers based on bodyId and ClumpId."))
+		((int,mask,-1,,"Heat flows between only those real interactions that connect bodies with given mask. If mask equals -1, consider heat flow between all bodies that share real interactions. "))
+		((Real,overWriteContactArea,-1,,"If positive number is given - overwrites area of all real interactions with this number."))
 		((Real,minT,273.15,,"Minimum temperature for color scale."))
 		((Real,maxT,,,"Maximum temperature for color scale."))
         ((bool,colorize,true,,"Whether color of bodies should be updated based on the temperature."))  
