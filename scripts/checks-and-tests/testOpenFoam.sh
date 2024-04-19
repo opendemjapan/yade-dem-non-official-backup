@@ -4,8 +4,8 @@ ls -la /root/OpenFOAM/OpenFOAM-6/etc/bashrc
 source  /root/OpenFOAM/OpenFOAM-6/etc/bashrc
 
 cd ..
-rm -rf Yade-OpenFOAM-coupling
-git clone https://github.com/dpkn31/Yade-OpenFOAM-coupling.git
+#git clone https://github.com/dpkn31/Yade-OpenFOAM-coupling.git
+cp -rf trunk/pkg/openfoam/coupling Yade-OpenFOAM-coupling
 cd Yade-OpenFOAM-coupling
 git checkout yadeTestPar
 ./Allclean
