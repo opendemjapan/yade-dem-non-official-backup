@@ -21,6 +21,6 @@ The course did not in reality follow this document, but was based on interactive
   
   tutorial-examples.rst
   
-.. comment:  tutorial-more-examples-fast.rst
+  tutorial-more-examples-fast.rst
   
-.. comment:  tutorial-more-examples.rst
+  tutorial-more-examples.rst
