@@ -319,6 +319,7 @@ In order to avoid such tasks, shorthand functions are defined in the :yref:`yade
 
 .. ipython::
 
+	@suppress
 	Yade [1]: from yade.utils import *
 
 	Yade [1]: s=sphere((0,0,0),radius=1)    # create sphere particle centered at (0,0,0) with radius=1
