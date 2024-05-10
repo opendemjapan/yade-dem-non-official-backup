@@ -226,7 +226,6 @@ variables:
 
 make_18_04:
   <<: *make_definition
-  <<: *skip_WIP
   artifacts:
     paths:
       - install
