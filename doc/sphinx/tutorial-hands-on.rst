@@ -319,10 +319,7 @@ In order to avoid such tasks, shorthand functions are defined in the :yref:`yade
 
 .. ipython::
 
-	@suppress
-	Yade [1]: from yade import utils
-	
-	Yade [1]: s=utils.sphere((0,0,0),radius=1)    # create sphere particle centered at (0,0,0) with radius=1
+	Yade [1]: s=sphere((0,0,0),radius=1)    # create sphere particle centered at (0,0,0) with radius=1
 
 	Yade [1]: s.shape                       # s.shape describes the geometry of the particle
 
@@ -332,7 +329,7 @@ In order to avoid such tasks, shorthand functions are defined in the :yref:`yade
 
 	Yade [1]: s.state.pos                   # position is the one we prescribed
 
-	Yade [1]: s2=utils.sphere((-2,0,0),radius=1,fixed=True)     # explanation below
+	Yade [1]: s2=sphere((-2,0,0),radius=1,fixed=True)     # explanation below
 
 In the last example, the particle was fixed in space by the ``fixed=True`` parameter to :yref:`yade.utils.sphere`; such a particle will not move, creating a primitive boundary condition.
 
@@ -368,7 +365,7 @@ Boundaries
  
 .. ipython::
 
-	Yade [1]: O.bodies.append(utils.wall(-1,axis=2))
+	Yade [1]: O.bodies.append(wall(-1,axis=2))
 
 There are other conveinence functions (like :yref:`yade.utils.facetBox` for creating closed or open rectangular box, or family of :yref:`yade.ymport` functions)
 
@@ -405,11 +402,11 @@ Besides that, Yade says this at startup (the line preceding the command-line)::
    
    .. ipython::
 
-      Yade [1]: O.bodies.append([utils.sphere((2*i,0,0),1) for i in range(1,20)])
+      Yade [1]: O.bodies.append([sphere((2*i,0,0),1) for i in range(1,20)])
 
 #. Create a simple simulation with cloud of spheres enclosed in the box ``(0,0,0)`` and ``(1,1,1)`` with mean radius .1. (hint: :yref:`yade._packSpheres.SpherePack.makeCloud`)
 
-#. Enclose the cloud created above in box with corners ``(0,0,0)`` and ``(1,1,1)``; keep the top of the box open. (hint: :yref:`yade.utils.facetBox`; type ``utils.facetBox?`` or ``utils.facetBox??`` to get help on the command line)
+#. Enclose the cloud created above in box with corners ``(0,0,0)`` and ``(1,1,1)``; keep the top of the box open. (hint: :yref:`yade.utils.facetBox`; type ``facetBox?`` or ``facetBox??`` to get help on the command line)
 
 #. Open the 3D view, try zooming in/out; position axes so that $z$ is upwards, $y$ goes to the right and $x$ towards you.
 
@@ -455,9 +452,9 @@ Instead of typing everything into the command-line, one can describe simulation 
 		NewtonIntegrator(damping=.2,label='newtonCustomLabel') # define a label under which we can access this engine easily
 	]
 
-Besides engines being run, it is likewise important to define how often they will run. Some engines can run only sometimes (we will see this later), while most of them will run always; the time between two successive runs of engines is *timestep* ($\Dt$). There is a mathematical limit on the timestep value, called *critical timestep*, which is computed from properties of particles. Since there is a function for that, we can just set timestep using :yref:`yade.utils.PWaveTimeStep`::
+Besides engines being run, it is likewise important to define how often they will run. Some engines can run only sometimes (we will see this later), while most of them will run always; the time between two successive runs of engines is *timestep* ($\Dt$). There is a mathematical limit on the timestep value, called *critical timestep*, which is computed from properties of particles. Since there is a function for that, we can just set timestep using :yref:`yade.PWaveTimeStep`::
 
-	O.dt=utils.PWaveTimeStep()
+	O.dt=PWaveTimeStep()
 
 Each time when the simulation loop finishes, time ``O.time`` is advanced by the timestep ``O.dt``:
 
