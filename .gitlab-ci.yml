@@ -209,6 +209,18 @@ variables:
     paths:
       - install
     expire_in: 2 weeks
+    
+.doc_template: &doc_definition
+  <<: *platforms_definition
+  script:
+    - export PYTHONUNBUFFERED=1
+    - cd build
+    - xvfb-run -s "-screen 0 1600x1200x24" make doc
+  stage: test
+  timeout: 45 minutes
+  artifacts:
+    paths:
+      - install
 
 # 2.1 build stage: ubuntu 16.04
 
@@ -361,3 +373,11 @@ check_22_04:
   dependencies:
     - make_22_04
   needs: ["make_22_04"]
+  
+doc_18_04:
+  <<: *doc_definition
+  <<: *gitlab_runner_retry_definition
+  image: registry.gitlab.com/yade-dev/docker-yade:ubuntu18.04
+  dependencies:
+    - make_18_04
+  needs: ["make_18_04"]
