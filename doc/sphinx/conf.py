@@ -549,7 +549,7 @@ my_latex_preamble = r'''
 \usepackage[all]{xy}
 
 % Metadata of the pdf output
-\hypersetup{pdftitle={Yade Documentation}}
+\hypersetup{pdftitle={Yade Tutorial}}
 \hypersetup{pdfauthor={Vaclav Smilauer; Vasileios Angelidakis; Emanuele Catalano; Robert Caulk; Bruno Chareyre; William Chevremont; Sergei Dorofeenko; Jerome Duriez; Nolan Dyck; Jan Elias; Burak Er; Alexander Eulitz; Anton Gladky; Ning Guo; Christian Jakob; Francois Kneib; Janek Kozicki; Donia Marzougui; Raphael Maurin; Chiara Modenese; Gary Pekmezi; Luc Scholtes; Luc Sibille; Jan Stransky; Thomas Sweijen; Klaus Thoeni; Chao Yuan; Karol Brzezinski}}
 \hypersetup{pdfkeywords={Discrete element method; dem; yade; documentation; manual; python; c++; git, hydromechanical coupling}}
 
@@ -784,7 +784,7 @@ my_maketitle=r'''
 \includegraphics[width=0.15\textwidth]{yade-logo.png}\par
 \end{flushright}
 \vspace{20 mm}
-\text{\sffamily\bfseries\Huge Yade Documentation} \text{\sffamily\Large  (3rd ed.)}\\
+\text{\sffamily\bfseries\Huge Yade Tutorial} \text{\sffamily\Large  (3rd ed.)}\\
 \vspace{25 mm}
 \hrule{}
 
@@ -864,7 +864,7 @@ latex_elements = dict(
 # Grouping the document tree into LaTeX files. List of tuples
 # (source start file, target name, title, author, documentclass [howto/manual]).
 latex_documents = [
-        ('index-toctree', 'Yade.tex', u'Yade Documentation', u'Václav Šmilauer', 'manual'),
+        ('index-toctree', 'Yade.tex', u'Yade Tutorial', u'Václav Šmilauer', 'manual'),
         #('index-toctree_manuals', 'YadeManuals.tex', u'Yade Tutorial and Manuals',
         #u'Václav Šmilauer', 'manual'),
 ]
