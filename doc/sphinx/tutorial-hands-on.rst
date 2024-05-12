@@ -364,13 +364,13 @@ There are functions to generate a specific arrangement of particles in the :yref
 Boundaries
 """"""""""
 
-:yref:`yade.utils.facet` (triangle :yref:`Facet`) and :yref:`yade.utils.wall` (infinite axes-aligned plane :yref:`Wall`) geometries are typically used to define boundaries. For instance, a "floor" for the simulation can be created like this:
+:yref:`yade.utils.facet` (triangle :yref:`Facet`), :yref:`yade.utils.wall` (infinite axes-aligned plane :yref:`Wall`) and :yref:`yade.utils.box` (finite axes-aligned cuboids :yref:`Box`) geometries are typically used to define boundaries. For instance, a "floor" for the simulation can be created like this:
  
 .. ipython::
 
 	Yade [1]: O.bodies.append(wall(-1,axis=2))
 
-There are other conveinence functions (like :yref:`yade.utils.facetBox` for creating closed or open rectangular box, or family of :yref:`yade.ymport` functions)
+There are other convenience functions (like :yref:`yade.utils.aabbWall` for creating closed or open rectangular box, or family of :yref:`yade.ymport` functions)
 
 Look inside
 ^^^^^^^^^^^^
@@ -409,7 +409,7 @@ Besides that, Yade says this at startup (the line preceding the command-line)::
 
 #. Create a simple simulation with cloud of spheres enclosed in the box ``(0,0,0)`` and ``(1,1,1)`` with mean radius .1. (hint: :yref:`yade._packSpheres.SpherePack.makeCloud`)
 
-#. Enclose the cloud created above in box with corners ``(0,0,0)`` and ``(1,1,1)``; keep the top of the box open. (hint: :yref:`yade.utils.facetBox`; type ``facetBox?`` or ``facetBox??`` to get help on the command line)
+#. Enclose the cloud created above in box with corners ``(0,0,0)`` and ``(1,1,1)``; keep the top of the box open. (hint: :yref:`yade.utils.aabbWall`; type ``aabbWall?`` or ``aabbWall??`` to get help on the command line)
 
 #. Open the 3D view, try zooming in/out; position axes so that $z$ is upwards, $y$ goes to the right and $x$ towards you.
 
@@ -425,9 +425,9 @@ Engines define processes undertaken by particles. As we know from the theoretica
 
 	Yade [1]: O.engines=[                   # newlines and indentations are not important until the brace is closed
 	   ...:    ForceResetter(),
-	   ...:    InsertionSortCollider([Bo1_Sphere_Aabb(),Bo1_Wall_Aabb()]),
+	   ...:    InsertionSortCollider([Bo1_Sphere_Aabb(),Bo1_Box_Aabb()]),
 	   ...:    InteractionLoop(           # dtto for the parenthesis here
-	   ...:        [Ig2_Sphere_Sphere_ScGeom(),Ig2_Wall_Sphere_ScGeom()],
+	   ...:        [Ig2_Sphere_Sphere_ScGeom(),Ig2_Box_Sphere_ScGeom()],
 	   ...:        [Ip2_FrictMat_FrictMat_FrictPhys()],
 	   ...:        [Law2_ScGeom_FrictPhys_CundallStrack()]
 	   ...:    ),
@@ -445,9 +445,9 @@ Instead of typing everything into the command-line, one can describe simulation 
 
 	O.engines=[                   # newlines and indentations are not important until the brace is closed
 		ForceResetter(),
-		InsertionSortCollider([Bo1_Sphere_Aabb(),Bo1_Wall_Aabb()]),
+		InsertionSortCollider([Bo1_Sphere_Aabb(),Bo1_Box_Aabb()]),
 		InteractionLoop(           # dtto for the parenthesis here
-			 [Ig2_Sphere_Sphere_ScGeom(),Ig2_Wall_Sphere_ScGeom()],
+			 [Ig2_Sphere_Sphere_ScGeom(),Ig2_Box_Sphere_ScGeom()],
 			 [Ip2_FrictMat_FrictMat_FrictPhys()],
 			 [Law2_ScGeom_FrictPhys_CundallStrack()]
 		),
@@ -481,15 +481,15 @@ For experimenting with a single simulations, it is handy to save it to memory; t
 #. Define *engines* as in the above example, run the *Inspector* and click through the engines to see their sequence.
 #. Write a simple script which will
 
-   #. define particles as in the previous exercise (cloud of spheres inside a box open from the top)
+   #. define particles as in the previous exercise (cloud of spheres inside a box open from the top) but with a smaller radius (*rMean*=.04)
    #. define a simple simulation loop, as the one given above
    #. set $\Dt$ equal to the critical P-Wave $\Dt$
    #. save the initial simulation state to memory
 
 #. Run the previously-defined simulation multiple times, while changing the value of timestep (use the :guilabel:`⟳` button to reload the initial configuration).
 
-   #. See what happens as you increase $\Dt$ above the P-Wave value.
    #. Try changing the :yref:`gravity<GravityEngine.gravity>` parameter, before running the simulation.
+   #. See what happens as you increase $\Dt$ above the P-Wave value.   
    #. Try changing :yref:`damping<NewtonIntegrator.damping>`
 
 #. Reload the simulation, open the 3d view, open the *Inspector*, select a particle in the 3d view (shift-click). Then run the simulation and watch how forces on that particle change; pause the simulation somewhere in the middle, look at interactions of this particle.
