@@ -2,14 +2,10 @@
 Yade Tutorial
 =============
 
-This tutorial originated as handout for a course held at `Technische Universität Dresden <http://www.tu-dresden.de/>`_ / `Fakultät Bauingenieurwesen <http://www.tu-dresden.de/biw/>`_ / `Institut für Geotechnik <http://www.tu-dresden.de/biw/geotechnik/>`_ in January 2011. The focus was to give quick and rather practical introduction to people without prior modeling experience, but with knowledge of mechanics. Some computer literacy was assumed, though basics are reviewed in the :doc:`Hands-on section <tutorial-hands-on>`.
-
-The course did not in reality follow this document, but was based on interactive writing and commenting simple :doc:`Examples <tutorial-examples>`, which were mostly suggested by participants; many thanks to them for their ideas and suggestions.
+This tutorial derives from `Yade's tutorial <https://yade-dem.org/doc/tutorial.html/>`_. Some interesting background is given in `Yade: past, present and future <https://yade-dem.org/w/images/b/b5/Eudoxos2011-yade-past-present-future-updated-version.pdf>`__.
 
 .. toctree::
   :maxdepth: 2
-  
-  tutorial-introduction.rst
   
   tutorial-hands-on.rst
   
@@ -21,6 +17,3 @@ The course did not in reality follow this document, but was based on interactive
   
   tutorial-examples.rst
   
-  tutorial-more-examples-fast.rst
-  
-  tutorial-more-examples.rst
