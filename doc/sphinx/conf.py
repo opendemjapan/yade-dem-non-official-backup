@@ -784,21 +784,21 @@ my_maketitle=r'''
 \includegraphics[width=0.15\textwidth]{yade-logo.png}\par
 \end{flushright}
 \vspace{20 mm}
-\text{\sffamily\bfseries\Huge Yade Tutorial} \\
+\text{\sffamily\bfseries\Huge Yade Tutorial} \text{\sffamily\Large  (3rd ed.)}\\
 \vspace{25 mm}
 \hrule{}
 
 \vfill
 % Bottom of the page
-\textit{\Large COST ON-DEM, Aalto, 2024 }
+\textit{\Large 3rd Edition }
 \textit{based on Yade version '''\
 +yade.config.revision\
-+r'''}
++r''', \today}
 \end{flushright}
 
 \end{titlepage}
 
-\text{\sffamily\bfseries\large Yade Authors}
+\text{\sffamily\bfseries\large Authors}
 \begin{itemize}
  \item \text{\sffamily\bfseries\normalsize V\'{a}clav \v{S}milauer} \text{\sffamily\small Freelance consultant (http://woodem.eu)}
   \item \text{\sffamily\bfseries\normalsize Vasileios Angelidakis} \text{\sffamily\small Newcastle University, UK}
