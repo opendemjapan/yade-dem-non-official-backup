@@ -930,7 +930,7 @@ public:
 	{
 		Scene* scene = OMEGA.getScene().get();
 		// activate timestepper, if possible (throw exception if there is none)
-		if (dt < 0) {
+		if (dt < 0 and not scene->negativeTimeStep) {
 			if (!scene->timeStepperActivate(true)) /* not activated*/
 				throw runtime_error("No TimeStepper found in O.engines.");
 		} else {
