@@ -21,20 +21,21 @@ FUNCTION(FIND_PYTHON_MODULE module)
     SET(${module_upper}_FIND_REQUIRED TRUE)
   ENDIF(ARGC GREATER 1 AND ARGV1 STREQUAL "REQUIRED")
 
-  EXECUTE_PROCESS(COMMAND "${PYTHON_EXECUTABLE}" "-c" 
-    #Use future module for compatibility of the print function with python 2
+  EXECUTE_PROCESS(COMMAND "${PYTHON_EXECUTABLE}" "-c"
     #Since tkinter does not have __version__ attribute, use TkVersion attribute instead to get the version
-    "from __future__ import print_function; import re, ${module}; \
-    location = re.compile('/__init__.py.*').sub('', ${module}.__file__); \
-    include_dir = ${module}.get_include() if hasattr(${module}, 'get_include') else None; \
-    version = ${module}.TkVersion if hasattr(${module}, 'TkVersion') else ${module}.__version__; \
-    print(location, include_dir, version);"
+    "import re, ${module}; \
+	location = re.compile('/__init__.py.*').sub('', ${module}.__file__); \
+	include_dir = ${module}.get_include() if hasattr(${module}, 'get_include') else None; \
+	version = ${module}.TkVersion if hasattr(${module}, 'TkVersion') else ${module}.__version__; \
+	print(location, include_dir, version);"
     RESULT_VARIABLE _${module}_status
     ERROR_VARIABLE _${module}_error
     OUTPUT_VARIABLE _${module}_output
     ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
 
-  IF(_${module}_status MATCHES 0)      
+	MESSAGE(STATUS "Python module ${module} status: ${_${module}_status}")
+
+  IF(_${module}_status MATCHES 0)
     #Split the _${module}_output into a list 
     STRING(REPLACE " " ";" _${module}_output_list ${_${module}_output})
 
@@ -72,7 +73,7 @@ FUNCTION(FIND_PYTHON_MODULE module)
       LIST(APPEND _${module}_version ${item})
     ENDFOREACH()
     STRING(REPLACE ";" " " ${module_upper}_VERSION ${_${module}_version})
-    
+
     #Get the version major, minor and patch depending of the version format
     #Feel free to add other formats, for now, only x.x.x, x.x or (x, x) formats are supported
     IF(${module_upper}_VERSION MATCHES "^([0-9]+)\\.([0-9]+)\\.([0-9]+)$")
@@ -88,7 +89,7 @@ FUNCTION(FIND_PYTHON_MODULE module)
       SET(${module_upper}_VERSION_MINOR "${CMAKE_MATCH_2}")
       SET(${module_upper}_VERSION_PATCH "0")
     ENDIF()
-  
+
   ELSE(_${module}_status MATCHES 0)
     SET(${module_upper}_FOUND FALSE)
     IF(${module_upper}_FIND_REQUIRED)
@@ -96,7 +97,7 @@ FUNCTION(FIND_PYTHON_MODULE module)
       RETURN()
     ENDIF()
   ENDIF(_${module}_status MATCHES 0)
-   
+
   #Set the variables with PARENT_SCOPE in order to access them outside of the function
   SET(${module_upper}_FOUND ${${module_upper}_FOUND} PARENT_SCOPE)
   IF(${module_upper}_FOUND)
@@ -157,11 +158,9 @@ FUNCTION(FIND_PYTHON_PACKAGES)
 	ENDIF()
 	# END find Boost for py_version
 
+
 	# Find Python modules and set the version variable in the parent scope which is CMakeLists.txt
 	FOREACH(module IN ITEMS IPython numpy matplotlib pygraphviz Xlib sphinx tkinter)
-		IF(${module} MATCHES "tkinter" AND ${PYTHON_VERSION_MAJOR} EQUAL 2)
-			SET(module "Tkinter")
-		ENDIF()
 		FIND_PYTHON_MODULE(${module} REQUIRED)
 		STRING(TOUPPER ${module} module_upper)
 		SET(${module_upper}_FOUND ${${module_upper}_FOUND} PARENT_SCOPE)
@@ -180,22 +179,7 @@ FUNCTION(FIND_PYTHON_PACKAGES)
 			RETURN()
 		ENDIF()
 	ENDFOREACH()
-<<<<<<< HEAD
-	IF(${Python_VERSION_MAJOR} EQUAL 2)
-		FIND_PYTHON_MODULE(Tkinter QUIET)
-		IF(NOT Tkinter_FOUND)
-			MESSAGE(${fail_message} Tkinter)
-			RETURN()
-		ENDIF()
-	ELSE()
-		FIND_PYTHON_MODULE(tkinter QUIET)
-		IF(NOT tkinter_FOUND)
-			MESSAGE(${fail_message} tkinter)
-			RETURN()
-		ENDIF()
-	ENDIF()
-=======
->>>>>>> master
+
 
 	# NOTE: If we are here, we found a suitable Python version with all packages needed.
 	SET(ALL_PYTHON_DEPENDENCIES_FOUND TRUE PARENT_SCOPE)
