@@ -40,7 +40,8 @@
 # 1 "Make/options"
 sinclude $(GENERAL_RULES)/mplib$(WM_MPLIB)
 sinclude $(RULES)/mplib$(WM_MPLIB)
-EXE_INC = -I$(LIB_SRC)/Pstream/mpi/lnInclude $(PFLAGS) $(PINC) -Wno-old-style-cast
+EXE_INC = -I$(LIB_SRC)/Pstream/mpi/lnInclude $(PFLAGS) $(PINC) -Wno-old-style-cast -DfoamVersion=$(WM_PROJECT_VERSION)
+
 
 
 

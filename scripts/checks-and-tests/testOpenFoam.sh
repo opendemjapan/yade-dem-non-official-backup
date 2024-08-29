@@ -34,13 +34,13 @@ mkdir spheres
 ln -s ../../../install/bin/yade-ci yadeimport.py
 
 
-if [ -f icoFoamYade ]; then
+if [ -f pimpleFoamYade ]; then
     echo 'File exists.'
 else
     echo 'File does not exist.'
 fi
 
-python3 scriptMPI.py
+mpirun --allow-run-as-root -n 2 python3 scriptMPI.py
 echo -e "******************************************\n*** pimpleFoamYade test finished ***\n******************************************\n"
 
 
@@ -53,11 +53,11 @@ mkdir spheres
 #Create a symbolic link to Yade
 ln -s ../../../install/bin/yade-ci yadeimport.py
 
-if [ -f pimpleFoamYade ]; then
+if [ -f icoFoamYade ]; then
    echo 'File exists.'
 else
    echo 'File does not exist.'
 fi
 
-python3 scriptMPI.py
+mpirun --allow-run-as-root -n 2 python3 scriptMPI.py
 echo -e "******************************************\n*** icoFoamYade test finished ***\n******************************************\n"
