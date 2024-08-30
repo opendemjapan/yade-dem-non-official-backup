@@ -321,16 +321,10 @@ INCLUDE(FindMissingVersions)
 SET(Boost_NO_BOOST_CMAKE ON)  # solved issues on HPC/Nix, see https://github.com/YosysHQ/nextpnr/issues/322#issuecomment-536177724
 INCLUDE(YadePythonHelpers)
 
-SET(PY3_VERSIONS 3.12 3.11 3.10 3.9 3.8 3.7 3.6 3.5 3.4 3.3 3.2 3.1 3.0) #append newer python versions at the beginning here.
-SET(PY2_VERSIONS 2.7 2.6)
+SET(PY3_VERSIONS 3.12 3.11 3.10 3.9 3.8 3.7 3.6) #append newer python versions at the beginning here.
 
-IF (DEFINED PYTHON_EXECUTABLE)
-	SET(USER_DEFINED_PYTHON_EX ${PYTHON_EXECUTABLE})
-ENDIF()
 IF(${PYTHON_VERSION} EQUAL -1)
-	SET(PY_VERSIONS_CHECK "${PY3_VERSIONS};${PY2_VERSIONS}")
-ELSEIF(${PYTHON_VERSION} EQUAL 2)
-	SET(PY_VERSIONS_CHECK "${PY2_VERSIONS}")
+	SET(PY_VERSIONS_CHECK "${PY3_VERSIONS}")
 ELSEIF(${PYTHON_VERSION} EQUAL 3)
 	SET(PY_VERSIONS_CHECK "${PY3_VERSIONS}")
 ELSE()
@@ -341,24 +335,24 @@ MESSAGE("Loop on the following python versions and check available dependencies:
 FOREACH(py_version ${PY_VERSIONS_CHECK})
 	#Set desired python version
 	set(Python_ADDITIONAL_VERSIONS ${py_version})
-	#Find python
-	FIND_PACKAGE(PythonInterp)
-	IF(NOT PythonInterp_FOUND)
-		MESSAGE(FATAL_ERROR "No python version could be found in your system.")
-	ENDIF()
-	IF (DEFINED USER_DEFINED_PYTHON_EX)
-        	MESSAGE("Using user defined PYTHON_EXECUTABLE: ${USER_DEFINED_PYTHON_EX}")
-        	SET(PYTHON_EXECUTABLE ${USER_DEFINED_PYTHON_EX} CACHE FILEPATH "user defined python executable" FORCE)
-	ENDIF()
+
+  # Find Python 3 interpreter
+  find_package(Python3 COMPONENTS Interpreter Development)
+
+  # Check if Python3 was found
+  if(NOT Python3_Interpreter_FOUND)
+      message(FATAL_ERROR "No Python 3 interpreter could be found in your system.")
+  endif()
+
+  # print found python version
+  message(STATUS "Python version found: ${Python3_VERSION}")
 
 	#FindPythonInterp will try to fallback in older Python version, we have to check manually if it found the version we wish
-	PYTHON_VERSION_MATCHES(${py_version})
-	IF(NOT ${PYTHON_VERSION_MATCH})
-	    #Reset variables to be able to use finpythoninterp multiple times
-		unset(PYTHON_EXECUTABLE CACHE)
-		unset(PYTHONINTERP_FOUND CACHE)
-		CONTINUE()
-	ENDIF()
+	PYTHON3_VERSION_MATCHES(${py_version})
+	IF(NOT Python3_Interpreter_FOUND)
+    MESSAGE("Python version ${py_version} not found, try next version...")
+    CONTINUE()
+  ENDIF()
 	MESSAGE("Python version ${PYTHON_VERSION_STRING} found, try to import dependencies...")
 	FIND_PYTHON_PACKAGES()
 	IF(ALL_PYTHON_DEPENDENCIES_FOUND)
@@ -366,8 +360,8 @@ FOREACH(py_version ${PY_VERSIONS_CHECK})
 		BREAK()
 	ELSE()
 	    #Reset variables to be able to use finpythoninterp multiple times
-		unset(PYTHON_EXECUTABLE CACHE)
-		unset(PYTHONINTERP_FOUND CACHE)
+		unset(Python3_EXECUTABLE CACHE)
+		unset(Python3_Interpreter_FOUND CACHE)
 	ENDIF()
 ENDFOREACH()
 
@@ -1061,39 +1055,40 @@ IF((${ARCHITECTURE} STREQUAL "arm64") OR (${ARCHITECTURE} STREQUAL "mips64el") O
 ENDIF()
 
 IF(ENABLE_MPI)
-  IF(${PYTHON_VERSION_STRING} VERSION_GREATER 3)
-  FIND_PACKAGE(MPI REQUIRED)
-  FIND_PYTHON_MODULE(mpi4py REQUIRED)
-  IF (MPI_FOUND AND MPI4PY_FOUND)
-    INCLUDE_DIRECTORIES(${MPI_CXX_INCLUDE_PATH} ${MPI4PY_INCLUDE_DIR})
-    SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${MPI_CXX_COMPILE_FLAGS} -DYADE_MPI")
-    string (STRIP "${MPI_CXX_LIBRARIES}" MPI_LIBRARIES)
-    string (STRIP "${MPI_CXX_LINK_FLAGS}" MPI_LINK_FLAGS)
-    SET (LINKLIBS "${LINKLIBS};${MPI_LIBRARIES};${MPI_LINK_FLAGS}")
-    MESSAGE(STATUS "MPI found")
-    SET(CONFIGURED_FEATS "${CONFIGURED_FEATS} MPI")
-    # sometimes mpi.h is not found. cmake should find it, but didn't. I'm not sure why. Here I put all directotries where it can be found.
-    # it is an OR operation from ubuntu, debian and opensuse of this: https://packages.debian.org/search?suite=sid&arch=any&mode=path&searchon=contents&keywords=include%2Fmpi.h
-#     find_path(MPI_H_INCLUDE_DIR mpi.h /usr/include/openmpi /usr/lib/openmpi /usr/lib/openmpi/include /usr/lib/x86_64-linux-gnu /usr/lib64/mpi/gcc/openmpi
-#     /usr/include/aarch64-linux-gnu /usr/include/arm-linux-gnueabihf /usr/include/i386-kfreebsd-gnu /usr/include/i386-linux-gnu
-#     /usr/include/mips64el-linux-gnuabi64 /usr/include/openblas /usr/include/powerpc64-linux-gnu /usr/include/powerpc64le-linux-gnu
-#     /usr/include/s390x-linux-gnu /usr/include/sparc64-linux-gnu /usr/include/x86_64-kfreebsd-gnu /usr/include/x86_64-linux-gnu
-#     /usr/lib/aarch64-linux-gnu /usr/lib/alpha-linux-gnu /usr/lib/arm-linux-gnueabi /usr/lib/arm-linux-gnueabihf
-#     /usr/lib/hppa-linux-gnu /usr/lib/i386-gnu /usr/lib/i386-kfreebsd-gnu /usr/lib/i386-linux-gnu
-#     /usr/lib/m68k-linux-gnu /usr/lib/mips-linux-gnu /usr/lib/mips64el-linux-gnuabi64 /usr/lib/mipsel-linux-gnu
-#     /usr/lib/powerpc-linux-gnu /usr/lib/powerpc-linux-gnuspe /usr/lib/powerpc64-linux-gnu /usr/lib/powerpc64le-linux-gnu
-#     /usr/lib/riscv64-linux-gnu /usr/lib/s390x-linux-gnu /usr/lib/sh4-linux-gnu /usr/lib/sparc64-linux-gnu
-#     /usr/lib/x86_64-kfreebsd-gnu /usr/lib/x86_64-linux-gnux32
-#     )
-#     INCLUDE_DIRECTORIES(${MPI_H_INCLUDE_DIR})
-  ELSE(MPI_FOUND AND MPI4PY_FOUND)
-    MESSAGE(STATUS "MPI NOT FOUND, YADE-OpenFOAM coupling disabled")
-    SET (DISABLED_FEATS "${DISABLED_FEATS} MPI")
-  ENDIF(MPI_FOUND AND MPI4PY_FOUND)
-  ELSE(${PYTHON_VERSION_STRING} VERSION_GREATER 3)
-    MESSAGE(STATUS "MPI was disabled automatically because it requires Python 3 and you'll use ${PYTHON_VERSION_STRING}")
-    SET(DISABLED_FEATS "${DISABLED_FEATS} MPI")
- ENDIF(${PYTHON_VERSION_STRING} VERSION_GREATER 3)
+  # check if python is 3 
+  IF(${Python3_VERSION_MAJOR} VERSION_EQUAL 3)
+    FIND_PACKAGE(MPI REQUIRED)
+    FIND_PYTHON_MODULE(mpi4py REQUIRED)
+    IF (MPI_FOUND AND MPI4PY_FOUND)
+      INCLUDE_DIRECTORIES(${MPI_CXX_INCLUDE_PATH} ${MPI4PY_INCLUDE_DIR})
+      SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${MPI_CXX_COMPILE_FLAGS} -DYADE_MPI")
+      string (STRIP "${MPI_CXX_LIBRARIES}" MPI_LIBRARIES)
+      string (STRIP "${MPI_CXX_LINK_FLAGS}" MPI_LINK_FLAGS)
+      SET (LINKLIBS "${LINKLIBS};${MPI_LIBRARIES};${MPI_LINK_FLAGS}")
+      MESSAGE(STATUS "MPI found")
+      SET(CONFIGURED_FEATS "${CONFIGURED_FEATS} MPI")
+      # sometimes mpi.h is not found. cmake should find it, but didn't. I'm not sure why. Here I put all directotries where it can be found.
+      # it is an OR operation from ubuntu, debian and opensuse of this: https://packages.debian.org/search?suite=sid&arch=any&mode=path&searchon=contents&keywords=include%2Fmpi.h
+  #     find_path(MPI_H_INCLUDE_DIR mpi.h /usr/include/openmpi /usr/lib/openmpi /usr/lib/openmpi/include /usr/lib/x86_64-linux-gnu /usr/lib64/mpi/gcc/openmpi
+  #     /usr/include/aarch64-linux-gnu /usr/include/arm-linux-gnueabihf /usr/include/i386-kfreebsd-gnu /usr/include/i386-linux-gnu
+  #     /usr/include/mips64el-linux-gnuabi64 /usr/include/openblas /usr/include/powerpc64-linux-gnu /usr/include/powerpc64le-linux-gnu
+  #     /usr/include/s390x-linux-gnu /usr/include/sparc64-linux-gnu /usr/include/x86_64-kfreebsd-gnu /usr/include/x86_64-linux-gnu
+  #     /usr/lib/aarch64-linux-gnu /usr/lib/alpha-linux-gnu /usr/lib/arm-linux-gnueabi /usr/lib/arm-linux-gnueabihf
+  #     /usr/lib/hppa-linux-gnu /usr/lib/i386-gnu /usr/lib/i386-kfreebsd-gnu /usr/lib/i386-linux-gnu
+  #     /usr/lib/m68k-linux-gnu /usr/lib/mips-linux-gnu /usr/lib/mips64el-linux-gnuabi64 /usr/lib/mipsel-linux-gnu
+  #     /usr/lib/powerpc-linux-gnu /usr/lib/powerpc-linux-gnuspe /usr/lib/powerpc64-linux-gnu /usr/lib/powerpc64le-linux-gnu
+  #     /usr/lib/riscv64-linux-gnu /usr/lib/s390x-linux-gnu /usr/lib/sh4-linux-gnu /usr/lib/sparc64-linux-gnu
+  #     /usr/lib/x86_64-kfreebsd-gnu /usr/lib/x86_64-linux-gnux32
+  #     )
+  #     INCLUDE_DIRECTORIES(${MPI_H_INCLUDE_DIR})
+    ELSE(MPI_FOUND AND MPI4PY_FOUND)
+      MESSAGE(STATUS "MPI NOT FOUND, YADE-OpenFOAM coupling disabled")
+      SET (DISABLED_FEATS "${DISABLED_FEATS} MPI")
+    ENDIF(MPI_FOUND AND MPI4PY_FOUND)
+    ELSE(${Python3_VERSION_MAJOR} VERSION_EQUAL 3)
+      MESSAGE(STATUS "MPI was disabled automatically because it requires Python 3 and you'll use ${Python3_VERSION_MAJOR}")
+      SET(DISABLED_FEATS "${DISABLED_FEATS} MPI")
+  ENDIF(${Python3_VERSION_MAJOR} VERSION_EQUAL 3)
 ELSE(ENABLE_MPI)
     SET (DISABLED_FEATS "${DISABLED_FEATS} MPI")
 ENDIF(ENABLE_MPI)
