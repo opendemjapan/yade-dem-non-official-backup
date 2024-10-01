@@ -330,6 +330,35 @@ Real Law2_ScGeom_ImplicitLubricationPhys::normalForce_trapezoidal(LubricationPhy
 	return phys->u;
 }
 
+
+
+Real findTransitionTime(
+        Real&       prevDotU,
+        Real&       un_prev,
+        Real&       u_prev,
+        Real        un_curr,
+        const Real& nu,
+        Real        k,
+        const Real& keps,
+        const Real& eps,
+        Real        dt,
+        bool        withContact,
+        int         depth,
+        bool        force,
+		const Real& theta)
+{
+	
+	Real undot = (un_curr-un_prev)/dt;
+	Real a = -undot*eps*theta*un_prev*k/nu;
+	Real b = eps*(eps - un_prev)*theta*k/nu - (1.-theta) * undot;
+	Real c = u_prev;
+	Real delta = b*b - 4*a*c;
+	if (delta < 0) cerr << "ERROR: transisition not happening" <<endl;
+	Real rr[2] = { 0.5*(-b -sqrt(delta))/a , 0.5*(-b +sqrt(delta))/a };
+	cerr << "Found transition time= "<<rr[0]<<", "<<rr[1] <<" with dt = "<<dt<<endl;
+	return rr[0];
+}
+
 // Exact solution solver
 Real Law2_ScGeom_ImplicitLubricationPhys::trapz_integrate_u(
         Real&       prevDotU,
@@ -381,6 +410,7 @@ Real Law2_ScGeom_ImplicitLubricationPhys::trapz_integrate_u(
 	}
 
 	if (delta < 0 or rr[0] < 0) { // recursive calls after halving the time increment if no positive solution found (no need to check r[1], always smaller)
+		
 		if (depth < maxSubSteps) { //sub-stepping
 			                   //LOG_WARN("delta<0 or negative roots, sub-stepping with dt="<<dt/2.);
 			Real un_mid = un_prev + 0.5 * (un_curr - un_prev);
@@ -405,11 +435,13 @@ Real Law2_ScGeom_ImplicitLubricationPhys::trapz_integrate_u(
 		}
 		bool hasContact = u < eps;
 		// if contact appeared/disappeared recalculate with different coefficients (another recursion)
-		// the argument "force=true" is used here to avoid entering a (rare) infinite recursion when "u" (the gap) and "eps" are nearly equal;
-		// in such case roundoff errors make it possible that the no-contact integration predicts a contact, whereas the with-contact intergation predicts no contact.
-		// with force=true the status is switched only once
-		if (withContact != hasContact and not force)
+        // the argument "force=true" is used here to avoid entering a (rare) infinite recursion when "u" (the gap) and "eps" are nearly equal;
+        // in such case roundoff errors make it possible that the no-contact integration predicts a contact, whereas the with-contact intergation predicts no contact.
+        // with force=true the status is switched only once
+		if (withContact != hasContact and not force)  {
+			Real dtc = findTransitionTime(prevDotU,un_prev,u_prev,un_curr,nu, k, keps,eps, dt, withContact, depth, force,theta);
 			return trapz_integrate_u(prevDotU, un_prev, u_prev, un_curr, nu, k, keps, eps, dt, hasContact, depth, /*force?*/ true);
+		} else if (withContact != hasContact) LOG_WARN("Forcing");
 
 		// The normal non-recursive case, finally.
 		// After a successful integration update the variables and return total force
