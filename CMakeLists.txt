@@ -456,7 +456,7 @@ if(ENABLE_USEFUL_ERRORS)
 # -Wmaybe-uninitialized (  10) -Wcomment          (   3) -Wcpp         (   2) -Wcast-function-type (   2) -Wlogical-op     (   1)
 
 ELSE(ENABLE_USEFUL_ERRORS)
-  SET(CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS} -Wformat -Wformat-security -Werror=format-security -Wall -fstack-protector-strong")
+  SET(CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS} -Wno-maybe-uninitialized -Wformat -Wformat-security -Werror=format-security -Wall -fstack-protector-strong")
   SET(DISABLED_FEATS "${DISABLED_FEATS} USEFUL_ERRORS")
 ENDIF(ENABLE_USEFUL_ERRORS)
 
