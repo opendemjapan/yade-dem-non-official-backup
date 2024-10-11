@@ -138,7 +138,7 @@ OPTION(ENABLE_MULTI_REAL_HP "allow using twice, quadruple or higher precisions o
 OPTION(ENABLE_SPH "Enable SPH" ${DEFAULT_OFF})
 OPTION(ENABLE_THERMAL "Enable thermal engine (experimental)" ${DEFAULT_ON})
 OPTION(ENABLE_TWOPHASEFLOW "Enable two-phase flow engines" ${DEFAULT_ON})
-OPTION(ENABLE_USEFUL_ERRORS "enable useful compiler errors which help a lot in error-free development." ${DEFAULT_ON})
+OPTION(ENABLE_USEFUL_ERRORS "enable useful compiler errors which help a lot in error-free development." ${DEFAULT_OFF})
 OPTION(ENABLE_VTK "Enable VTK" ${DEFAULT_ON})
 OPTION(CHOLMOD_GPU "Enable GPU acceleration flow engine direct solver" ${DEFAULT_OFF})
 OPTION(USE_QT5 "USE Qt5 for GUI" ON)
