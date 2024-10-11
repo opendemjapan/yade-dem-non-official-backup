@@ -95,6 +95,8 @@ deb_noble_arm64:
     - fast
     - qemu
   before_script:
+    - export EXTRA_CMAKE_ARGS="-DENABLE_USEFUL_ERRORS=0 $EXTRA_CMAKE_ARGS"
     - rm -rf ./deb
     - ./scripts/ppa_ci/builddeb.py -d "noble"
+  timeout: 30 hours
 
