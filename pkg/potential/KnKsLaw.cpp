@@ -326,8 +326,7 @@ bool Law2_SCG_KnKsPhys_KnKsLaw::go(shared_ptr<IGeom>& ig, shared_ptr<IPhys>& ip,
 			/* Plastic dissipation due to friction */
 			/*const*/ Real dissip = ((1 / phys->ks) * (trialForce - shearForce)) /*plastic disp*/.dot(shearForce) /*active force*/;
 			if (traceEnergy) plasticDissipation += dissip;
-			else if (dissip > 0)
-				scene->energy->add(dissip, "plastDissip", plastDissipIx, /*reset at every timestep*/ false);
+			else if (dissip > 0) scene->energy->add(dissip, "plastDissip", plastDissipIx, /*reset at every timestep*/ false);
 		} else {
 			phys->shearViscous = Vector3r::Zero(); //cs*incidentVs;  //For now we do not consider viscous damping in the shear direction
 			dampedShearForce   = shearForce - phys->shearViscous;

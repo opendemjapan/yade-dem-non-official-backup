@@ -22,8 +22,8 @@
 namespace yade { // Cannot have #include directive inside.
 
 YADE_PLUGIN((Gl1_Aabb)(Gl1_Box)(Gl1_Facet));
-YADE_PLUGIN((GlBoundFunctor)(GlShapeFunctor)(GlIGeomFunctor)(GlIPhysFunctor)(GlStateFunctor)(GlBoundDispatcher)(GlShapeDispatcher)(GlIGeomDispatcher)(
-        GlIPhysDispatcher)(GlStateDispatcher));
+YADE_PLUGIN((
+        GlBoundFunctor)(GlShapeFunctor)(GlIGeomFunctor)(GlIPhysFunctor)(GlStateFunctor)(GlBoundDispatcher)(GlShapeDispatcher)(GlIGeomDispatcher)(GlIPhysDispatcher)(GlStateDispatcher));
 
 
 void Gl1_Aabb::go(const shared_ptr<Bound>& bv, Scene* scene2)
@@ -48,8 +48,7 @@ void Gl1_Box::go(const shared_ptr<Shape>& cg, const shared_ptr<State>&, bool wir
 	Vector3r& extents = (static_cast<Box*>(cg.get()))->extents;
 	glScale(2 * extents[0], 2 * extents[1], 2 * extents[2]);
 	if (wire) glutWireCube(1);
-	else
-		glutSolidCube(1);
+	else glutSolidCube(1);
 }
 
 

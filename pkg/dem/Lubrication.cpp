@@ -4,8 +4,8 @@
 
 namespace yade { // Cannot have #include directive inside.
 
-YADE_PLUGIN((Ip2_FrictMat_FrictMat_LubricationPhys)(LubricationPhys)(Law2_ScGeom_ImplicitLubricationPhys)(Law2_ScGeom_VirtualLubricationPhys)(
-        LubricationPDFEngine)(PDFEngine))
+YADE_PLUGIN((
+        Ip2_FrictMat_FrictMat_LubricationPhys)(LubricationPhys)(Law2_ScGeom_ImplicitLubricationPhys)(Law2_ScGeom_VirtualLubricationPhys)(LubricationPDFEngine)(PDFEngine))
 
 LubricationPhys::~LubricationPhys() { }
 
@@ -563,8 +563,7 @@ bool Law2_ScGeom_ImplicitLubricationPhys::go(shared_ptr<IGeom>& iGeom, shared_pt
 	Vector3r C2 = Vector3r::Zero();
 
 	if (resolution == 0 || resolution == 3) computeShearForceAndTorques(phys, geom, s1, s2, C1, C2);
-	else
-		computeShearForceAndTorques_log(phys, geom, s1, s2, C1, C2);
+	else computeShearForceAndTorques_log(phys, geom, s1, s2, C1, C2);
 
 	// Apply!
 	scene->forces.addForce(id1, phys->normalForce + phys->shearForce);

@@ -147,18 +147,14 @@ public:
 	{
 		GLV;
 		if (median) glv->centerMedianQuartile();
-		else
-			glv->centerScene(suggestedRadius);
+		else glv->centerScene(suggestedRadius);
 	}
 	Vector2i get_screenSize()
 	{
 		GLV;
 		return Vector2i(glv->width(), glv->height());
 	}
-	void set_screenSize(Vector2i t)
-	{ /*GLV;*/
-		OpenGLManager::self->emitResizeView(viewNo, t[0], t[1]);
-	}
+	void   set_screenSize(Vector2i t) { /*GLV;*/ OpenGLManager::self->emitResizeView(viewNo, t[0], t[1]); }
 	string pyStr() { return string("<GLViewer for view #") + boost::lexical_cast<string>(viewNo) + ">"; }
 	void   saveDisplayParameters(size_t n)
 	{

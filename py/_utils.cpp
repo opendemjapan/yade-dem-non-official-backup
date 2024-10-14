@@ -120,13 +120,11 @@ py::tuple bodyNumInteractionsHistogram(py::tuple aabb)
 		const auto       b1 = Body::byId(id1, rb), b2 = Body::byId(id2, rb);
 		if ((useBB && Shop::isInBB(b1->state->pos, bbMin, bbMax)) || !useBB) {
 			if (b1->isClumpMember()) bodyNumIntr[b1->clumpId] += 1; //count bodyNumIntr for the clump, not for the member
-			else
-				bodyNumIntr[id1] += 1;
+			else bodyNumIntr[id1] += 1;
 		}
 		if ((useBB && Shop::isInBB(b2->state->pos, bbMin, bbMax)) || !useBB) {
 			if (b2->isClumpMember()) bodyNumIntr[b2->clumpId] += 1; //count bodyNumIntr for the clump, not for the member
-			else
-				bodyNumIntr[id2] += 1;
+			else bodyNumIntr[id2] += 1;
 		}
 		maxIntr = max(max(maxIntr, bodyNumIntr[b1->getId()]), bodyNumIntr[b2->getId()]);
 		if (b1->isClumpMember()) maxIntr = max(maxIntr, bodyNumIntr[b1->clumpId]);
@@ -140,8 +138,7 @@ py::tuple bodyNumInteractionsHistogram(py::tuple aabb)
 			if (bodyNumIntr[id] > 0) bins[bodyNumIntr[id]] += 1;
 			// 0 is handled specially: add body to the 0 bin only if it is inside the bb requested (if applicable)
 			// otherwise don't do anything, since it is outside the volume of interest
-			else if (((useBB && Shop::isInBB(b->state->pos, bbMin, bbMax)) || !useBB) && !(b->isClumpMember()))
-				bins[0] += 1;
+			else if (((useBB && Shop::isInBB(b->state->pos, bbMin, bbMax)) || !useBB) && !(b->isClumpMember())) bins[0] += 1;
 		}
 	}
 	py::list count, num;
@@ -285,12 +282,12 @@ void wireNoSpheres() { wireSome("noSpheres"); }
  */
 bool pointInsidePolygon(py::tuple xy, py::object vertices)
 {
-	Real           testx = py::extract<Real>(xy[0])(), testy = py::extract<Real>(xy[1])();
-	char**         vertData;
-	int            rows, cols;
+	Real   testx = py::extract<Real>(xy[0])(), testy = py::extract<Real>(xy[1])();
+	char** vertData;
+	int    rows, cols;
 	if (PyArray_API == NULL) import_array();
 	if (!PyArray_Check(vertices.ptr())) throw invalid_argument("Vertices must be a NumPy array");
-	PyArrayObject* vert   = (PyArrayObject*)vertices.ptr();
+	PyArrayObject* vert = (PyArrayObject*)vertices.ptr();
 	if (PyArray_NDIM(vert) != 2) throw invalid_argument("Input array must be 2-dimensional");
 	npy_intp dims[2] = { PyArray_DIM(vert, 0), PyArray_DIM(vert, 1) };
 	rows = (int)dims[0], cols = (int)dims[1];
@@ -595,7 +592,8 @@ try {
 	py::def("initMPI", initMPI, "Initialize MPI communicator, for Foam Coupling");
 	py::def("PWaveTimeStep",
 	        PWaveTimeStep,
-	        "Get timestep accoring to the velocity of P-Wave propagation; computed for spheres and/or polyhedra based on their sizes, rigidities and masses.");
+	        "Get timestep accoring to the velocity of P-Wave propagation; computed for spheres and/or polyhedra based on their sizes, rigidities and "
+	        "masses.");
 	py::def("RayleighWaveTimeStep", RayleighWaveTimeStep, "Determination of time step according to Rayleigh wave speed of force propagation.");
 	py::def("getSpheresVolume",
 	        Shop__getSpheresVolume,

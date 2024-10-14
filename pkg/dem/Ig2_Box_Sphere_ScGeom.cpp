@@ -122,8 +122,7 @@ bool Ig2_Box_Sphere_ScGeom::go(
 		normal2.normalize();
 		bool isNew = !c->geom;
 		if (isNew) scm = shared_ptr<ScGeom>(new ScGeom());
-		else
-			scm = YADE_PTR_CAST<ScGeom>(c->geom);
+		else scm = YADE_PTR_CAST<ScGeom>(c->geom);
 
 		// contact point is in the middle of overlapping volumes
 		//(in the direction of penetration, which is normal2 to the box surface closest to sphere center) of overlapping volumes
@@ -167,8 +166,7 @@ bool Ig2_Box_Sphere_ScGeom::go(
 
 		bool isNew = !c->geom;
 		if (isNew) scm = shared_ptr<ScGeom>(new ScGeom());
-		else
-			scm = YADE_PTR_CAST<ScGeom>(c->geom);
+		else scm = YADE_PTR_CAST<ScGeom>(c->geom);
 		scm->contactPoint     = 0.5 * (pt1 + pt2);
 		scm->penetrationDepth = depth;
 		scm->radius1          = sphereRadiusForBox;
@@ -215,8 +213,7 @@ bool Ig2_Box_Sphere_ScGeom6D::go(
 		}
 		YADE_PTR_CAST<ScGeom6D>(c->geom)->precomputeRotations(state1, state2, isNew, false);
 		return true;
-	} else
-		return false;
+	} else return false;
 }
 
 

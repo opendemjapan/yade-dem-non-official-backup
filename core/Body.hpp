@@ -70,29 +70,25 @@ public:
 	void setBounded(bool d)
 	{
 		if (d) flags |= FLAG_BOUNDED;
-		else
-			flags &= ~(FLAG_BOUNDED);
+		else flags &= ~(FLAG_BOUNDED);
 	}
 	bool getIsSubdomain() const { return flags & FLAG_SUBDOMAIN; }
 	void setIsSubdomain(bool d)
 	{
 		if (d) flags |= FLAG_SUBDOMAIN;
-		else
-			flags &= ~(FLAG_SUBDOMAIN);
+		else flags &= ~(FLAG_SUBDOMAIN);
 	}
 	bool isAspherical() const { return flags & FLAG_ASPHERICAL; }
 	void setAspherical(bool d)
 	{
 		if (d) flags |= FLAG_ASPHERICAL;
-		else
-			flags &= ~(FLAG_ASPHERICAL);
+		else flags &= ~(FLAG_ASPHERICAL);
 	}
 	bool getIsFluidDomainBbox() const { return flags & FLAG_FLUIDDOMAINBBOX; }
 	void setIsFluidDomainBbox(bool d)
 	{
 		if (d) flags |= FLAG_FLUIDDOMAINBBOX;
-		else
-			flags &= ~(FLAG_FLUIDDOMAINBBOX);
+		else flags &= ~(FLAG_FLUIDDOMAINBBOX);
 	}
 
 	/*! Hook for clump to update position of members when user-forced reposition and redraw (through GUI) occurs.

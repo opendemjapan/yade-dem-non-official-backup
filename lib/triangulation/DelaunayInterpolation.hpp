@@ -132,8 +132,7 @@ public:
 		for (unsigned int k = 0; k < weighted_vertices.size(); k++)
 			data += (rawData[weighted_vertices[k].first->info()] * weighted_vertices[k].second);
 		if (!data.ending) return data; //inside the convex hull but outside the concave hull of solutions
-		else
-			return typename DataOwner::Data();
+		else return typename DataOwner::Data();
 	}
 };
 

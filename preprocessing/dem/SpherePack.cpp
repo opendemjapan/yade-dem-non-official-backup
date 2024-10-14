@@ -224,8 +224,7 @@ long SpherePack::makeCloud(
 		Real norm, rand;
 		//Determine radius of the next sphere that will be placed in space. If (num>0), generate radii the deterministic way, in decreasing order, else radii are stochastic since we don't know what the final number will be
 		if (num > 0) rand = ((Real)num - (Real)i + 0.5) / ((Real)num + 1.);
-		else
-			rand = dis(gen);
+		else rand = dis(gen);
 		int t;
 		switch (mode) {
 			case e_Mode::UNDEFINED:
@@ -237,8 +236,7 @@ long SpherePack::makeCloud(
 			//I don't understand why it apparently works. Some magic?
 			case e_Mode::RDIST_NUM:
 				if (distributeMass) r = pow3Interp(rand, rMean * (1 - rRelFuzz), rMean * (1 + rRelFuzz));
-				else
-					r = rMean * (2 * (rand - .5) * rRelFuzz + 1); // uniform distribution in rMean*(1±rRelFuzz)
+				else r = rMean * (2 * (rand - .5) * rRelFuzz + 1); // uniform distribution in rMean*(1±rRelFuzz)
 				break;
 			case e_Mode::RDIST_PSD:
 				if (distributeMass) {
@@ -292,8 +290,7 @@ long SpherePack::makeCloud(
 						Vector3r c1c2 = invHsize * (pack[j].c - c);
 						for (int axis = 0; axis < 3; axis++) {
 							if (math::abs(c1c2[axis]) < math::abs(c1c2[axis] - math::sign(c1c2[axis]))) dr[axis] = c1c2[axis];
-							else
-								dr[axis] = c1c2[axis] - math::sign(c1c2[axis]);
+							else dr[axis] = c1c2[axis] - math::sign(c1c2[axis]);
 						}
 						dr = hSize * dr; //now in cartesian coordinates
 					}
@@ -424,8 +421,7 @@ py::tuple SpherePack::psd(int bins, bool mass) const
 		int bin = int(bins * (2 * s.r - minD) / (maxD - minD));
 		bin     = min(bin, bins - 1); // to make sure
 		if (mass) hist[bin] += pow(s.r, 3) / vol;
-		else
-			hist[bin] += 1. / N;
+		else hist[bin] += 1. / N;
 	}
 	for (int i = 0; i < bins; i++)
 		cumm[i + 1] = min((Real)1., cumm[i] + hist[i]); // cumm[i+1] is OK, cumm.size()==bins+1

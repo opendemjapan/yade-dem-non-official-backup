@@ -17,8 +17,7 @@
 #include <functional>
 
 namespace forCtags {
-struct ToFromPythonConverter {
-}; // for ctags
+struct ToFromPythonConverter { }; // for ctags
 }
 
 /*************************************************************************/

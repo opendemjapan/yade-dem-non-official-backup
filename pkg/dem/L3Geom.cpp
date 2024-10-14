@@ -15,8 +15,8 @@ namespace yade { // Cannot have #include directive inside.
 using math::max;
 using math::min; // using inside .cpp file is ok.
 
-YADE_PLUGIN((L3Geom)(L6Geom)(Ig2_Sphere_Sphere_L3Geom)(Ig2_Wall_Sphere_L3Geom)(Ig2_Facet_Sphere_L3Geom)(Ig2_Sphere_Sphere_L6Geom)(
-        Law2_L3Geom_FrictPhys_ElPerfPl)(Law2_L6Geom_FrictPhys_Linear)
+YADE_PLUGIN((
+        L3Geom)(L6Geom)(Ig2_Sphere_Sphere_L3Geom)(Ig2_Wall_Sphere_L3Geom)(Ig2_Facet_Sphere_L3Geom)(Ig2_Sphere_Sphere_L6Geom)(Law2_L3Geom_FrictPhys_ElPerfPl)(Law2_L6Geom_FrictPhys_Linear)
 #ifdef YADE_OPENGL
                     (Gl1_L3Geom)(Gl1_L6Geom)
 #endif
@@ -126,8 +126,7 @@ void Ig2_Sphere_Sphere_L3Geom::handleSpheresLikeContact(
 	// create geometry
 	if (!I->geom) {
 		if (is6Dof) I->geom = shared_ptr<L6Geom>(new L6Geom);
-		else
-			I->geom = shared_ptr<L3Geom>(new L3Geom);
+		else I->geom = shared_ptr<L3Geom>(new L3Geom);
 		L3Geom& g(I->geom->cast<L3Geom>());
 		g.contactPoint = contPt;
 		g.refR1        = r1;
@@ -262,7 +261,7 @@ bool Ig2_Wall_Sphere_L3Geom::go(
 	const Real& radius = s2->cast<Sphere>().radius;
 	const int&  ax(s1->cast<Wall>().axis);
 	const int&  sense(s1->cast<Wall>().sense);
-	Real        dist = state2.pos[ax] + shift2[ax] - state1.pos[ax];          // signed "distance" between centers
+	Real        dist = state2.pos[ax] + shift2[ax] - state1.pos[ax]; // signed "distance" between centers
 	if (!I->isReal() && math::abs(dist) > radius && !force) { return false; } // wall and sphere too far from each other
 	// contact point is sphere center projected onto the wall
 	Vector3r contPt = state2.pos + shift2;
@@ -271,8 +270,7 @@ bool Ig2_Wall_Sphere_L3Geom::go(
 	// wall interacting from both sides: normal depends on sphere's position
 	assert(sense == -1 || sense == 0 || sense == 1);
 	if (sense == 0) normal[ax] = dist > 0 ? 1. : -1.;
-	else
-		normal[ax] = (sense == 1 ? 1. : -1);
+	else normal[ax] = (sense == 1 ? 1. : -1);
 	Real uN = normal[ax] * dist - radius; // takes in account sense, radius and distance
 
 	// check that the normal did not change orientation (would be abrup here)
@@ -326,7 +324,7 @@ bool Ig2_Facet_Sphere_L3Geom::go(
 			                  "bug)"); // +++ (impossible)
 		default: throw logic_error("Ig2_Facet_Sphere_L3Geom: Nonsense intersection value. (please report bug)");
 	}
-	normal = cogLine - contactPt;                                                           // normal is now the contact normal, still in local coords
+	normal = cogLine - contactPt; // normal is now the contact normal, still in local coords
 	if (!I->isReal() && normal.squaredNorm() > radius * radius && !force) { return false; } // fast test before sqrt
 	Real dist = normal.norm();
 	normal /= dist; // normal is unit vector now

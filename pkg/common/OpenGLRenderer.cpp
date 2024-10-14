@@ -209,8 +209,7 @@ void OpenGLRenderer::render(const shared_ptr<Scene>& _scene, Body::id_t selectio
 	glLightfv(GL_LIGHT0, GL_AMBIENT, ambientColor);
 	glLightfv(GL_LIGHT0, GL_DIFFUSE, diffuseLight);
 	if (light1) glEnable(GL_LIGHT0);
-	else
-		glDisable(GL_LIGHT0);
+	else glDisable(GL_LIGHT0);
 
 	const GLfloat pos2[4]           = { (float)light2Pos[0], (float)light2Pos[1], (float)light2Pos[2], 1.0 };
 	const GLfloat ambientColor2[4]  = { 0.0, 0.0, 0.0, 1.0 };
@@ -221,8 +220,7 @@ void OpenGLRenderer::render(const shared_ptr<Scene>& _scene, Body::id_t selectio
 	glLightfv(GL_LIGHT1, GL_AMBIENT, ambientColor2);
 	glLightfv(GL_LIGHT1, GL_DIFFUSE, diffuseLight2);
 	if (light2) glEnable(GL_LIGHT1);
-	else
-		glDisable(GL_LIGHT1);
+	else glDisable(GL_LIGHT1);
 
 	glEnable(GL_LIGHTING);
 

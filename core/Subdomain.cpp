@@ -365,8 +365,7 @@ void Subdomain::setBodiesToBodyContainer(Scene* scene, std::vector<shared_ptr<MP
 			std::map<Body::id_t, shared_ptr<Interaction>> intrsToSet = newBody->intrs;
 			shared_ptr<Body>&                             b          = (*bodyContainer)[idx];
 			if (!b) newBody->intrs.clear(); //we can clear here, interactions are stored in intrsToSet and will be reinserted
-			else
-				newBody->intrs = b->intrs; //keep interactions generated in current subdomain as they may not exist on the sender's side
+			else newBody->intrs = b->intrs; //keep interactions generated in current subdomain as they may not exist on the sender's side
 
 			if (ifMerge) newBody->material = scene->materials[newBody->material->id];
 
@@ -534,7 +533,7 @@ void Subdomain::processReqsAll(std::vector<MPI_Request>& mpiReqs2, std::vector<M
 void Subdomain::clearRecvdCharBuff(std::vector<char*>& rcharBuff)
 {
 	for (std::vector<char*>::iterator cIter = rcharBuff.begin(); cIter != rcharBuff.end(); ++cIter) {
-		delete[](*cIter);
+		delete[] (*cIter);
 	}
 	if (subdomainRank != master) { rcharBuff.clear(); } // assuming master alwasy recieves from workers, hence the size of this vector for master is fixed.
 }

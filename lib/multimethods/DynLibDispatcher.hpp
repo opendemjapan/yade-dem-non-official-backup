@@ -270,8 +270,7 @@ public:
 				callBacksInfo[index] = callBacksInfo[index_tmp];
 				callBacks[index]     = callBacks[index_tmp];
 				return true;
-			} else
-				index_tmp = base->getBaseClassIndex(++depth);
+			} else index_tmp = base->getBaseClassIndex(++depth);
 
 		return false; // FIXME - this line should be not needed
 	}
@@ -330,9 +329,8 @@ public:
 					            != callBacks
 					                    [ix1]
 					                    [ix2]) { // we found a callback, but there already was one at this distance and it was different from the current one
-						cerr << __FILE__ << ":" << __LINE__ << ": ambiguous 2d dispatch ("
-						     << "arg1=" << base1->getClassName() << ", arg2=" << base2->getClassName() << ", distance=" << dist
-						     << "), dispatch matrix:" << endl;
+						cerr << __FILE__ << ":" << __LINE__ << ": ambiguous 2d dispatch (" << "arg1=" << base1->getClassName()
+						     << ", arg2=" << base2->getClassName() << ", distance=" << dist << "), dispatch matrix:" << endl;
 						dumpDispatchMatrix2D(cerr, "AMBIGUOUS: ");
 						throw runtime_error("Ambiguous dispatch.");
 					}
@@ -356,8 +354,7 @@ public:
 	{
 		int index;
 		if (locateMultivirtualFunctor1D(index, base)) return (callBacks[index])->go(base, args...);
-		else
-			return ResultType();
+		else return ResultType();
 	}
 
 
@@ -387,10 +384,8 @@ public:
 			{
 				using CallTraits = InvocationTraits<autoSymmetry, BaseClass1, BaseClass2, Args...>;
 				return CallTraits::doDispatch(callBacks[index1][index2], base1, base2, args...);
-			} else
-				return (callBacks[index1][index2])->go(base1, base2, args...);
-		} else
-			return ResultType();
+			} else return (callBacks[index1][index2])->go(base1, base2, args...);
+		} else return ResultType();
 	}
 };
 

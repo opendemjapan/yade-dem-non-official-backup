@@ -109,7 +109,7 @@ void ForceContainer::sync()
 #pragma GCC diagnostic ignored "-Wpragmas"
 // this is to remove warning about manipulating raw memory
 #pragma GCC diagnostic ignored "-Wclass-memaccess"
-void                   ForceContainer::reset(long iter, bool resetAll)
+void ForceContainer::reset(long iter, bool resetAll)
 {
 	memset(&_force[0], 0, sizeof(Vector3r) * size);
 	memset(&_torque[0], 0, sizeof(Vector3r) * size);

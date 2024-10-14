@@ -145,8 +145,7 @@ void Omega::pause()
 bool Omega::isRunning()
 {
 	if (simulationLoop) return simulationLoop->looping();
-	else
-		return false;
+	else return false;
 }
 
 void Omega::buildDynlibDatabase(const vector<string>& dynlibsList)
@@ -203,10 +202,8 @@ void Omega::buildDynlibDatabase(const vector<string>& dynlibsList)
 		for (; bci != bciEnd; ++bci) {
 			string name = *bci;
 			if (name == "Dispatcher1D" || name == "Dispatcher2D") (*dli).second.baseClasses.insert("Dispatcher");
-			else if (name == "Functor1D" || name == "Functor2D")
-				(*dli).second.baseClasses.insert("Functor");
-			else if (name == "Serializable")
-				(*dli).second.baseClasses.insert("Factorable");
+			else if (name == "Functor1D" || name == "Functor2D") (*dli).second.baseClasses.insert("Functor");
+			else if (name == "Serializable") (*dli).second.baseClasses.insert("Factorable");
 			else if (name != "Factorable" && name != "Indexable") {
 				shared_ptr<Factorable> f = ClassFactory::instance().createShared(name);
 				for (int i = 0; i < f->getBaseClassNumber(); i++)

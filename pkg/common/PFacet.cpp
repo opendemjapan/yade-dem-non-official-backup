@@ -111,8 +111,7 @@ bool Ig2_Sphere_PFacet_ScGridCoGeom::go(
 	bool                     isNew = !(c->geom);
 
 	if (c->geom) scm = YADE_PTR_CAST<ScGridCoGeom>(c->geom);
-	else
-		scm = shared_ptr<ScGridCoGeom>(new ScGridCoGeom());
+	else scm = shared_ptr<ScGridCoGeom>(new ScGridCoGeom());
 
 	if (scm->isDuplicate == 2 && scm->trueInt != c->id2) return true; //the contact will be deleted into the Law, no need to compute here.
 	scm->isDuplicate = 0;

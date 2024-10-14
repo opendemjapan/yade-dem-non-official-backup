@@ -55,8 +55,7 @@ void InsertionSortCollider::insertionSort(VecBounds& v, InteractionContainer* in
 			// skip bounds with same isMin flags, since inversion doesn't imply anything in that case
 			if (isMin && !v[j].flags.isMin && doCollide && viInitBB && v[j].flags.hasBB && (viInit.id != v[j].id)) {
 				if (viInit.id < v[j].id) handleBoundInversion(viInit.id, v[j].id, interactions, scene);
-				else
-					handleBoundInversion(v[j].id, viInit.id, interactions, scene);
+				else handleBoundInversion(v[j].id, viInit.id, interactions, scene);
 				/*if (isMin)*/
 				// 				else handleBoundSplit(viInit.id,v[j].id,interactions,scene);
 			}
@@ -181,8 +180,7 @@ void InsertionSortCollider::insertionSortParallel(VecBounds& v, InteractionConta
 			/*if (!interactions->found(newInteractions[n][k].first,newInteractions[n][k].second))*/ //Not needed, already checked above
 			if (newInteractions[n][k].first < newInteractions[n][k].second)
 				interactions->insert(shared_ptr<Interaction>(new Interaction(newInteractions[n][k].first, newInteractions[n][k].second)));
-			else
-				interactions->insert(shared_ptr<Interaction>(new Interaction(newInteractions[n][k].second, newInteractions[n][k].first)));
+			else interactions->insert(shared_ptr<Interaction>(new Interaction(newInteractions[n][k].second, newInteractions[n][k].first)));
 	/// If some bounds traversed more than a half-chunk, we complete colliding with the sequential sort
 	if (parallelFailed) return insertionSort(v, interactions, scene, doCollide);
 }
@@ -320,8 +318,7 @@ void InsertionSortCollider::action()
 					}
 				}
 				if (idxTarget < BBi.size()) BBi.resize(idxTarget);
-				else
-					break; // if first coordinate is unchanged no need to check the two others
+				else break; // if first coordinate is unchanged no need to check the two others
 			}
 		}
 
@@ -412,8 +409,7 @@ void InsertionSortCollider::action()
 		assert(strideActive);
 		assert(newton->maxVelocitySq >= 0);
 		newton->updatingDispFactor = updatingDispFactor;
-	} else
-		boundDispatcher->sweepDist = 0;
+	} else boundDispatcher->sweepDist = 0;
 
 	ISC_CHECKPOINT("bound");
 	// copy bounds along given axis into our arrays
@@ -494,8 +490,7 @@ void InsertionSortCollider::action()
 #ifdef YADE_OPENMP
 			{
 				if (ompThreads <= 1 || nBodies < 1000 || verletDist == 0) insertionSort(BB[i], interactions, scene);
-				else
-					insertionSortParallel(BB[i], interactions, scene);
+				else insertionSortParallel(BB[i], interactions, scene);
 			}
 #else
 
@@ -604,8 +599,7 @@ void InsertionSortCollider::findOverlaps(VecBounds& V)
 #else
 					if (!interactions->found(iid, jid)) {
 						if (iid < jid) interactions->insert(shared_ptr<Interaction>(new Interaction(iid, jid)));
-						else
-							interactions->insert(shared_ptr<Interaction>(new Interaction(jid, iid)));
+						else interactions->insert(shared_ptr<Interaction>(new Interaction(jid, iid)));
 					}
 #endif
 					}
@@ -618,8 +612,7 @@ void InsertionSortCollider::findOverlaps(VecBounds& V)
 				if (!interactions->found(newInts[n][k].first, newInts[n][k].second)) {
 					if (newInts[n][k].first < newInts[n][k].second)
 						interactions->insert(shared_ptr<Interaction>(new Interaction(newInts[n][k].first, newInts[n][k].second)));
-					else
-						interactions->insert(shared_ptr<Interaction>(new Interaction(newInts[n][k].second, newInts[n][k].first)));
+					else interactions->insert(shared_ptr<Interaction>(new Interaction(newInts[n][k].second, newInts[n][k].first)));
 				}
 #endif
 	} else { // periodic case: see comments above
@@ -631,8 +624,7 @@ void InsertionSortCollider::findOverlaps(VecBounds& V)
 				const Body::id_t& jid = V[j].id;
 				if (!(V[j].flags.isMin && V[j].flags.hasBB)) continue;
 				if (iid < jid) handleBoundInversionPeri(iid, jid, interactions, scene);
-				else
-					handleBoundInversionPeri(jid, iid, interactions, scene);
+				else handleBoundInversionPeri(jid, iid, interactions, scene);
 			}
 		}
 	}
@@ -718,8 +710,7 @@ void InsertionSortCollider::insertionSortPeri(VecBounds& v, InteractionContainer
 			if (isMin && !v[j].flags.isMin && (doCollide && viHasBB && v[j].flags.hasBB))
 				if (vi.id != vNew.id) {
 					if (vi.id < vNew.id) handleBoundInversionPeri(vi.id, vNew.id, interactions, scene);
-					else
-						handleBoundInversionPeri(vNew.id, vi.id, interactions, scene);
+					else handleBoundInversionPeri(vNew.id, vi.id, interactions, scene);
 				}
 			j = v.norm(j - 1);
 		}

@@ -18,8 +18,7 @@ void PDFEngine::getSpectrums(vector<PDFEngine::PDF>& pdfs)
 	if (!scene->isPeriodic) {
 		LOG_WARN("Volume is based on periodic cell volume. Set V = 1");
 		V = 1.;
-	} else
-		V = scene->cell->getVolume();
+	} else V = scene->cell->getVolume();
 
 	for (uint i(0); i < pdfs.size(); i++) {
 		nTheta.push_back(pdfs[i].shape()[0]);

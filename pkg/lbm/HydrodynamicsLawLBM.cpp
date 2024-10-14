@@ -61,8 +61,7 @@ bool HydrodynamicsLawLBM::isActivated()
 			if (applyForcesAndTorques) CalculateAndApplyForcesAndTorquesOnBodies(false, true);
 			return (false);
 		}
-	} else
-		return (false);
+	} else return (false);
 }
 
 void HydrodynamicsLawLBM::action()
@@ -108,14 +107,12 @@ void HydrodynamicsLawLBM::action()
 					NB_DYNGRAINS++;
 					/*--- computation of the initial volume ---*/
 					if (!strcmp(model.c_str(), "d2q9")) Vo += Mathr::PI * (r * r);
-					else
-						Vo += 4. / 3. * Mathr::PI * (r * r * r);
+					else Vo += 4. / 3. * Mathr::PI * (r * r * r);
 					if (initVbCutOff) VbCutOff = max(VbCutOff, b->state->vel.norm() + r * b->state->angVel.norm());
 					tmpbody.saveProperties = true;
 				} else {
 					if (b->state->pos[1] > 0.) tmpbody.saveProperties = true;
-					else
-						tmpbody.saveProperties = false;
+					else tmpbody.saveProperties = false;
 				}
 				/*--- computation of Rmean Rmax Rmin --*/
 				MaxBodyRadius = max(r, MaxBodyRadius);
@@ -364,10 +361,8 @@ void HydrodynamicsLawLBM::action()
 
 		cerr << "LXYZ0= " << Lx0 << " " << Ly0 << " " << Lz0 << endl;
 		cerr << "LXYZ1= " << Lx1 << " " << Ly1 << " " << Lz1 << endl;
-		cerr << "Ny= " << Ny << " "
-		     << " Nx*Ly0/Lx0=" << Nx * Ly0 / Lx0 << endl;
-		cerr << "Wallthickness= " << Wallthickness << " "
-		     << " dx=" << dx << endl;
+		cerr << "Ny= " << Ny << " " << " Nx*Ly0/Lx0=" << Nx * Ly0 / Lx0 << endl;
+		cerr << "Wallthickness= " << Wallthickness << " " << " dx=" << dx << endl;
 
 		/*-------------------------------------------------------*/
 		/* Verification of wall positionning in positive regions */
@@ -754,8 +749,7 @@ void HydrodynamicsLawLBM::action()
 		}
 		if (DemIterLbmIterRatio == -1) {
 			if (MODE == 1) DemIterLbmIterRatio = 1;
-			else
-				DemIterLbmIterRatio = int(dt / DEMdt0);
+			else DemIterLbmIterRatio = int(dt / DEMdt0);
 			newDEMdt = dt / DemIterLbmIterRatio;
 		} else {
 			newDEMdt = dt / DemIterLbmIterRatio;
@@ -1280,8 +1274,7 @@ void HydrodynamicsLawLBM::save(int iter_number, Real /*timestep*/)
 
 	/*--- VELOCITIES ---*/
 	if (SAVE_VELOCITY) {
-		Vfile_name << lbm_dir << "/V"
-		           << "_";
+		Vfile_name << lbm_dir << "/V" << "_";
 		Vfile_name.width(10);
 		Vfile_name.fill('0');
 		Vfile_name << iter_number;
@@ -1291,11 +1284,9 @@ void HydrodynamicsLawLBM::save(int iter_number, Real /*timestep*/)
 	}
 
 	if (SAVE_VELOCITYCOMP) {
-		Vxfile_name << lbm_dir << "/Vx"
-		            << "_";
+		Vxfile_name << lbm_dir << "/Vx" << "_";
 		Vxfile_name.width(10);
-		Vyfile_name << lbm_dir << "/Vy"
-		            << "_";
+		Vyfile_name << lbm_dir << "/Vy" << "_";
 		Vyfile_name.width(10);
 
 		Vxfile_name.fill('0');
@@ -1311,14 +1302,11 @@ void HydrodynamicsLawLBM::save(int iter_number, Real /*timestep*/)
 
 	/*--- FORCES ---*/
 	if (SAVE_FORCES) {
-		FxLBMfile_name << lbm_dir << "/Fx"
-		               << "_";
+		FxLBMfile_name << lbm_dir << "/Fx" << "_";
 		FxLBMfile_name.width(10);
-		FyLBMfile_name << lbm_dir << "/Fy"
-		               << "_";
+		FyLBMfile_name << lbm_dir << "/Fy" << "_";
 		FyLBMfile_name.width(10);
-		MzLBMfile_name << lbm_dir << "/Mz"
-		               << "_";
+		MzLBMfile_name << lbm_dir << "/Mz" << "_";
 		MzLBMfile_name.width(10);
 
 		FxLBMfile_name.fill('0');
@@ -1337,8 +1325,7 @@ void HydrodynamicsLawLBM::save(int iter_number, Real /*timestep*/)
 
 	/*--- DENSITY ---*/
 	if (SAVE_RHO) {
-		Rhofile_name << lbm_dir << "/Rho"
-		             << "_";
+		Rhofile_name << lbm_dir << "/Rho" << "_";
 		Rhofile_name.width(10);
 		Rhofile_name.fill('0');
 		Rhofile_name << iter_number;
@@ -1349,8 +1336,7 @@ void HydrodynamicsLawLBM::save(int iter_number, Real /*timestep*/)
 
 	/*--- BODIES ---*/
 	if (SAVE_BODIES) {
-		Bodiesfile_name << lbm_dir << "/Bodies"
-		                << "_";
+		Bodiesfile_name << lbm_dir << "/Bodies" << "_";
 		Bodiesfile_name.width(10);
 		Bodiesfile_name.fill('0');
 		Bodiesfile_name << iter_number;
@@ -1361,8 +1347,7 @@ void HydrodynamicsLawLBM::save(int iter_number, Real /*timestep*/)
 
 	/*--- BOUNDARY NODES ---*/
 	if (SAVE_NODEBD) {
-		NodeBoundaryfile_name << lbm_dir << "/NodeBoundary"
-		                      << "_";
+		NodeBoundaryfile_name << lbm_dir << "/NodeBoundary" << "_";
 		NodeBoundaryfile_name.width(10);
 		NodeBoundaryfile_name.fill('0');
 		NodeBoundaryfile_name << iter_number;
@@ -1373,8 +1358,7 @@ void HydrodynamicsLawLBM::save(int iter_number, Real /*timestep*/)
 
 	/*--- NEW NODES ---*/
 	if (SAVE_NODEISNEW) {
-		NewNodefile_name << lbm_dir << "/NewNode"
-		                 << "_";
+		NewNodefile_name << lbm_dir << "/NewNode" << "_";
 		NewNodefile_name.width(10);
 		NewNodefile_name.fill('0');
 		NewNodefile_name << iter_number;
@@ -1641,8 +1625,7 @@ void HydrodynamicsLawLBM::writelogfile()
 	file << "\t NB_DYNBODIES= " << NB_DYNBODIES << " NB_DYNGRAINS= " << NB_DYNGRAINS << endl;
 	file << "\t Rmin / Rmax / Rmean = " << dx * MinBodyRadius << " / " << dx * MaxBodyRadius << " / " << dx * MeanBodyRadius << endl;
 	if (NB_GRAINS > 0) file << "\t NbNodePerPtc= " << NbParticleNodes / NB_GRAINS << endl;
-	else
-		file << "\t NbNodePerPtc= " << -1 << endl;
+	else file << "\t NbNodePerPtc= " << -1 << endl;
 	file << "\t Vo= " << Vo << endl;
 	file << "Misc :" << endl;
 	file << "\t VbCutOff= " << VbCutOff << endl;

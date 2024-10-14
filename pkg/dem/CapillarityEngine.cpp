@@ -215,8 +215,7 @@ void CapillarityEngine::solveBridgesT(Real suction, bool reset)
 					/// wetting angles
 					phys->Delta1 = math::max(solution.delta1, solution.delta2);
 					phys->Delta2 = math::min(solution.delta1, solution.delta2);
-				} else
-					scene->interactions->requestErase(interaction);
+				} else scene->interactions->requestErase(interaction);
 
 			} else {
 				if (phys->vMeniscus == 0 and phys->capillaryPressure != 0) { //FIXME: test capillaryPressure consistently (!0 or >0 or >=0?!)
@@ -233,8 +232,7 @@ void CapillarityEngine::solveBridgesT(Real suction, bool reset)
 						phys->vMeniscus  = Vinterpol;
 						phys->SInterface = SInterface;
 						if (Vinterpol > 0) phys->meniscus = true;
-						else
-							phys->meniscus = false;
+						else phys->meniscus = false;
 
 						if (phys->meniscus == false) phys->SInterface = 4 * Mathr::PI * (pow(R1, 2)) + 4 * Mathr::PI * (pow(R2, 2));
 						if (!Vinterpol) {
@@ -406,8 +404,7 @@ void CapillarityEngine::action()
 			CapillaryPhysDelaunay* cundallContactPhysics = NULL;
 			MindlinCapillaryPhys*  mindlinContactPhysics = NULL;
 			if (!hertzOn) cundallContactPhysics = static_cast<CapillaryPhysDelaunay*>(I->phys.get()); //use CapillaryPhysDelaunay for linear model
-			else
-				mindlinContactPhysics = static_cast<MindlinCapillaryPhys*>(I->phys.get()); //use MindlinCapillaryPhys for hertz model
+			else mindlinContactPhysics = static_cast<MindlinCapillaryPhys*>(I->phys.get());           //use MindlinCapillaryPhys for hertz model
 
 			if ((hertzOn && mindlinContactPhysics->meniscus) || (!hertzOn && cundallContactPhysics->meniscus)) {
 				if (fusionDetection) { //version with effect of fusion
@@ -438,8 +435,7 @@ void CapillarityEngine::checkFusion()
 	for (; ii != iiEnd; ++ii) {
 		if ((*ii)->isReal()) {
 			if (!hertzOn) static_cast<CapillaryPhysDelaunay*>((*ii)->phys.get())->fusionNumber = 0;
-			else
-				static_cast<MindlinCapillaryPhys*>((*ii)->phys.get())->fusionNumber = 0;
+			else static_cast<MindlinCapillaryPhys*>((*ii)->phys.get())->fusionNumber = 0;
 		}
 	}
 	std::list<shared_ptr<Interaction>>::iterator firstMeniscus, lastMeniscus, currentMeniscus;
@@ -460,27 +456,23 @@ void CapillarityEngine::checkFusion()
 				if (!hertzOn) {
 					cundallInteractionPhysics1 = YADE_CAST<CapillaryPhysDelaunay*>((*firstMeniscus)->phys.get());
 					if (i == (*firstMeniscus)->getId1()) angle1 = cundallInteractionPhysics1->Delta1; //get angle of meniscus1 on body i
-					else
-						angle1 = cundallInteractionPhysics1->Delta2;
+					else angle1 = cundallInteractionPhysics1->Delta2;
 				} else {
 					mindlinInteractionPhysics1 = YADE_CAST<MindlinCapillaryPhys*>((*firstMeniscus)->phys.get());
 					if (i == (*firstMeniscus)->getId1()) angle1 = mindlinInteractionPhysics1->Delta1; //get angle of meniscus1 on body i
-					else
-						angle1 = mindlinInteractionPhysics1->Delta2;
+					else angle1 = mindlinInteractionPhysics1->Delta2;
 				}
 				for (; currentMeniscus != lastMeniscus; ++currentMeniscus) { //... CHECK FUSION WITH ALL OTHER MENISCII ON THE BODY
 					if (!hertzOn) {
 						cundallInteractionPhysics2 = YADE_CAST<CapillaryPhysDelaunay*>((*currentMeniscus)->phys.get());
 						if (i == (*currentMeniscus)->getId1())
 							angle2 = cundallInteractionPhysics2->Delta1; //get angle of meniscus2 on body i
-						else
-							angle2 = cundallInteractionPhysics2->Delta2;
+						else angle2 = cundallInteractionPhysics2->Delta2;
 					} else {
 						mindlinInteractionPhysics2 = YADE_CAST<MindlinCapillaryPhys*>((*currentMeniscus)->phys.get());
 						if (i == (*currentMeniscus)->getId1())
 							angle2 = mindlinInteractionPhysics2->Delta1; //get angle of meniscus2 on body i
-						else
-							angle2 = mindlinInteractionPhysics2->Delta2;
+						else angle2 = mindlinInteractionPhysics2->Delta2;
 					}
 					if (angle1 == 0 || angle2 == 0) cerr << "THIS SHOULD NOT HAPPEN!!" << endl;
 
@@ -491,13 +483,11 @@ void CapillarityEngine::checkFusion()
 					if ((*firstMeniscus)->getId1() == (*currentMeniscus)->getId1()
 					    || (*firstMeniscus)->getId2() == (*currentMeniscus)->getId2())
 						normalDot = normalFirstMeniscus.dot(normalCurrentMeniscus);
-					else
-						normalDot = -(normalFirstMeniscus.dot(normalCurrentMeniscus));
+					else normalDot = -(normalFirstMeniscus.dot(normalCurrentMeniscus));
 
 					Real normalAngle = 0;
 					if (normalDot >= 0) normalAngle = math::fastInvCos0(normalDot);
-					else
-						normalAngle = ((Mathr::PI)-math::fastInvCos0(-(normalDot)));
+					else normalAngle = ((Mathr::PI)-math::fastInvCos0(-(normalDot)));
 
 					if ((angle1 + angle2) * Mathr::DEG_TO_RAD > normalAngle) {
 						if (!hertzOn) {
@@ -577,13 +567,11 @@ void BodiesMenisciiList1::display()
 			for (firstMeniscus = interactionsOnBody[i].begin(); firstMeniscus != lastMeniscus; ++firstMeniscus) {
 				if (*firstMeniscus) {
 					if (firstMeniscus->get()) cerr << "(" << (*firstMeniscus)->getId1() << ", " << (*firstMeniscus)->getId2() << ") ";
-					else
-						cerr << "(void)";
+					else cerr << "(void)";
 				}
 			}
 			cerr << endl;
-		} else
-			cerr << "empty" << endl;
+		} else cerr << "empty" << endl;
 	}
 }
 

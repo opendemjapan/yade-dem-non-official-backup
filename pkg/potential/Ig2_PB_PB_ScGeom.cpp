@@ -56,8 +56,8 @@ bool Ig2_PB_PB_ScGeom::go(
 	/* Short circuit if both particles are boundary particles */
 	if ((s1->isBoundary == true) && (s2->isBoundary == true)) { return false; }
 	if ((s1->isLining == true) && (s2->isLining == true)) { return false; } //2D cases only
-	if ((s1->erase == true) && (s2->isLining == true)) { return false; }    //2D cases only
-	if ((s1->isLining == true) && (s2->erase == true)) { return false; }    //2D cases only
+	if ((s1->erase == true) && (s2->isLining == true)) { return false; } //2D cases only
+	if ((s1->isLining == true) && (s2->erase == true)) { return false; } //2D cases only
 
 	TIMING_DELTAS_START();
 
@@ -2300,8 +2300,7 @@ blasX[3]=s;
 #endif
 		dpbsv_(&UPLO, &varNo, &KD, &nrhs, &HessianChol[0][0], &varNo, blasStep, &varNo, &info);
 		if (info != 0) {
-			std::cout << "chol error"
-			          << ", planeA: " << planeNoA << ", planeB: " << planeNoB << endl;
+			std::cout << "chol error" << ", planeA: " << planeNoA << ", planeB: " << planeNoB << endl;
 			//return false;
 			/* LU factorization */
 			for (int i = 0; i < varNo; i++) {

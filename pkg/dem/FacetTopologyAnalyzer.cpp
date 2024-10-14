@@ -103,10 +103,8 @@ void FacetTopologyAnalyzer::action()
 			vector<size_t> vvv; // array of common vertices
 			for (size_t k = 0; k < 3; k++) {
 				if (ti->vertices[k] == tj->vertices[0]) vvv.push_back(ti->vertices[k]);
-				else if (ti->vertices[k] == tj->vertices[1])
-					vvv.push_back(ti->vertices[k]);
-				else if (ti->vertices[k] == tj->vertices[2])
-					vvv.push_back(ti->vertices[k]);
+				else if (ti->vertices[k] == tj->vertices[1]) vvv.push_back(ti->vertices[k]);
+				else if (ti->vertices[k] == tj->vertices[2]) vvv.push_back(ti->vertices[k]);
 			}
 			if (vvv.size() < 2) continue;
 			assert(vvv.size() != 3 /* same coords? nonsense*/);

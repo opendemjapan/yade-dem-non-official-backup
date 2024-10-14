@@ -130,8 +130,7 @@ inline std::ostream& operator<<(std::ostream& strm, Logging::SeverityLevel level
 	static std::vector<std::string> names = { "NOFILTER", "FATAL ERROR", "ERROR", "WARNING", "INFO", "DEBUG", "TRACE" };
 	if ((int(level) < int(names.size())) and (int(level) >= 0))
 		strm << Logging::instance().colorSeverity(level) << names[level] << Logging::instance().colorEnd();
-	else
-		strm << int(level);
+	else strm << int(level);
 	return strm;
 }
 // logger is local for every class, but if it is missing, we will use the parent's class logger automagically.

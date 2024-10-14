@@ -118,8 +118,7 @@ bool Ig2_Facet_Sphere_ScGeom::go(
 		shared_ptr<ScGeom> scm;
 		bool               isNew = !c->geom;
 		if (c->geom) scm = YADE_PTR_CAST<ScGeom>(c->geom);
-		else
-			scm = shared_ptr<ScGeom>(new ScGeom());
+		else scm = shared_ptr<ScGeom>(new ScGeom());
 
 		normal                = facetAxisT * normal; // in global orientation
 		scm->contactPoint     = se32.position + shift2 - (sphereRadius - 0.5 * penetrationDepth) * normal;
@@ -168,8 +167,7 @@ bool Ig2_Facet_Sphere_ScGeom6D::go(
 		}
 		YADE_PTR_CAST<ScGeom6D>(c->geom)->precomputeRotations(state1, state2, isNew, false);
 		return true;
-	} else
-		return false;
+	} else return false;
 }
 
 
@@ -201,7 +199,7 @@ bool Ig2_Wall_Sphere_ScGeom::go(
 	Wall*      wall   = static_cast<Wall*>(cm1.get());
 	const Real radius = static_cast<Sphere*>(cm2.get())->radius;
 	const int& ax(wall->axis);
-	Real       dist = (state2.pos)[ax] + shift2[ax] - state1.pos[ax];         // signed "distance" between centers
+	Real       dist = (state2.pos)[ax] + shift2[ax] - state1.pos[ax]; // signed "distance" between centers
 	if (!c->isReal() && math::abs(dist) > radius && !force) { return false; } // wall and sphere too far from each other
 
 	// contact point is sphere center projected onto the wall
@@ -211,8 +209,7 @@ bool Ig2_Wall_Sphere_ScGeom::go(
 	// wall interacting from both sides: normal depends on sphere's position
 	assert(wall->sense == -1 || wall->sense == 0 || wall->sense == 1);
 	if (wall->sense == 0) normal[ax] = dist > 0 ? 1. : -1.;
-	else
-		normal[ax] = wall->sense == 1 ? 1. : -1;
+	else normal[ax] = wall->sense == 1 ? 1. : -1;
 
 	bool isNew = !c->geom;
 	if (isNew) c->geom = shared_ptr<ScGeom>(new ScGeom());

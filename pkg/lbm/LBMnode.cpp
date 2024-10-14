@@ -84,8 +84,7 @@ bool LBMnode::checkIsNewObstacle()
 			wasObstacle   = true;
 		}
 		return (isNewObstacle);
-	} else
-		return (false);
+	} else return (false);
 }
 
 bool LBMnode::checkIsNewFluid()
@@ -99,8 +98,7 @@ bool LBMnode::checkIsNewFluid()
 			wasObstacle = false;
 		}
 		return (isNewFluid);
-	} else
-		return (false);
+	} else return (false);
 }
 
 void LBMnode::DispatchBoundaryConditions(int SizeNx, int SizeNy, int /*SizeNz*/)

@@ -100,17 +100,15 @@ bool Ig2_Tetra_Tetra_TTetraSimpleGeom::checkVertexToTriangleCase(
 			const Segment& sa = sB[psMap[j][0]];
 			const Segment& sb = sB[psMap[j][1]];
 			const Segment& sc = sB[psMap[j][2]];
-			if (!(do_intersect(t, sa) && do_intersect(t, sb) && do_intersect(t, sc))) {
-				continue;
-			} // if all edges intersect with t
-			  // evaluate the points
+			if (!(do_intersect(t, sa) && do_intersect(t, sb) && do_intersect(t, sc))) { continue; } // if all edges intersect with t
+			// evaluate the points
 			CGAL::Object oa = intersection(t, sa);
 			const Point* pa = CGAL::object_cast<Point>(&oa);
 			CGAL::Object ob = intersection(t, sb);
 			const Point* pb = CGAL::object_cast<Point>(&ob);
 			CGAL::Object oc = intersection(t, sc);
 			const Point* pc = CGAL::object_cast<Point>(&oc);
-			if (!(pa && pb && pc)) { continue; }         // check that the intrsection really exists
+			if (!(pa && pb && pc)) { continue; } // check that the intrsection really exists
 			Vector_3 n = CGAL::normal(t[0], t[1], t[2]); // normal of triangle
 			for (int k = 0; k < 3; k++) {
 				normal[k] = n[k]; // sets normal of contact = nornal of triangle
@@ -525,8 +523,7 @@ bool Ig2_Tetra_Tetra_TTetraSimpleGeom::go(
 #define SET_GEOM_AND_RETURN_TRUE                                                                                                                               \
 	shared_ptr<TTetraSimpleGeom> geom;                                                                                                                     \
 	if (!interaction->geom) geom = shared_ptr<TTetraSimpleGeom>(new TTetraSimpleGeom());                                                                   \
-	else                                                                                                                                                   \
-		geom = YADE_PTR_CAST<TTetraSimpleGeom>(interaction->geom);                                                                                     \
+	else geom = YADE_PTR_CAST<TTetraSimpleGeom>(interaction->geom);                                                                                        \
 	interaction->geom       = geom;                                                                                                                        \
 	geom->normal            = n;                                                                                                                           \
 	geom->contactPoint      = cp;                                                                                                                          \
@@ -628,8 +625,7 @@ bool Ig2_Tetra_Tetra_TTetraGeom::go(
 	shared_ptr<TTetraGeom> bang;
 	// depending whether it's a new interaction: create new one, or use the existing one.
 	if (!interaction->geom) bang = shared_ptr<TTetraGeom>(new TTetraGeom());
-	else
-		bang = YADE_PTR_CAST<TTetraGeom>(interaction->geom);
+	else bang = YADE_PTR_CAST<TTetraGeom>(interaction->geom);
 	interaction->geom = bang;
 
 // use wildmagick's intersection routine?
@@ -884,10 +880,8 @@ std::list<Tetra> Ig2_Tetra_Tetra_TTetraGeom::TetraClipByPlane(const Tetra& T, co
 	for (size_t i = 0; i < 4; i++) {
 		dist[i] = (T.v[i] - P).dot(normal);
 		if (dist[i] > scaledEPSILON) pos.push_back(i);
-		else if (dist[i] < -scaledEPSILON)
-			neg.push_back(i);
-		else
-			zer.push_back(i);
+		else if (dist[i] < -scaledEPSILON) neg.push_back(i);
+		else zer.push_back(i);
 	}
 /* LOG_TRACE("dist[i]=["<<dist[0]<<","<<dist[1]<<","<<dist[2]<<","<<dist[3]<<"]"); */
 #define NEG neg.size()

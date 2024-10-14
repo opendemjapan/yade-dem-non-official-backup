@@ -820,7 +820,7 @@ PyTypeObject PygtsTriangleType = {
 #if PY_MAJOR_VERSION >= 3
 	(richcmpfunc)rich_compare, /* tp_richcompare */
 #else
-	0,                /* tp_richcompare */
+	0, /* tp_richcompare */
 #endif
 	0,              /* tp_weaklistoffset */
 	0,              /* tp_iter */

@@ -54,8 +54,7 @@ struct Timer {
 			first = false;
 			restart(now);
 			return true;
-		} else
-			return false;
+		} else return false;
 	}
 };
 }

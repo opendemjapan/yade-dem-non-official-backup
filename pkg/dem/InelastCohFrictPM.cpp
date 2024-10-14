@@ -222,8 +222,7 @@ bool Law2_ScGeom6D_InelastCohFrictPhys_CohesionMoment::go(shared_ptr<IGeom>& ig,
 			}
 		}
 		phys->moment_twist = twistM * geom->normal;
-	} else
-		phys->moment_twist = Vector3r(0, 0, 0);
+	} else phys->moment_twist = Vector3r(0, 0, 0);
 
 	/// Bending /// incremental form.
 	if (!phys->cohesionBroken) {

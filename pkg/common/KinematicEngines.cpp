@@ -7,8 +7,8 @@
 
 namespace yade { // Cannot have #include directive inside.
 
-YADE_PLUGIN((KinematicEngine)(CombinedKinematicEngine)(TranslationEngine)(HarmonicMotionEngine)(RotationEngine)(HelixEngine)(InterpolatingHelixEngine)(
-        HarmonicRotationEngine)(ServoPIDController)(BicyclePedalEngine));
+YADE_PLUGIN((
+        KinematicEngine)(CombinedKinematicEngine)(TranslationEngine)(HarmonicMotionEngine)(RotationEngine)(HelixEngine)(InterpolatingHelixEngine)(HarmonicRotationEngine)(ServoPIDController)(BicyclePedalEngine));
 
 CREATE_LOGGER(KinematicEngine);
 CREATE_LOGGER(ServoPIDController);

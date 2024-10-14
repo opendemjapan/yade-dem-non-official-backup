@@ -32,8 +32,7 @@ template <typename T, typename timeT> T linearInterpolate(const ::yade::Real t, 
 	while ((tt[pos] > t) || (tt[pos + 1] < t)) {
 		assert(tt[pos] < tt[pos + 1]);
 		if (tt[pos] > t) pos--;
-		else
-			pos++;
+		else pos++;
 	}
 	const ::yade::Real &t0 = tt[pos], t1 = tt[pos + 1];
 	const T &           v0 = values[pos], v1 = values[pos + 1];

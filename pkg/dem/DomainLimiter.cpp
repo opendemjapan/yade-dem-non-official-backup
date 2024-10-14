@@ -410,8 +410,7 @@ void GlExtra_OctreeCubes::render()
 		glTranslatev(ob.center);
 		glScale(2 * ob.extents[0], 2 * ob.extents[1], 2 * ob.extents[2]);
 		if (doFill) glutSolidCube(1);
-		else
-			glutWireCube(1);
+		else glutWireCube(1);
 		glPopMatrix();
 	}
 }

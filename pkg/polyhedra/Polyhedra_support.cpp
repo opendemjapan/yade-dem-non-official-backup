@@ -331,10 +331,8 @@ Polyhedron Simplify(Polyhedron P, Real limit)
 		for (Polyhedron::Edge_iterator hei = P.edges_begin(); hei != P.edges_end(); ++hei) {
 			if (PlaneDifference(hei->facet()->plane(), hei->opposite()->facet()->plane()) < limit) {
 				if (hei->vertex()->vertex_degree() < 3) hei = P.erase_center_vertex(hei);
-				else if (hei->opposite()->vertex()->vertex_degree() < 3)
-					hei = P.erase_center_vertex(hei->opposite());
-				else
-					hei = P.join_facet(hei);
+				else if (hei->opposite()->vertex()->vertex_degree() < 3) hei = P.erase_center_vertex(hei->opposite());
+				else hei = P.join_facet(hei);
 				elimination = true;
 				break;
 			}

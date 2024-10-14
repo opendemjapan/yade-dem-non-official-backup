@@ -725,8 +725,7 @@ getRealHPErrors(const py::list& testLevelsHP, int testCount, Real minX, Real max
 	int smallestTestedHPn = *testSet.begin();
 	// Go from runtime parameter to a constexpr template parameter. This allows for greater precision in entire test.
 	if (smallestTestedHPn == 1) return runTest<1>(testCount, minX, maxX, useRandomArgs, printEveryNth, testSet, collectArgs, extraChecks);
-	else
-		return runTest<2>(testCount, minX, maxX, useRandomArgs, printEveryNth, testSet, collectArgs, extraChecks);
+	else return runTest<2>(testCount, minX, maxX, useRandomArgs, printEveryNth, testSet, collectArgs, extraChecks);
 
 	// This uses a switch instead and produces all possible variants, but is compiling longer.
 	/* switch (smallestTestedHPn) {

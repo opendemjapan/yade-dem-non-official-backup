@@ -79,8 +79,7 @@ bool Law2_ScGeom_JCFpmPhys_JointedCohesiveFrictionalPM::go(shared_ptr<IGeom>& ig
 
 	if (!phys->momentBroken && useStrainEnergy)
 		phys->strainEnergy = 0.5 * ((pow(phys->normalForce.norm(), 2) / phys->kn) + (pow(phys->shearForce.norm(), 2) / phys->ks));
-	else if (!phys->momentBroken && !useStrainEnergy)
-		computeKineticEnergy(phys, b1, b2);
+	else if (!phys->momentBroken && !useStrainEnergy) computeKineticEnergy(phys, b1, b2);
 
 	//Compute clustered acoustic emission events:
 	if (recordMoments && !neverErase) {
@@ -204,8 +203,7 @@ bool Law2_ScGeom_JCFpmPhys_JointedCohesiveFrictionalPM::go(shared_ptr<IGeom>& ig
 
 	if (scalarShearForce > maxFs) {
 		if (scalarShearForce != 0) shearForce *= maxFs / scalarShearForce;
-		else
-			shearForce = Vector3r::Zero();
+		else shearForce = Vector3r::Zero();
 		if ((smoothJoint) && (phys->isOnJoint)) {
 			phys->dilation = phys->jointCumulativeSliding * phys->tanDilationAngle - D;
 			phys->initD += (jointSliding * phys->tanDilationAngle);
@@ -660,8 +658,7 @@ void Ip2_JCFpmMat_JCFpmMat_JCFpmPhys::distributeCrossSectionsWeibull(shared_ptr<
 	::boost::random::weibull_distribution<Real> weibullDistribution(xSectionWeibullShapeParameter, xSectionWeibullScaleParameter);
 	Real                                        correction = weibullDistribution(e2);
 	if (correction < weibullCutOffMin) correction = weibullCutOffMin;
-	else if (correction > weibullCutOffMax)
-		correction = weibullCutOffMax;
+	else if (correction > weibullCutOffMax) correction = weibullCutOffMax;
 	Real interactingRadius       = correction * min(R1, R2);
 	contactPhysics->crossSection = Mathr::PI * pow(interactingRadius, 2);
 }

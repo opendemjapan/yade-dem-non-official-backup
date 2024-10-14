@@ -63,8 +63,7 @@ bool Law2_ScGeom_FrictPhys_CundallStrack::go(shared_ptr<IGeom>& ig, shared_ptr<I
 		if (neverErase) {
 			phys->shearForce  = Vector3r::Zero();
 			phys->normalForce = Vector3r::Zero();
-		} else
-			return false;
+		} else return false;
 	}
 	Real& un          = geom->penetrationDepth;
 	phys->normalForce = phys->kn * math::max(un, (Real)0) * geom->normal;
@@ -90,8 +89,7 @@ bool Law2_ScGeom_FrictPhys_CundallStrack::go(shared_ptr<IGeom>& ig, shared_ptr<I
 			shearForce *= ratio;
 			Real dissip = ((1 / phys->ks) * (trialForce - shearForce)) /*plastic disp*/.dot(shearForce) /*active force*/;
 			if (traceEnergy) plasticDissipation += dissip;
-			else if (dissip > 0)
-				scene->energy->add(dissip, "plastDissip", plastDissipIx, /*reset*/ false);
+			else if (dissip > 0) scene->energy->add(dissip, "plastDissip", plastDissipIx, /*reset*/ false);
 		}
 		// compute elastic energy as well
 		scene->energy->add(

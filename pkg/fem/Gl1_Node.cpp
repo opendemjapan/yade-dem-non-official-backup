@@ -45,8 +45,7 @@ void Gl1_Node::go(const shared_ptr<Shape>& cm, const shared_ptr<State>&, bool wi
 		}
 		glScale(r, r, r);
 		if (stripes) glCallList(glStripedSphereList);
-		else
-			glCallList(glGlutSphereList);
+		else glCallList(glGlutSphereList);
 	}
 	return;
 }

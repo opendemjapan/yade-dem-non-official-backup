@@ -147,8 +147,7 @@ void Gl1_PolyhedraPhys::go(
 	if (maxRadius < 0) {
 		refRadius     = min(0.03, refRadius);
 		realMaxRadius = refRadius;
-	} else
-		realMaxRadius = maxRadius;
+	} else realMaxRadius = maxRadius;
 	Real radius = radiusScale * realMaxRadius * (fnNorm / maxFn);
 	if (radius <= 0.) radius = 1E-8;
 	Vector3r color = Shop::scalarOnColorScale(fnNorm * fnSign, -maxFn, maxFn);
@@ -187,8 +186,7 @@ void PolyhedraGeom::precompute(
 		orthonormal_axis = normal.cross(currentNormal);
 		Real angle       = scene->dt * 0.5 * normal.dot(rbp1.angVel + rbp2.angVel);
 		twist_axis       = angle * normal;
-	} else
-		twist_axis = orthonormal_axis = Vector3r::Zero();
+	} else twist_axis = orthonormal_axis = Vector3r::Zero();
 	//Update contact normal
 	normal = currentNormal;
 	//Precompute shear increment
@@ -290,8 +288,7 @@ bool Law2_PolyhedraGeom_PolyhedraPhys_Volumetric::go(shared_ptr<IGeom>& /*ig*/, 
 	//shear force: in case the polyhdras are separated and come to contact again, one
 	//should not use the previous shear force
 	if (contactGeom->isShearNew) shearForce = Vector3r::Zero();
-	else
-		shearForce = contactGeom->rotate(shearForce);
+	else shearForce = contactGeom->rotate(shearForce);
 
 	const Vector3r& shearDisp = contactGeom->shearInc;
 	shearForce -= phys->ks * shearDisp;
@@ -317,8 +314,7 @@ bool Law2_PolyhedraGeom_PolyhedraPhys_Volumetric::go(shared_ptr<IGeom>& /*ig*/, 
 			const Real dissip = ((1 / phys->ks) * (trialForce - shearForce)).dot(shearForce);
 
 			if (traceEnergy) plasticDissipation += dissip;
-			else if (dissip > 0)
-				scene->energy->add(dissip, "plastDissip", plastDissipIx, false);
+			else if (dissip > 0) scene->energy->add(dissip, "plastDissip", plastDissipIx, false);
 
 			// compute elastic energy as well
 			scene->energy->add(

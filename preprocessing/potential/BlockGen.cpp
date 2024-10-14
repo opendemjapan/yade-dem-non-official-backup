@@ -1375,7 +1375,7 @@ bool BlockGen::generate(string& /*message*/)
 
 			} while (subMemberIter < subMemberSize);
 		} /* outer loop for block */
-	}         /* outer loop for joint */
+	} /* outer loop for joint */
 
 
 	/* NEW Find temp centre and remove redundant planes */

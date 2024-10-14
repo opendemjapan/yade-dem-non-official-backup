@@ -102,8 +102,7 @@ void build_triangulation_with_ids(const shared_ptr<BodyContainer>& bodies, Tesse
 			Ng++;
 			TW.mean_radius += rad;
 			MaxId = max(MaxId, bi->getId());
-		} else
-			++nonSpheres;
+		} else ++nonSpheres;
 	}
 	TW.mean_radius /= Ng;
 	TW.rad_divided = true;
@@ -496,8 +495,7 @@ void GlExtra_AlphaGraph::render()
 	glLineWidth(lineWidth);
 	glColor3v(color);
 	if (lighting) glEnable(GL_LIGHTING);
-	else
-		glDisable(GL_LIGHTING);
+	else glDisable(GL_LIGHTING);
 	glDisable(GL_CULL_FACE);
 	if ((rots.size() == 0 or reset or refreshDisplay) and not wire) {
 		Real     radiusTemp = 0;

@@ -42,7 +42,7 @@ void LevelSet::rayTrace(const Vector3r& ray)
 	        point0; // pointP will always be the point where the ray starts from, while point0 is the lowest corner of the current grid cell
 	std::array<Real, 3>
 	        kVal; // points of the ray are of the form pointP + k * ray (k>= 0). Then, this kVal will include the 3 smallest k-values that make the ray exit of the cell, considering in an independent manner the three axis. E.G. for a ray = (1,0,0) starting from point0, kVal = (spacing, infinity, infinity)
-	bool    diffSign // true if and only if at least one gp has a different sign than the others, ie iff at least one gp has a diff sign than the 1st one
+	bool diffSign // true if and only if at least one gp has a different sign than the others, ie iff at least one gp has a diff sign than the 1st one
 	        ,
 	        sign(false) // binary sign of current grid point
 	        ,
@@ -54,8 +54,8 @@ void LevelSet::rayTrace(const Vector3r& ray)
 	unsigned int xInd, yInd, zInd; // the grid indices of cell gridpoints, used below
 	while (true) {
 		LOG_DEBUG(
-		        "\nConsidering cell " << indices[0] << " " << indices[1] << " " << indices[2] << " "
-		                              << " while grid itself has " << lsGrid->nGP[0] << " " << lsGrid->nGP[1] << " " << lsGrid->nGP[2] << "gridpoints");
+		        "\nConsidering cell " << indices[0] << " " << indices[1] << " " << indices[2] << " " << " while grid itself has " << lsGrid->nGP[0]
+		                              << " " << lsGrid->nGP[1] << " " << lsGrid->nGP[2] << "gridpoints");
 		point0   = lsGrid->gridPoint(indices[0], indices[1], indices[2]);
 		diffSign = false;
 		for (unsigned int gp = 0; gp < 8; gp++) { // passing through 8 cell gridpoints to check whether they all have the same distance sign
@@ -93,10 +93,8 @@ void LevelSet::rayTrace(const Vector3r& ray)
 		// first, computing the path lengths (along ray) to exit our current cell, testing all three directions, and filling above-mentioned kVal
 		for (int axis = 0; axis < 3; axis++) {
 			if (ray[axis] > 0) kVal[axis] = (point0[axis] + lsGrid->spacing - pointP[axis]) / ray[axis]; // a positive value
-			else if (ray[axis] < 0)
-				kVal[axis] = (point0[axis] - pointP[axis]) / ray[axis]; // another positive value
-			else
-				kVal[axis] = std::numeric_limits<Real>::infinity();
+			else if (ray[axis] < 0) kVal[axis] = (point0[axis] - pointP[axis]) / ray[axis];              // another positive value
+			else kVal[axis] = std::numeric_limits<Real>::infinity();
 		}
 		//second, testing which exit is the closest and update move accordingly:
 		move = Vector3i::Zero(); // after recalling the initial value here, setting -1,+1,0 in this Vector3i to update the indices below
@@ -318,8 +316,7 @@ void LevelSet::init() // computes stuff (nVoxInside, center, volume, inertia, bo
 	if (smearCoeff != 0)
 		phiRef = sqrt(3.0 / 4.0) * spac
 		        / smearCoeff; // Smearing parameter (reference distance value) for the smeared Heaviside step function. Equals the cell half-diagonal divided by smearCoeff.
-	else
-		LOG_WARN("You passed smearCoeff = 0, was that intended ? (there will be no smearing)");
+	else LOG_WARN("You passed smearCoeff = 0, was that intended ? (there will be no smearing)");
 	Real xMean(0.), yMean(0.), zMean(0.); // the center of the level set volume, as determined below
 	nVoxInside = 0;
 	volume     = 0.0;      // Initializing volume to zero
@@ -332,11 +329,9 @@ void LevelSet::init() // computes stuff (nVoxInside, center, volume, inertia, bo
 				phi = distField[xIndex][yIndex][zIndex];
 				if (math::abs(phi) < phiRef)
 					dV = smearedHeaviside(-phi / phiRef)
-					        * Vcell; // we are within the smeared boundary (avoiding smearing if smearCoeff < 0)
-				else if (phi < 0)
-					dV = Vcell; // inside, and away from boundary
-				else if (phi > 0)
-					dV = 0.; // outside
+					        * Vcell;      // we are within the smeared boundary (avoiding smearing if smearCoeff < 0)
+				else if (phi < 0) dV = Vcell; // inside, and away from boundary
+				else if (phi > 0) dV = 0.;    // outside
 				if (dV > 0.) {
 					nVoxInside++;
 					volume += dV;
@@ -370,11 +365,9 @@ void LevelSet::init() // computes stuff (nVoxInside, center, volume, inertia, bo
 				phi = distField[xIndex][yIndex][zIndex];
 				if (math::abs(phi) < phiRef)
 					dV = smearedHeaviside(-phi / phiRef)
-					        * Vcell; // we are within the smeared boundary (avoiding smearing if smearCoeff < 0)
-				else if (phi < 0)
-					dV = Vcell; // inside, and away from boundary
-				else if (phi > 0)
-					dV = 0.; // outside
+					        * Vcell;      // we are within the smeared boundary (avoiding smearing if smearCoeff < 0)
+				else if (phi < 0) dV = Vcell; // inside, and away from boundary
+				else if (phi > 0) dV = 0.;    // outside
 				if (dV > 0.) {
 					gp = lsGrid->gridPoint(xIndex, yIndex, zIndex);
 					xV = gp[0] + spac / 2.; // again, we choose taking the middle of this inside voxel, instead of the gridpoint
@@ -444,8 +437,7 @@ Real LevelSet::distance(const Vector3r& pt, const bool& unbound) const
 			Real     distanceC = distField[xInd][yInd][zInd];
 			Vector3r projectC  = cornerC - distanceC * normalC; // Project corner onto the object surface.
 			dist               = (projectC - pt).norm();        // Take the distance between the projected point and pt.
-		} else
-			dist = distanceInterpolation(pt, xInd, yInd, zInd); // Fall back to classical grid interpolation for this inside point.
+		} else dist = distanceInterpolation(pt, xInd, yInd, zInd);  // Fall back to classical grid interpolation for this inside point.
 	}
 
 	return dist;

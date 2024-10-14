@@ -15,16 +15,11 @@
 #include <core/State.hpp>
 
 namespace forCtags { // for ctags, it can't find class inside these macros.
-struct GlBoundFunctor {
-};
-struct GlShapeFunctor {
-};
-struct GlIGeomFunctor {
-};
-struct GlIPhysFunctor {
-};
-struct GlStateFunctor {
-};
+struct GlBoundFunctor { };
+struct GlShapeFunctor { };
+struct GlIGeomFunctor { };
+struct GlIPhysFunctor { };
+struct GlStateFunctor { };
 }
 
 namespace yade { // Cannot have #include directive inside.

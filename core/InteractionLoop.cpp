@@ -208,8 +208,7 @@ shared_ptr<Interaction> InteractionLoop::createExplicitInteraction(Body::id_t id
 		if (i->isReal())
 			throw runtime_error(
 			        string("Interaction #") + boost::lexical_cast<string>(id1) + "+#" + boost::lexical_cast<string>(id2) + " already exists.");
-		else
-			rb->interactions->erase(id1, id2, i->linIx);
+		else rb->interactions->erase(id1, id2, i->linIx);
 	}
 	shared_ptr<Body> b1 = Body::byId(id1, rb), b2 = Body::byId(id2, rb);
 	if (!b1) throw runtime_error(("No body #" + boost::lexical_cast<string>(id1)).c_str());
@@ -240,8 +239,7 @@ shared_ptr<Interaction> InteractionLoop::createExplicitInteraction(Body::id_t id
 		if (!i) return i;
 		physMeta->explicitAction(b1->material, b2->material, i);
 		i->iterMadeReal = rb->iter;
-	} else
-		i = shared_ptr<Interaction>(new Interaction(id1, id2));
+	} else i = shared_ptr<Interaction>(new Interaction(id1, id2));
 	rb->interactions->insert(i);
 	return i;
 }

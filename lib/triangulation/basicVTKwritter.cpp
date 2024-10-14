@@ -82,8 +82,7 @@ void basicVTKwritter::begin_data(const char* dataname, DataPosition pos, DataNam
 	if (name == SCALARS) {
 		file << " 1" << endl;
 		file << "LOOKUP_TABLE default" << endl;
-	} else
-		file << endl;
+	} else file << endl;
 }
 
 void basicVTKwritter::write_data(const WriteType& value) { file << conv(value) << endl; }

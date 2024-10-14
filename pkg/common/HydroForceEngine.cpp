@@ -266,8 +266,8 @@ void HydroForceEngine::averageProfile()
 				// Incrementing.
 				n++;
 			} //End of the while loop
-		}         //End of the else loop
-	}                 //End of the loop over the particles
+		} //End of the else loop
+	} //End of the loop over the particles
 
 
 	//
@@ -653,8 +653,7 @@ void HydroForceEngine::fluidResolution(Real tfin, Real dt)
 				nPhiMax -= 1;
 			for (j = 1; j < nCell; j++) {
 				if (j - 1 < nPhiMax) phi_lim = phiMax;
-				else
-					phi_lim = phiPart[j - 1];
+				else phi_lim = phiPart[j - 1];
 				sum += kappa * (phiMax - phi_lim) / phiMax * dsig[j - 1];
 				lm[j] = sum;
 			}
@@ -732,8 +731,7 @@ void HydroForceEngine::fluidResolution(Real tfin, Real dt)
 				nPhiMax -= 1;
 			for (j = 1; j < nCell; j++) {
 				if (j - 1 < nPhiMax) phi_lim = phiMax;
-				else
-					phi_lim = phiPart[j - 1];
+				else phi_lim = phiPart[j - 1];
 				sum += kappa * (phiMax - phi_lim) / phiMax * dsig[j - 1];
 				lm_bot[j] = sum;
 			}

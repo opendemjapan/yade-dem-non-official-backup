@@ -6,8 +6,7 @@
 #include <string>
 
 namespace forCtags {
-struct libVersions {
-}; // for ctags
+struct libVersions { }; // for ctags
 }
 
 namespace py = boost::python;
@@ -185,7 +184,7 @@ py::list sqliteVer()
 #pragma GCC diagnostic ignored "-Wsuggest-override"
 #include <vtkVersion.h>
 #pragma GCC diagnostic pop
-py::list               vtkVer()
+py::list vtkVer()
 {
 	py::list ret;
 	ret.append(py::make_tuple(VTK_MAJOR_VERSION, VTK_MINOR_VERSION, VTK_BUILD_VERSION));
@@ -332,7 +331,7 @@ py::list mpiVer() { return {}; }
 #include <ClpConfig.h>
 #include <CoinUtilsConfig.h>
 #pragma GCC diagnostic pop
-py::list               clpVer()
+py::list clpVer()
 {
 	py::list ret;
 	ret.append(py::make_tuple(CLP_VERSION_MAJOR, CLP_VERSION_MINOR, CLP_VERSION_RELEASE));

@@ -71,8 +71,7 @@ void GlobalStiffnessTimeStepper::findTimeStepFromBody(const shared_ptr<Body>& bo
 				dt = defaultDt;
 			}
 			if (sdec->densityScaling <= 0) sdec->densityScaling = timestepSafetyCoefficient * pow(dt / targetDt, 2.0);
-			else
-				sdec->densityScaling = min(1.01 * sdec->densityScaling, timestepSafetyCoefficient * pow(dt / targetDt, 2.0));
+			else sdec->densityScaling = min(1.01 * sdec->densityScaling, timestepSafetyCoefficient * pow(dt / targetDt, 2.0));
 		}
 		return; // not possible to compute!
 	} else {
@@ -94,13 +93,11 @@ void GlobalStiffnessTimeStepper::findTimeStepFromBody(const shared_ptr<Body>& bo
 		if (Rstiffness.y() != 0) {
 			dty               = sdec->inertia.y() / Rstiffness.y();
 			computedSomething = true;
-		} else
-			dty = Mathr::MAX_REAL;
+		} else dty = Mathr::MAX_REAL;
 		if (Rstiffness.z() != 0) {
 			dtz               = sdec->inertia.z() / Rstiffness.z();
 			computedSomething = true;
-		} else
-			dtz = Mathr::MAX_REAL;
+		} else dtz = Mathr::MAX_REAL;
 
 		Real Rdt = math::min(math::min(dtx, dty), dtz); //Rdt = smallest squared eigenperiod for elastic rotational motions
 		dt       = 1.41044 * timestepSafetyCoefficient * math::sqrt(math::min(dt, Rdt)); //1.41044 = sqrt(2)
@@ -129,13 +126,11 @@ void GlobalStiffnessTimeStepper::findTimeStepFromBody(const shared_ptr<Body>& bo
 		if (Rviscosity.y() != 0) {
 			dty_visc          = sdec->inertia.y() / Rviscosity.y();
 			computedSomething = true;
-		} else
-			dty_visc = Mathr::MAX_REAL;
+		} else dty_visc = Mathr::MAX_REAL;
 		if (Rviscosity.z() != 0) {
 			dtz_visc          = sdec->inertia.z() / Rviscosity.z();
 			computedSomething = true;
-		} else
-			dtz_visc = Mathr::MAX_REAL;
+		} else dtz_visc = Mathr::MAX_REAL;
 
 		Real Rdt_visc = math::min(math::min(dtx_visc, dty_visc), dtz_visc); //Rdt = smallest squared eigenperiod for viscous rotational motions
 		dt_visc       = 2 * timestepSafetyCoefficient * math::min(dt_visc, Rdt_visc);
@@ -147,8 +142,7 @@ void GlobalStiffnessTimeStepper::findTimeStepFromBody(const shared_ptr<Body>& bo
 	//if there is a target dt, then we apply density scaling on the body, the inertia used in Newton will be mass/scaling, the weight is unmodified
 	if (densityScaling) {
 		if (sdec->densityScaling > 0) sdec->densityScaling = min(sdec->densityScaling * 1.05, pow(dt / targetDt, 2.0));
-		else
-			sdec->densityScaling = pow(dt / targetDt, 2.0);
+		else sdec->densityScaling = pow(dt / targetDt, 2.0);
 		newDt = targetDt;
 	}
 	//else we update dt normaly
@@ -184,8 +178,7 @@ void GlobalStiffnessTimeStepper::computeTimeStep(Scene* ncb)
 		        1.05 * previousDt); // at maximum, dt will be multiplied by 1.05 in one iterration, this is to prevent brutal switches from 0.000... to 1 in some computations
 		scene->dt    = previousDt;
 		computedOnce = true;
-	} else if (!computedOnce)
-		scene->dt = defaultDt;
+	} else if (!computedOnce) scene->dt = defaultDt;
 
 #ifdef YADE_MPI
 	if (parallelMode) {

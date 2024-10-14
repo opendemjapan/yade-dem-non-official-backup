@@ -101,8 +101,7 @@ template <class OutV, class OutE, class OutF, class OutN> bool STLReader::open(c
 	// Now we know if the stl file is ascii or binary.
 	fclose(fp);
 	if (binary) return open_binary(filename, vertices, edges, facets, normals);
-	else
-		return open_ascii(filename, vertices, edges, facets, normals);
+	else return open_ascii(filename, vertices, edges, facets, normals);
 }
 
 template <class OutV, class OutE, class OutF, class OutN> bool STLReader::open_ascii(const char* filename, OutV vertices, OutE edges, OutF facets, OutN normals)
@@ -157,8 +156,7 @@ template <class OutV, class OutE, class OutF, class OutN> bool STLReader::open_a
 			if (is_different) {
 				vid[i] = vcs.size();
 				vcs.push_back(v[i]);
-			} else
-				vid[i] = j;
+			} else vid[i] = j;
 			(facets++) = vid[i];
 		}
 		egs.insert(minmax(vid[0], vid[1]));
@@ -215,8 +213,7 @@ bool STLReader::open_binary(const char* filename, OutV vertices, OutE edges, Out
 				if (is_different) {
 					vid[l] = vcs.size();
 					vcs.push_back(v[l]);
-				} else
-					vid[l] = j;
+				} else vid[l] = j;
 				(facets++) = vid[l];
 			}
 			egs.insert(minmax(vid[0], vid[1]));

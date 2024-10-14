@@ -58,21 +58,14 @@ namespace Attr {
 // about how this works
 
 // by default, do not return reference; return value instead
-template <typename T> struct py_wrap_ref : public boost::false_type {
-};
+template <typename T> struct py_wrap_ref : public boost::false_type { };
 // specialize for types that should be returned as references
-template <> struct py_wrap_ref<Vector3r> : public boost::true_type {
-};
-template <> struct py_wrap_ref<Vector3i> : public boost::true_type {
-};
-template <> struct py_wrap_ref<Vector2r> : public boost::true_type {
-};
-template <> struct py_wrap_ref<Vector2i> : public boost::true_type {
-};
-template <> struct py_wrap_ref<Quaternionr> : public boost::true_type {
-};
-template <> struct py_wrap_ref<Matrix3r> : public boost::true_type {
-};
+template <> struct py_wrap_ref<Vector3r> : public boost::true_type { };
+template <> struct py_wrap_ref<Vector3i> : public boost::true_type { };
+template <> struct py_wrap_ref<Vector2r> : public boost::true_type { };
+template <> struct py_wrap_ref<Vector2i> : public boost::true_type { };
+template <> struct py_wrap_ref<Quaternionr> : public boost::true_type { };
+template <> struct py_wrap_ref<Matrix3r> : public boost::true_type { };
 
 // ADL only works within the same namespace
 // this duplicate is for classes that are not in yade:: namespace (yet)
@@ -120,14 +113,10 @@ template <class C, typename T, T C::*A> void make_setter_postLoad(C& instance, c
 			        ::boost::python::make_getter(&thisClass::_ATTR_NAM(attr)),                                                                     \
 			        make_setter_postLoad<thisClass, decltype(thisClass::_ATTR_NAM(attr)), &thisClass::_ATTR_NAM(attr)>,                            \
 			        docStr.c_str());                                                                                                               \
-		else if (_ref && _ro)                                                                                                                          \
-			_classObj.def_readonly(_ATTR_NAM_STR(attr), &thisClass::_ATTR_NAM(attr), docStr.c_str());                                              \
-		else if (!_ref && !_ro && !_post)                                                                                                              \
-			_classObj._DEF_READWRITE_BY_VALUE(thisClass, _ATTR_NAM(attr), docStr.c_str());                                                         \
-		else if (!_ref && !_ro && _post)                                                                                                               \
-			_classObj._DEF_READWRITE_BY_VALUE_POSTLOAD(thisClass, _ATTR_NAM(attr), docStr.c_str());                                                \
-		else if (!_ref && _ro)                                                                                                                         \
-			_classObj._DEF_READONLY_BY_VALUE(thisClass, _ATTR_NAM(attr), docStr.c_str());                                                          \
+		else if (_ref && _ro) _classObj.def_readonly(_ATTR_NAM_STR(attr), &thisClass::_ATTR_NAM(attr), docStr.c_str());                                \
+		else if (!_ref && !_ro && !_post) _classObj._DEF_READWRITE_BY_VALUE(thisClass, _ATTR_NAM(attr), docStr.c_str());                               \
+		else if (!_ref && !_ro && _post) _classObj._DEF_READWRITE_BY_VALUE_POSTLOAD(thisClass, _ATTR_NAM(attr), docStr.c_str());                       \
+		else if (!_ref && _ro) _classObj._DEF_READONLY_BY_VALUE(thisClass, _ATTR_NAM(attr), docStr.c_str());                                           \
 		if (_ro && _post)                                                                                                                              \
 			std::cerr << "WARN: " BOOST_PP_STRINGIZE(thisClass) "::" _ATTR_NAM_STR(attr) " with the yade::Attr::readonly flag also uselessly sets yade::Attr::triggerPostLoad."     \
 			        << std::endl;                                                                                                                  \
@@ -208,12 +197,10 @@ private:                                                                        
 		ar& BOOST_SERIALIZATION_BASE_OBJECT_NVP(baseClass);                                                                                            \
 		/* with ADL, either the generic (empty) version above or baseClass::preLoad etc will be called (compile-time resolution) */                    \
 		if (ArchiveT::is_loading::value) preLoad(*this);                                                                                               \
-		else                                                                                                                                           \
-			preSave(*this);                                                                                                                        \
+		else preSave(*this);                                                                                                                           \
 		BOOST_PP_SEQ_FOR_EACH(_REGISTER_BOOST_ATTRIBUTES_REPEAT, ~, attrs)                                                                             \
 		if (ArchiveT::is_loading::value) postLoad(*this);                                                                                              \
-		else                                                                                                                                           \
-			postSave(*this);                                                                                                                       \
+		else postSave(*this);                                                                                                                          \
 	}
 
 #define _REGISTER_ATTRIBUTES_DEPREC(thisClass, baseClass, attrs, deprec)                                                                                                                                                                                                   \
@@ -250,8 +237,7 @@ private:                                                                        
 			std::cerr << endl;                                                                                                                     \
 			throw std::invalid_argument(BOOST_PP_STRINGIZE(thisClass) "." BOOST_PP_STRINGIZE(                                                      \
 			        _DEPREC_OLDNAME(deprec)) " is deprecated; throwing exception requested. Reason: " _DEPREC_COMMENT(deprec));                                    \
-		} else                                                                                                                                         \
-			std::cerr << "(" << _DEPREC_COMMENT(deprec) << ")";                                                                                    \
+		} else std::cerr << "(" << _DEPREC_COMMENT(deprec) << ")";                                                                                     \
 	}                                                                                                                                                      \
 	std::cerr << std::endl;
 

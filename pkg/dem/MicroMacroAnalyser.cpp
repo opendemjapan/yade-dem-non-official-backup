@@ -31,9 +31,7 @@ using math::min; // using inside .cpp file is ok.
 YADE_PLUGIN((MicroMacroAnalyser));
 CREATE_LOGGER(MicroMacroAnalyser);
 
-MicroMacroAnalyser::~MicroMacroAnalyser()
-{ /*delete analyser;*/
-} //no need, its a shared_ptr now...
+MicroMacroAnalyser::~MicroMacroAnalyser() { /*delete analyser;*/ } //no need, its a shared_ptr now...
 
 void MicroMacroAnalyser::postLoad(MicroMacroAnalyser&)
 {
@@ -109,10 +107,8 @@ CGT::TriaxialState& MicroMacroAnalyser::makeState(unsigned int state, const char
 	shared_ptr<BodyContainer>& bodies = scene2->bodies;
 	CGT::TriaxialState*        ts     = 0;
 	if (state == 1) ts = analyser->TS0;
-	else if (state == 2)
-		ts = analyser->TS1;
-	else
-		LOG_ERROR("state must be 1 or 2, instead of " << state);
+	else if (state == 2) ts = analyser->TS1;
+	else LOG_ERROR("state must be 1 or 2, instead of " << state);
 	CGT::TriaxialState& TS = *ts;
 
 	TS.reset();
@@ -186,8 +182,7 @@ CGT::TriaxialState& MicroMacroAnalyser::makeState(unsigned int state, const char
 		TS.grains[fictiousVtx[5]].sphere = CGT::Sphere(
 		        CGT::Point(0.5 * (Pmin.x() + Pmax.x()), 0.5 * (Pmax.y() + Pmin.y()), Pmax.z() + FAR * (Pmax.y() - Pmin.y())),
 		        FAR * (Pmax.y() - Pmin.y()));
-	} else
-		LOG_INFO(" the number of fictious vertices should be 0 or 6 usually");
+	} else LOG_INFO(" the number of fictious vertices should be 0 or 6 usually");
 
 	InteractionContainer::iterator ii    = scene2->interactions->begin();
 	InteractionContainer::iterator iiEnd = scene2->interactions->end();
@@ -250,8 +245,7 @@ CGT::TriaxialState& MicroMacroAnalyser::makeState(unsigned int state, const char
 		TS.prof    = triaxialCompressionEngine->depth;                          //find_parameter("prof=", Statefile);
 		TS.porom   = 0 /*analyser->computeMacroPorosity() crasher?*/;           //find_parameter("porom=", Statefile);
 		TS.ratio_f = triaxialCompressionEngine->ComputeUnbalancedForce(scene2); //find_parameter("ratio_f=", Statefile);
-	} else
-		TS.wszzh = TS.wsxxd = TS.wsyyfa = TS.eps3 = TS.eps1 = TS.eps2 = TS.haut = TS.larg = TS.prof = TS.porom = TS.ratio_f = 0;
+	} else TS.wszzh = TS.wsxxd = TS.wsyyfa = TS.eps3 = TS.eps1 = TS.eps2 = TS.haut = TS.larg = TS.prof = TS.porom = TS.ratio_f = 0;
 	if (filename != NULL) TS.to_file(filename);
 	return TS;
 }

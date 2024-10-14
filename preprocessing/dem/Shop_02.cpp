@@ -91,8 +91,7 @@ boost::tuple<Real, Real, Real> Shop::spiralProject(const Vector3r& pt, Real dH_d
 	if (r > Mathr::ZERO_TOLERANCE) {
 		theta = acos(pt[ax1] / r);
 		if (pt[ax2] < 0) theta = Mathr::TWO_PI - theta;
-	} else
-		theta = 0;
+	} else theta = 0;
 	Real hRef = dH_dTheta * (theta - theta0);
 	long period;
 	if (math::isnan(periodStart)) {
@@ -228,7 +227,7 @@ py::tuple Shop::normalShearStressTensors(bool compressionPositive, bool splitNor
 	/// tensile forces are taken as positive!
 	if (splitNormalTensor) {
 		return py::make_tuple(sigNStrong, sigNWeak);
-	}                                  // return strong-weak or tensile-compressive parts of the stress tensor (only normal part)
+	} // return strong-weak or tensile-compressive parts of the stress tensor (only normal part)
 	return py::make_tuple(sigN, sigT); // return normal and shear components
 }
 
@@ -406,8 +405,7 @@ py::list Shop::getDynamicStress()
 		Sphere* s = YADE_CAST<Sphere*>(b->shape.get());
 
 		if (s) kineticStressTensors.append(-(3.0 / (4.0 * M_PI * pow(s->radius, 3))) * b->state->mass * vFluct * vFluct.transpose());
-		else
-			kineticStressTensors.append(Matrix3r::Zero());
+		else kineticStressTensors.append(Matrix3r::Zero());
 	}
 
 	return kineticStressTensors;
@@ -526,8 +524,7 @@ py::tuple Shop::getStressProfile(Real volume, int nCell, Real dz, Real zRef, vec
 						//Evaluate the branch height inside the cell
 						Real deltaZ = dz;
 						if (numLayer == minZ) deltaZ = dz - (minPosZ - minZ * dz);
-						else if (numLayer == maxZ)
-							deltaZ = maxPosZ - maxZ * dz;
+						else if (numLayer == maxZ) deltaZ = maxPosZ - maxZ * dz;
 						//From it, trigonometry gives us the vector contained in the cell
 						Vector3r branchVectCell = deltaZ * sqrt(1.0 + 1.0 / branchS_z * (branchS_x + branchS_y)) * branch;
 						//Add the contribution to the stress tensor
@@ -610,8 +607,7 @@ py::tuple Shop::getStressProfile_contact(Real volume, int nCell, Real dz, Real z
 						//Evaluate the branch height inside the cell
 						Real deltaZ = dz;
 						if (numLayer == minZ) deltaZ = dz - (minPosZ - minZ * dz);
-						else if (numLayer == maxZ)
-							deltaZ = maxPosZ - maxZ * dz;
+						else if (numLayer == maxZ) deltaZ = maxPosZ - maxZ * dz;
 						//From it, trigonometry gives us the vector contained in the cell
 						Vector3r branchVectCell = deltaZ * sqrt(1.0 + 1.0 / branchS_z * (branchS_x + branchS_y)) * branch;
 						//Add the contribution to the stress tensor
@@ -758,13 +754,11 @@ Real Shop::getSphereSection(Real z, Real R, Real infS, Real supS)
 	Real a = sqrt(pow(R, 2) - pow(z, 2));
 	if (infS > a || infS < -a) {
 		if (infS >= 0.0) infS = a;
-		else
-			infS = -a;
+		else infS = -a;
 	}
 	if (supS > a || supS < -a) {
 		if (supS >= 0.0) supS = a;
-		else
-			supS = -a;
+		else supS = -a;
 	}
 	return (pow(a, 2) * (Mathr::PI - acos(-infS / a) - acos(supS / a)) - infS * sqrt(pow(a, 2) - pow(infS, 2)) + supS * sqrt(pow(a, 2) - pow(supS, 2)));
 }
@@ -1046,8 +1040,7 @@ void Shop::growParticle(Body::id_t bodyID, Real multiplier, bool updateMass)
 		if (!(*it).second->isReal()) continue;
 		GenericSpheresContact* contact = YADE_CAST<GenericSpheresContact*>((*it).second->geom.get());
 		if (bodyID == it->second->getId1()) contact->refR1 = rad;
-		else
-			contact->refR2 = rad;
+		else contact->refR2 = rad;
 	}
 }
 

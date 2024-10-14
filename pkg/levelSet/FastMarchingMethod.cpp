@@ -131,8 +131,7 @@ Real FastMarchingMethod::phiWhenKnown(int i, int j, int k, bool exterior) const
 	// for some gp i,j,k returns either phiValue if known or +/- infinity if not (so that we won't use elsewhere the phiValue of that guy)
 	Real ret;
 	if (gpStates[i][j][k] == knownState) ret = phiField[i][j][k];
-	else
-		ret = exterior ? std::numeric_limits<Real>::infinity() : -std::numeric_limits<Real>::infinity();
+	else ret = exterior ? std::numeric_limits<Real>::infinity() : -std::numeric_limits<Real>::infinity();
 	return ret;
 }
 std::pair<vector<Real>, Real> FastMarchingMethod::surroundings(int i, int j, int k, bool exterior) const
@@ -145,20 +144,17 @@ std::pair<vector<Real>, Real> FastMarchingMethod::surroundings(int i, int j, int
 	Vector3i nGP(grid->nGP);
 	Real     neigh[3]; // neighbor values, possibly infinite if not known
 	if (i == 0) neigh[0] = phiWhenKnown(i + 1, j, k, exterior);
-	else if (i == nGP[0] - 1)
-		neigh[0] = phiWhenKnown(i - 1, j, k, exterior);
+	else if (i == nGP[0] - 1) neigh[0] = phiWhenKnown(i - 1, j, k, exterior);
 	else
 		neigh[0] = exterior ? math::min(phiWhenKnown(i - 1, j, k, true), phiWhenKnown(i + 1, j, k, true))
 		                    : math::max(phiWhenKnown(i - 1, j, k, false), phiWhenKnown(i + 1, j, k, false));
 	if (j == 0) neigh[1] = phiWhenKnown(i, j + 1, k, exterior);
-	else if (j == nGP[1] - 1)
-		neigh[1] = phiWhenKnown(i, j - 1, k, exterior);
+	else if (j == nGP[1] - 1) neigh[1] = phiWhenKnown(i, j - 1, k, exterior);
 	else
 		neigh[1] = exterior ? math::min(phiWhenKnown(i, j - 1, k, exterior), phiWhenKnown(i, j + 1, k, exterior))
 		                    : math::max(phiWhenKnown(i, j - 1, k, exterior), phiWhenKnown(i, j + 1, k, exterior));
 	if (k == 0) neigh[2] = phiWhenKnown(i, j, k + 1, exterior);
-	else if (k == nGP[2] - 1)
-		neigh[2] = phiWhenKnown(i, j, k - 1, exterior);
+	else if (k == nGP[2] - 1) neigh[2] = phiWhenKnown(i, j, k - 1, exterior);
 	else
 		neigh[2] = exterior ? math::min(phiWhenKnown(i, j, k - 1, exterior), phiWhenKnown(i, j, k + 1, exterior))
 		                    : math::max(phiWhenKnown(i, j, k - 1, exterior), phiWhenKnown(i, j, k + 1, exterior));
@@ -242,9 +238,9 @@ void FastMarchingMethod::updateFastMarchingMethod(int i, int j, int k, bool exte
 					phiField[i][j][k] = exterior
 					        ? *std::min_element(possiblePhi.begin(), possiblePhi.end())
 					        : *std::max_element(
-					                possiblePhi.begin(),
-					                possiblePhi.end()); // something simpler and faster than going through min_element ?
-				} else {                                    // no positive discriminant, downgrading even further to 1D propagation
+					                  possiblePhi.begin(),
+					                  possiblePhi.end()); // something simpler and faster than going through min_element ?
+				} else {                                      // no positive discriminant, downgrading even further to 1D propagation
 					LOG_INFO("1D propagation downgraded twice from 3D at " << i << " " << j << " " << k);
 					phiField[i][j][k] = exterior ? *std::min_element(possiblePhi.begin(), possiblePhi.end()) + spac
 					                             : *std::max_element(possiblePhi.begin(), possiblePhi.end()) - spac;

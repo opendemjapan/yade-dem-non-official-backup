@@ -83,8 +83,7 @@ bool Ig2_GridNode_GridNode_GridNodeGeom6D::go(
 			}
 		}
 		return true;
-	} else
-		return false;
+	} else return false;
 }
 
 bool Ig2_GridNode_GridNode_GridNodeGeom6D::goReverse(
@@ -193,8 +192,7 @@ bool Ig2_GridConnection_GridConnection_GridCoGridCoGeom::go(
 		if (penetrationDepth < 0) return false;
 		scm     = shared_ptr<GridCoGridCoGeom>(new GridCoGridCoGeom());
 		c->geom = scm;
-	} else
-		scm = YADE_PTR_CAST<GridCoGridCoGeom>(c->geom);
+	} else scm = YADE_PTR_CAST<GridCoGridCoGeom>(c->geom);
 	//k and m are used to compute almost everything...
 	//Fictious states (spheres) are generated at k or m of each connection, they will handle the contact.
 	scm->relPos1               = k;
@@ -478,8 +476,7 @@ bool Law2_ScGridCoGeom_FrictPhys_CundallStrack::go(shared_ptr<IGeom>& ig, shared
 		if (neverErase) {
 			phys->shearForce  = Vector3r::Zero();
 			phys->normalForce = Vector3r::Zero();
-		} else
-			return false;
+		} else return false;
 	}
 	if (geom->isDuplicate) {
 		if (id2 != geom->trueInt) {
@@ -625,8 +622,7 @@ bool Law2_GridCoGridCoGeom_FrictPhys_CundallStrack::go(shared_ptr<IGeom>& ig, sh
 		if (neverErase) {
 			phys->shearForce  = Vector3r::Zero();
 			phys->normalForce = Vector3r::Zero();
-		} else
-			return false;
+		} else return false;
 	}
 	Real& un          = geom->penetrationDepth;
 	phys->normalForce = phys->kn * math::max(un, (Real)0) * geom->normal;
@@ -652,8 +648,7 @@ bool Law2_GridCoGridCoGeom_FrictPhys_CundallStrack::go(shared_ptr<IGeom>& ig, sh
 			shearForce *= ratio;
 			Real dissip = ((1 / phys->ks) * (trialForce - shearForce)) /*plastic disp*/.dot(shearForce) /*active force*/;
 			if (traceEnergy) plasticDissipation += dissip;
-			else if (dissip > 0)
-				scene->energy->add(dissip, "plastDissip", plastDissipIx, /*reset*/ false);
+			else if (dissip > 0) scene->energy->add(dissip, "plastDissip", plastDissipIx, /*reset*/ false);
 		}
 		// compute elastic energy as well
 		scene->energy->add(

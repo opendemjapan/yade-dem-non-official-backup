@@ -131,8 +131,7 @@ public:
 			for (size_t linPos = 0; linPos < currSize;) {
 				const shared_ptr<Interaction>& i = linIntrs[linPos];
 				if (!i->isReal() && t.shouldBeErased(i->getId1(), i->getId2(), rb)) erase(i->getId1(), i->getId2(), linPos);
-				else
-					linPos++;
+				else linPos++;
 			}
 			return initSize - currSize;
 #ifdef YADE_OPENMP
@@ -177,10 +176,8 @@ public:
 			max2 = inter2->id1;
 		}
 		if (min1 < min2) return true;
-		else if (min1 > min2)
-			return false;
-		else
-			return max1 < max2; //min1==min2
+		else if (min1 > min2) return false;
+		else return max1 < max2; //min1==min2
 	}
 
 	// we must call Scene's ctor (and from Scene::postLoad), since we depend on the existing BodyContainer at that point.

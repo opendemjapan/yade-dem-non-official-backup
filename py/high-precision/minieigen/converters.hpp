@@ -168,8 +168,7 @@ template <int N> struct custom_Quaternionr_from_axisAngle_or_angleAxis {
 		py::object a(py::handle<>(PySequence_GetItem(obj_ptr, 0))), b(py::handle<>(PySequence_GetItem(obj_ptr, 1)));
 		if (py::extract<Vector3rHP<N>>(py::object(a)).check())
 			new (storage) QuaternionrHP<N>(AngleAxisrHP<N>(py::extract<RealHP<N>>(b)(), py::extract<Vector3rHP<N>>(a)().normalized()));
-		else
-			new (storage) QuaternionrHP<N>(AngleAxisrHP<N>(py::extract<RealHP<N>>(a)(), py::extract<Vector3rHP<N>>(b)().normalized()));
+		else new (storage) QuaternionrHP<N>(AngleAxisrHP<N>(py::extract<RealHP<N>>(a)(), py::extract<Vector3rHP<N>>(b)().normalized()));
 		data->convertible = storage;
 	}
 };

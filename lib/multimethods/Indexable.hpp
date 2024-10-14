@@ -74,8 +74,7 @@ public:                                                                         
 	{                                                                                                                                                      \
 		static boost::scoped_ptr<BaseClass> baseClass(new BaseClass);                                                                                  \
 		if (depth == 1) return baseClass->getClassIndex();                                                                                             \
-		else                                                                                                                                           \
-			return baseClass->getBaseClassIndex(--depth);                                                                                          \
+		else return baseClass->getBaseClassIndex(--depth);                                                                                             \
 	}
 
 // this macro is used by base class for classes that are a dimension in multimethod matrix

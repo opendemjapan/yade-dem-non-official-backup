@@ -559,8 +559,7 @@ void FoamCoupling::verifyParticleDetection()
 					const Vector3r& pos = (*scene->bodies)[testId]->state->pos;
 					LOG_ERROR(
 					        "Particle ID  = " << testId << " pos = " << pos[0] << " " << pos[1] << " " << pos[2]
-					                          << " was not found in fluid domain"
-					                          << "lost Particle in proc = " << localRank);
+					                          << " was not found in fluid domain" << "lost Particle in proc = " << localRank);
 				} else {
 					Body::id_t unfoundId = testId;
 					unFoundSharedIds.push_back(unfoundId);
@@ -588,8 +587,7 @@ void FoamCoupling::verifyParticleDetection()
 				const Vector3r& pos = (*scene->bodies)[bodyId]->state->pos;
 				LOG_ERROR(
 				        "Particle ID (SHARED ID )  = " << bodyId << " pos = " << pos[0] << " " << pos[1] << " " << pos[2]
-				                                       << " was not found in fluid domain"
-				                                       << " lost particle in proc " << localRank);
+				                                       << " was not found in fluid domain" << " lost particle in proc " << localRank);
 			}
 		}
 	}

@@ -640,8 +640,7 @@ Real LiqControl::liqVolBody(id_t id) const
 		} else {
 			return liqVolIterBody(bodies[id]);
 		}
-	} else
-		return -1;
+	} else return -1;
 }
 
 Real LiqControl::totalLiqVol(int mask2 = 0) const

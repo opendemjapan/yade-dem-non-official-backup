@@ -59,8 +59,7 @@ void Gl1_NormPhys::go(const shared_ptr<IPhys>& ip, const shared_ptr<Interaction>
 		if (geom->refR1 > 0) refRadius = min(geom->refR1, refRadius);
 		if (geom->refR2 > 0) refRadius = min(geom->refR2, refRadius);
 		realMaxRadius = refRadius;
-	} else
-		realMaxRadius = maxRadius;
+	} else realMaxRadius = maxRadius;
 	Real     radius = radiusScale * realMaxRadius * (fnNorm / maxFn); // use logarithmic scale here?
 	Vector3r color  = Shop::scalarOnColorScale(fnNorm * fnSign, -maxFn, maxFn);
 #if 0

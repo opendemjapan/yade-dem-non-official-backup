@@ -315,8 +315,7 @@ public:
 		Vector3r edgeEllipsoid(x, pt[1], pt[2]); // create a vector of these 3 coordinates
 		//check whether given coordinates lie inside ellipsoid or not
 		if ((pt - c).norm() <= (edgeEllipsoid - c).norm()) return true;
-		else
-			return false;
+		else return false;
 	}
 	py::tuple aabb() const override
 	{

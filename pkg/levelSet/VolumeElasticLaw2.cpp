@@ -39,11 +39,10 @@ bool Law2_VolumeGeom_FrictPhys_Elastic::go(shared_ptr<IGeom>& ig, shared_ptr<IPh
 		if (neverErase) {
 			phys->shearForce  = Vector3r::Zero();
 			phys->normalForce = Vector3r::Zero();
-		} else
-			return false;
+		} else return false;
 	}
 	Real& un          = geom->penetrationVolume;
-	phys->normalForce = phys->kn * math::pow( math::max(un, (Real)0), volumePower) * geom->normal;
+	phys->normalForce = phys->kn * math::pow(math::max(un, (Real)0), volumePower) * geom->normal;
 
 	Vector3r&       shearForce = geom->rotate(phys->shearForce);
 	const Vector3r& shearDisp  = geom->shearIncrement();
@@ -66,8 +65,7 @@ bool Law2_VolumeGeom_FrictPhys_Elastic::go(shared_ptr<IGeom>& ig, shared_ptr<IPh
 			shearForce *= ratio;
 			Real dissip = ((1 / phys->ks) * (trialForce - shearForce)) /*plastic disp*/.dot(shearForce) /*active force*/;
 			if (traceEnergy) plasticDissipation += dissip;
-			else if (dissip > 0)
-				scene->energy->add(dissip, "plastDissip", plastDissipIx, /*reset*/ false);
+			else if (dissip > 0) scene->energy->add(dissip, "plastDissip", plastDissipIx, /*reset*/ false);
 		}
 	}
 	if (!scene->isPeriodic) { // For non-periodic simulations only

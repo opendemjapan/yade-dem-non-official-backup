@@ -101,8 +101,7 @@ bool Ig2_Box_LevelSet_ScGeom::go(
 	if (isNew) {
 		geomPtr = shared_ptr<ScGeom>(new ScGeom());
 		c->geom = geomPtr;
-	} else
-		geomPtr = YADE_PTR_CAST<ScGeom>(c->geom);
+	} else geomPtr = YADE_PTR_CAST<ScGeom>(c->geom);
 	geomPtr->doIg2Work(
 	        lsNodes[indicesNodes[indexCont]] + maxOverlap / 2. * normal, // middle of overlapping volumes, as usual
 	        maxOverlap,                                                  // does not work for very big/huge overlap
@@ -154,8 +153,7 @@ bool Ig2_Wall_LevelSet_ScGeom::go(
 			distToNode = wallPos - nodePos;
 		else if (wallPos >= nodePos && wallPos <= lsPos) // second possibility for intersection
 			distToNode = nodePos - wallPos;
-		else
-			continue; // go directly to next node
+		else continue; // go directly to next node
 		if (distToNode > 0) LOG_ERROR("Unexpected case ! We obtained " << distToNode << " while waiting for a negative quantity");
 		if (-distToNode > maxOverlap) {
 			maxOverlap  = -distToNode;
@@ -183,8 +181,7 @@ bool Ig2_Wall_LevelSet_ScGeom::go(
 	if (isNew) {
 		geomPtr = shared_ptr<ScGeom>(new ScGeom());
 		c->geom = geomPtr;
-	} else
-		geomPtr = YADE_PTR_CAST<ScGeom>(c->geom);
+	} else geomPtr = YADE_PTR_CAST<ScGeom>(c->geom);
 	geomPtr->doIg2Work(
 	        contactNode + maxOverlap / 2. * normal, // middle of overlapping volumes, as usual, with garbage but finite data in case of tensile separation
 	        maxOverlap,                             // does not work for very big/huge overlap

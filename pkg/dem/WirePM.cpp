@@ -323,8 +323,7 @@ void Ip2_WireMat_WireMat_WirePhys::go(const shared_ptr<Material>& b1, const shar
 
 	/* set particles as linked */
 	if ((scene->iter < linkThresholdIteration)) contactPhysics->isLinked = true;
-	else
-		contactPhysics->isLinked = false;
+	else contactPhysics->isLinked = false;
 
 	interaction->phys = contactPhysics;
 }

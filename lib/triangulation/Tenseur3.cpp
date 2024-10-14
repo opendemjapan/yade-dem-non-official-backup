@@ -119,15 +119,13 @@ namespace CGT {
 	Real Tenseur_sym3::operator()(int i, int j) const
 	{
 		if (i == j) return T[i - 1];
-		else
-			return T[i + j];
+		else return T[i + j];
 	}
 
 	Real& Tenseur_sym3::operator()(int i, int j)
 	{
 		if (i == j) return T[i - 1];
-		else
-			return T[i + j];
+		else return T[i + j];
 	}
 
 	Tenseur_sym3 Tenseur_sym3::Deviatoric() const //retourne la partie d�viatoire

@@ -77,8 +77,7 @@ void BoundDispatcher::processBody(const shared_ptr<Body>& b)
 		} else {
 			sweepLength = 0;
 		}
-	} else
-		sweepLength = sweepDist;
+	} else sweepLength = sweepDist;
 #ifdef YADE_MPI
 	if (b->getIsSubdomain()) sweepLength = 0;
 	// skip fluid mesh bounding box from being extended
@@ -218,7 +217,7 @@ void IPhysDispatcher::action()
 			shared_ptr<Body>& b1      = (*bodies)[interaction->getId1()];
 			shared_ptr<Body>& b2      = (*bodies)[interaction->getId2()];
 			bool              hadPhys = (interaction->phys.get() != 0);
-			                  operator()(b1->material, b2->material, interaction);
+			operator()(b1->material, b2->material, interaction);
 			assert(interaction->phys);
 			if (!hadPhys) interaction->iterMadeReal = scene->iter;
 		}

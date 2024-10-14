@@ -78,8 +78,7 @@ public:
 			Vector3r l = r / (V * dS) * geom->normal;
 			m_stress += phys->*(m_member)*l.transpose();
 			return true;
-		} else
-			return false;
+		} else return false;
 	}
 
 private:
@@ -114,8 +113,7 @@ private:
 
 class PDFSpheresIntrsCalculator : public PDFEngine::PDFCalculator {
 public:
-	PDFSpheresIntrsCalculator(
-	        string name, bool (*)(shared_ptr<Interaction> const&) = [](shared_ptr<Interaction> const&) { return true; });
+	PDFSpheresIntrsCalculator(string name, bool (*)(shared_ptr<Interaction> const&) = [](shared_ptr<Interaction> const&) { return true; });
 	vector<string> getDatas() const override;
 	void           cleanData() override;
 	bool           addData(const shared_ptr<Interaction>&, Real const& dS, Real const& V, int const& N, bool inversed) override;

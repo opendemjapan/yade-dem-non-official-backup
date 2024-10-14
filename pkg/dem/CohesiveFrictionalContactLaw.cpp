@@ -127,8 +127,7 @@ bool Law2_ScGeom6D_CohFrictPhys_CohesionMoment::checkPlasticity(ScGeom6D* geom, 
 		phys->SetBreakingState(always_use_moment_law);
 		if (geom->penetrationDepth < 0)
 			return false; // FIXME: for fragile behavior the dissipated energy is not correct (possibly), it should include the elastic energy lost in breakage
-		else
-			return checkPlasticity(geom, phys, Fn, computeMoment);
+		else return checkPlasticity(geom, phys, Fn, computeMoment);
 	}
 	// check max shear force
 	if (phys->ks > 0) {
@@ -142,8 +141,7 @@ bool Law2_ScGeom6D_CohFrictPhys_CohesionMoment::checkPlasticity(ScGeom6D* geom, 
 		if (brittle and breaks) {
 			phys->SetBreakingState(always_use_moment_law);
 			if (geom->penetrationDepth < 0) return false;
-			else
-				return checkPlasticity(geom, phys, Fn, computeMoment);
+			else return checkPlasticity(geom, phys, Fn, computeMoment);
 		}
 	}
 	// check torques
@@ -159,8 +157,7 @@ bool Law2_ScGeom6D_CohFrictPhys_CohesionMoment::checkPlasticity(ScGeom6D* geom, 
 			if (brittle and breaks) {
 				phys->SetBreakingState(always_use_moment_law);
 				if (geom->penetrationDepth < 0) return false;
-				else
-					return checkPlasticity(geom, phys, Fn, computeMoment);
+				else return checkPlasticity(geom, phys, Fn, computeMoment);
 			}
 		}
 		// twisting torque
@@ -174,8 +171,7 @@ bool Law2_ScGeom6D_CohFrictPhys_CohesionMoment::checkPlasticity(ScGeom6D* geom, 
 			if (brittle and breaks) {
 				phys->SetBreakingState(always_use_moment_law);
 				if (geom->penetrationDepth < 0) return false;
-				else
-					return checkPlasticity(geom, phys, Fn, computeMoment);
+				else return checkPlasticity(geom, phys, Fn, computeMoment);
 			}
 		}
 	}
@@ -248,11 +244,9 @@ void Law2_ScGeom6D_CohFrictPhys_CohesionMoment::setElasticForces(
 	if (computeMoment) {
 		if (!useIncrementalForm) {
 			if (phys->ktw > 0) phys->moment_twist = (geom->getTwist() * phys->ktw) * geom->normal;
-			else
-				phys->moment_twist = Vector3r::Zero();
+			else phys->moment_twist = Vector3r::Zero();
 			if (phys->kr > 0) phys->moment_bending = geom->getBending() * phys->kr;
-			else
-				phys->moment_bending = Vector3r::Zero();
+			else phys->moment_bending = Vector3r::Zero();
 		} else { // Use incremental formulation to compute moment_twis and moment_bending (no twist_creep is applied)
 			Vector3r relAngVel = geom->getRelAngVel(de1, de2, dt);
 			// *** Bending ***//
@@ -260,16 +254,14 @@ void Law2_ScGeom6D_CohFrictPhys_CohesionMoment::setElasticForces(
 				Vector3r relAngVelBend = relAngVel - geom->normal.dot(relAngVel) * geom->normal; // keep only the bending part
 				// incremental formulation for the bending moment (as for the shear part)
 				phys->moment_bending = phys->moment_bending - phys->kr * relAngVelBend * dt;
-			} else
-				phys->moment_bending = Vector3r::Zero();
+			} else phys->moment_bending = Vector3r::Zero();
 			// ----------------------------------------------------------------------------------------
 			// *** Torsion ***//
 			if (phys->ktw > 0) {
 				Vector3r relAngVelTwist = geom->normal.dot(relAngVel) * geom->normal;
 				Vector3r relRotTwist    = relAngVelTwist * dt; // component of relative rotation along n
 				phys->moment_twist      = phys->moment_twist - phys->ktw * relRotTwist;
-			} else
-				phys->moment_twist = Vector3r::Zero();
+			} else phys->moment_twist = Vector3r::Zero();
 		}
 	}
 }
@@ -329,8 +321,7 @@ bool Law2_ScGeom6D_CohFrictPhys_CohesionMoment::go(shared_ptr<IGeom>& ig, shared
 			Quaternionr q_twist_creeped(AngleAxisr(angle_twist_creeped, geom->normal));
 			Quaternionr q_twist_delta(q_twist_creeped * q_twist.conjugate());
 			geom->twistCreep = geom->twistCreep * q_twist_delta;
-		} else
-			LOG_WARN_ONCE("Law2_ScGeom6D_CohFrictPhys_CohesionMoment: no twis creep is included if the incremental formulation is used.");
+		} else LOG_WARN_ONCE("Law2_ScGeom6D_CohFrictPhys_CohesionMoment: no twis creep is included if the incremental formulation is used.");
 	}
 
 	//  ____________________  Update orientation ___________________________________
@@ -449,18 +440,15 @@ void Ip2_CohFrictMat_CohFrictMat_CohFrictPhys::go(
 			// harmonic average of alphas parameters
 			Real AlphaKr, AlphaKtw;
 			if (mat1->alphaKr && mat2->alphaKr) AlphaKr = 2.0 * mat1->alphaKr * mat2->alphaKr / (mat1->alphaKr + mat2->alphaKr);
-			else
-				AlphaKr = 0;
+			else AlphaKr = 0;
 			if (mat1->alphaKtw && mat2->alphaKtw) AlphaKtw = 2.0 * mat1->alphaKtw * mat2->alphaKtw / (mat1->alphaKtw + mat2->alphaKtw);
-			else
-				AlphaKtw = 0;
+			else AlphaKtw = 0;
 
 			Real Ks;
 			if (Va && Vb)
 				Ks = 2.0 * Ea * Da * Va * Eb * Db * Vb
 				        / (Ea * Da * Va + Eb * Db * Vb); //harmonic average of two stiffnesses with ks=V*kn for each sphere
-			else
-				Ks = 0;
+			else Ks = 0;
 
 			contactPhysics->kn                     = Kn;
 			contactPhysics->ks                     = Ks;

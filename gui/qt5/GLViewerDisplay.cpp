@@ -136,8 +136,7 @@ void GLViewer::draw()
 					vel[0] = -(v[0] - v0) / dt;
 					vel[1] = -(v[1] - v1) / dt;
 					vel[2] = -(v[2] - v2) / dt;
-				} else
-					vel[0] = vel[1] = vel[2] = 0;
+				} else vel[0] = vel[1] = vel[2] = 0;
 				//FIXME: should update spin like velocity above, when the body is rotated:
 				double q0, q1, q2, q3;
 				manipulatedFrame()->getOrientation(q0, q1, q2, q3);
@@ -421,14 +420,10 @@ void GLViewer::postDraw()
 			unsigned           min = ((unsigned)t / 60), sec = (((unsigned)t) % 60), msec = ((unsigned)(1e3 * t)) % 1000,
 			         usec = ((unsigned long)(1e6 * t)) % 1000, nsec = ((unsigned long)(1e9 * t)) % 1000;
 			if (min > 0) oss << _W2 << min << ":" << _W2 << sec << "." << _W3 << msec << "m" << _W3 << usec << "u" << _W3 << nsec << "n";
-			else if (sec > 0)
-				oss << _W2 << sec << "." << _W3 << msec << "m" << _W3 << usec << "u" << _W3 << nsec << "n";
-			else if (msec > 0)
-				oss << _W3 << msec << "m" << _W3 << usec << "u" << _W3 << nsec << "n";
-			else if (usec > 0)
-				oss << _W3 << usec << "u" << _W3 << nsec << "n";
-			else
-				oss << _W3 << nsec << "ns";
+			else if (sec > 0) oss << _W2 << sec << "." << _W3 << msec << "m" << _W3 << usec << "u" << _W3 << nsec << "n";
+			else if (msec > 0) oss << _W3 << msec << "m" << _W3 << usec << "u" << _W3 << nsec << "n";
+			else if (usec > 0) oss << _W3 << usec << "u" << _W3 << nsec << "n";
+			else oss << _W3 << nsec << "ns";
 			QGLViewer::drawText(x, y, oss.str().c_str());
 			y -= lineHt;
 		}

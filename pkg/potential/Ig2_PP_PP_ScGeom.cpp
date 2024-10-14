@@ -62,7 +62,7 @@ bool Ig2_PP_PP_ScGeom::go(
 	if (stepBisection
 	    < pow(10,
 	          -6)) { /*std::cout<<"R1: "<<s1->R<<", R2: "<<s2->R<<", stepBisection: "<<stepBisection<<", id1: "<<c->getId1()<<", id2: "<<c->getId2()<<endl;*/
-	}                //FIXME: Check whether we need this check. It is commented in the PBs
+	} //FIXME: Check whether we need this check. It is commented in the PBs
 
 	bool contact = false;
 
@@ -353,7 +353,7 @@ Real Ig2_PP_PP_ScGeom::getAreaPolygon2(
 		} else {
 			smaller = 2;
 		} //TODO: countParticleA,B and smaller variables could be removed in the future; they are not actively used so far.
-	} else {  //2D contact (twoD=true)
+	} else { //2D contact (twoD=true)
 		Vector3r searchDir = shearDir;
 		Vector3r ptOnBoundary1(0, 0, 0), ptOnBoundary2(0, 0, 0);
 

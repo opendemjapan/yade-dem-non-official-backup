@@ -907,7 +907,7 @@ PyTypeObject PygtsPointType = {
 #if PY_MAJOR_VERSION >= 3
 	(richcmpfunc)rich_compare, /* tp_richcompare */
 #else
-	0,                /* tp_richcompare */
+	0, /* tp_richcompare */
 #endif
 	0,              /* tp_weaklistoffset */
 	0,              /* tp_iter */
@@ -1038,18 +1038,15 @@ PygtsPoint* pygts_point_from_sequence(PyObject* tuple)
 		}
 		if (i == 0) {
 			if (PyFloat_Check(obj)) x = PyFloat_AsDouble(obj);
-			else
-				x = (double)PyLong_AsLong(obj);
+			else x = (double)PyLong_AsLong(obj);
 		}
 		if (i == 1) {
 			if (PyFloat_Check(obj)) y = PyFloat_AsDouble(obj);
-			else
-				y = (double)PyLong_AsLong(obj);
+			else y = (double)PyLong_AsLong(obj);
 		}
 		if (i == 2) {
 			if (PyFloat_Check(obj)) z = PyFloat_AsDouble(obj);
-			else
-				z = (double)PyLong_AsLong(obj);
+			else z = (double)PyLong_AsLong(obj);
 		}
 	}
 	Py_DECREF(tuple);

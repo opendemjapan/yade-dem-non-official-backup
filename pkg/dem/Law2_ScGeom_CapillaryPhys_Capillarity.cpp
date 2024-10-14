@@ -77,10 +77,8 @@ void Law2_ScGeom_CapillaryPhys_Capillarity::action()
 		{
 			if (I->isReal()) {
 				if (CapillaryPhys::getClassIndexStatic() == I->phys->getClassIndex()) hertzOn = false;
-				else if (MindlinCapillaryPhys::getClassIndexStatic() == I->phys->getClassIndex())
-					hertzOn = true;
-				else
-					LOG_ERROR("The capillary law is not implemented for interactions using " << I->phys->getClassName());
+				else if (MindlinCapillaryPhys::getClassIndexStatic() == I->phys->getClassIndex()) hertzOn = true;
+				else LOG_ERROR("The capillary law is not implemented for interactions using " << I->phys->getClassName());
 				bodiesMenisciiList.initialized = false; //must be re-initialized after creation of first real contact in the model
 				hertzInitialized               = true;
 				break;
@@ -99,8 +97,7 @@ void Law2_ScGeom_CapillaryPhys_Capillarity::action()
 
 			/// contact physics depends on the contact law, that is used (either linear model or hertz model)
 			if (!hertzOn) cundallContactPhysics = static_cast<CapillaryPhys*>(interaction->phys.get()); //use CapillaryPhys for linear model
-			else
-				mindlinContactPhysics = static_cast<MindlinCapillaryPhys*>(interaction->phys.get()); //use MindlinCapillaryPhys for hertz model
+			else mindlinContactPhysics = static_cast<MindlinCapillaryPhys*>(interaction->phys.get());   //use MindlinCapillaryPhys for hertz model
 
 			unsigned int id1 = interaction->getId1();
 			unsigned int id2 = interaction->getId2();
@@ -142,11 +139,9 @@ void Law2_ScGeom_CapillaryPhys_Capillarity::action()
 			/// Suction (Capillary pressure):
 			Real Pinterpol = 0;
 			if (!hertzOn) Pinterpol = cundallContactPhysics->isBroken ? 0 : capillaryPressure * (R2 / surfaceTension);
-			else
-				Pinterpol = mindlinContactPhysics->isBroken ? 0 : capillaryPressure * (R2 / surfaceTension);
+			else Pinterpol = mindlinContactPhysics->isBroken ? 0 : capillaryPressure * (R2 / surfaceTension);
 			if (!hertzOn) cundallContactPhysics->capillaryPressure = capillaryPressure;
-			else
-				mindlinContactPhysics->capillaryPressure = capillaryPressure;
+			else mindlinContactPhysics->capillaryPressure = capillaryPressure;
 
 			/// Capillary solution finder:
 			if ((Pinterpol >= 0) && (hertzOn ? mindlinContactPhysics->meniscus : cundallContactPhysics->meniscus)) {
@@ -171,20 +166,17 @@ void Law2_ScGeom_CapillaryPhys_Capillarity::action()
 				Real     Finterpol = solution.F;
 				Vector3r fCap      = -Finterpol * (2 * Mathr::PI * (R2 / alpha) * surfaceTension) * currentContactGeometry->normal;
 				if (!hertzOn) cundallContactPhysics->fCap = fCap;
-				else
-					mindlinContactPhysics->fCap = fCap;
+				else mindlinContactPhysics->fCap = fCap;
 				/// meniscus volume
 				Real Vinterpol = solution.V * pow(R2 / alpha, 3);
 				if (!hertzOn) {
 					cundallContactPhysics->vMeniscus = Vinterpol;
 					if (Vinterpol != 0) cundallContactPhysics->meniscus = true;
-					else
-						cundallContactPhysics->meniscus = false;
+					else cundallContactPhysics->meniscus = false;
 				} else {
 					mindlinContactPhysics->vMeniscus = Vinterpol;
 					if (Vinterpol != 0) mindlinContactPhysics->meniscus = true;
-					else
-						mindlinContactPhysics->meniscus = false;
+					else mindlinContactPhysics->meniscus = false;
 				}
 
 				/// wetting angles
@@ -204,8 +196,7 @@ void Law2_ScGeom_CapillaryPhys_Capillarity::action()
 				}
 			}
 			///interaction is not real	//If the interaction is not real, it should not be in the list
-		} else if (fusionDetection)
-			bodiesMenisciiList.remove(interaction);
+		} else if (fusionDetection) bodiesMenisciiList.remove(interaction);
 	}
 	if (fusionDetection) checkFusion();
 
@@ -222,8 +213,7 @@ void Law2_ScGeom_CapillaryPhys_Capillarity::action()
 			CapillaryPhys*        cundallContactPhysics = NULL;
 			MindlinCapillaryPhys* mindlinContactPhysics = NULL;
 			if (!hertzOn) cundallContactPhysics = static_cast<CapillaryPhys*>(interaction->phys.get()); //use CapillaryPhys for linear model
-			else
-				mindlinContactPhysics = static_cast<MindlinCapillaryPhys*>(interaction->phys.get()); //use MindlinCapillaryPhys for hertz model
+			else mindlinContactPhysics = static_cast<MindlinCapillaryPhys*>(interaction->phys.get());   //use MindlinCapillaryPhys for hertz model
 
 			if ((hertzOn && mindlinContactPhysics->meniscus) || (!hertzOn && cundallContactPhysics->meniscus)) {
 				if (fusionDetection) { //version with effect of fusion
@@ -258,8 +248,7 @@ void Law2_ScGeom_CapillaryPhys_Capillarity::checkFusion()
 	{ // same remark for parallel loops, the most problematic part ?
 		if (interaction->isReal()) {
 			if (!hertzOn) static_cast<CapillaryPhys*>(interaction->phys.get())->fusionNumber = 0;
-			else
-				static_cast<MindlinCapillaryPhys*>(interaction->phys.get())->fusionNumber = 0;
+			else static_cast<MindlinCapillaryPhys*>(interaction->phys.get())->fusionNumber = 0;
 		}
 	}
 
@@ -281,27 +270,23 @@ void Law2_ScGeom_CapillaryPhys_Capillarity::checkFusion()
 				if (!hertzOn) {
 					cundallInteractionPhysics1 = YADE_CAST<CapillaryPhys*>((*firstMeniscus)->phys.get());
 					if (i == (*firstMeniscus)->getId1()) angle1 = cundallInteractionPhysics1->Delta1; //get angle of meniscus1 on body i
-					else
-						angle1 = cundallInteractionPhysics1->Delta2;
+					else angle1 = cundallInteractionPhysics1->Delta2;
 				} else {
 					mindlinInteractionPhysics1 = YADE_CAST<MindlinCapillaryPhys*>((*firstMeniscus)->phys.get());
 					if (i == (*firstMeniscus)->getId1()) angle1 = mindlinInteractionPhysics1->Delta1; //get angle of meniscus1 on body i
-					else
-						angle1 = mindlinInteractionPhysics1->Delta2;
+					else angle1 = mindlinInteractionPhysics1->Delta2;
 				}
 				for (; currentMeniscus != lastMeniscus; ++currentMeniscus) { //... CHECK FUSION WITH ALL OTHER MENISCII ON THE BODY
 					if (!hertzOn) {
 						cundallInteractionPhysics2 = YADE_CAST<CapillaryPhys*>((*currentMeniscus)->phys.get());
 						if (i == (*currentMeniscus)->getId1())
 							angle2 = cundallInteractionPhysics2->Delta1; //get angle of meniscus2 on body i
-						else
-							angle2 = cundallInteractionPhysics2->Delta2;
+						else angle2 = cundallInteractionPhysics2->Delta2;
 					} else {
 						mindlinInteractionPhysics2 = YADE_CAST<MindlinCapillaryPhys*>((*currentMeniscus)->phys.get());
 						if (i == (*currentMeniscus)->getId1())
 							angle2 = mindlinInteractionPhysics2->Delta1; //get angle of meniscus2 on body i
-						else
-							angle2 = mindlinInteractionPhysics2->Delta2;
+						else angle2 = mindlinInteractionPhysics2->Delta2;
 					}
 					if (angle1 == 0 || angle2 == 0) cerr << "THIS SHOULD NOT HAPPEN!!" << endl;
 
@@ -314,13 +299,11 @@ void Law2_ScGeom_CapillaryPhys_Capillarity::checkFusion()
 					if ((*firstMeniscus)->getId1() == (*currentMeniscus)->getId1()
 					    || (*firstMeniscus)->getId2() == (*currentMeniscus)->getId2())
 						normalDot = normalFirstMeniscus.dot(normalCurrentMeniscus);
-					else
-						normalDot = -(normalFirstMeniscus.dot(normalCurrentMeniscus));
+					else normalDot = -(normalFirstMeniscus.dot(normalCurrentMeniscus));
 
 					Real normalAngle = 0;
 					if (normalDot >= 0) normalAngle = math::fastInvCos0(normalDot);
-					else
-						normalAngle = ((Mathr::PI)-math::fastInvCos0(-(normalDot)));
+					else normalAngle = ((Mathr::PI)-math::fastInvCos0(-(normalDot)));
 
 					if ((angle1 + angle2) * Mathr::DEG_TO_RAD > normalAngle) {
 						if (!hertzOn) {
@@ -649,13 +632,11 @@ void BodiesMenisciiList::display()
 			for (firstMeniscus = interactionsOnBody[i].begin(); firstMeniscus != lastMeniscus; ++firstMeniscus) {
 				if (*firstMeniscus) {
 					if (firstMeniscus->get()) cerr << "(" << (*firstMeniscus)->getId1() << ", " << (*firstMeniscus)->getId2() << ") ";
-					else
-						cerr << "(void)";
+					else cerr << "(void)";
 				}
 			}
 			cerr << endl;
-		} else
-			cerr << "empty" << endl;
+		} else cerr << "empty" << endl;
 	}
 }
 

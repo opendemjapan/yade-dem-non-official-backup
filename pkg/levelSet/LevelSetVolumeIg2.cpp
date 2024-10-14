@@ -37,8 +37,7 @@ shared_ptr<VolumeGeom> ShopLSvolume::volGeomPtr(
 	shared_ptr<VolumeGeom> volGeomPtr;
 	bool                   isNew = !c->geom;
 	if (isNew) volGeomPtr = shared_ptr<VolumeGeom>(new VolumeGeom());
-	else
-		volGeomPtr = YADE_PTR_CAST<VolumeGeom>(c->geom);
+	else volGeomPtr = YADE_PTR_CAST<VolumeGeom>(c->geom);
 	volGeomPtr->contactPoint      = ctctPt;
 	volGeomPtr->penetrationVolume = un;
 	// NB radius1, radius2: are still useful for time step determination with respect to rotational stiffnesses
@@ -733,10 +732,8 @@ bool Ig2_Wall_LevelSet_VolumeGeom::go(
 	// Wall normal, NB: Only orientations that align with one of the global axes are allowed.
 	Vector3r wallNormal(Vector3r::Zero());
 	if (shapeWall->axis == 0) wallNormal = Vector3r::UnitX();
-	else if (shapeWall->axis == 1)
-		wallNormal = Vector3r::UnitY();
-	else if (shapeWall->axis == 2)
-		wallNormal = Vector3r::UnitZ();
+	else if (shapeWall->axis == 1) wallNormal = Vector3r::UnitY();
+	else if (shapeWall->axis == 2) wallNormal = Vector3r::UnitZ();
 	// Make sure that the wall normal points from the wall to the particle center
 	wallNormal = (wallPosAxis - lsPosAxis > 0 ? -1 : 1) * wallNormal;
 

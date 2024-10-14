@@ -21,8 +21,8 @@
 
 namespace yade { // Cannot have #include directive inside.
 
-YADE_PLUGIN((FrictMatCDM)(MindlinPhysCDM)(Ip2_FrictMatCDM_FrictMatCDM_MindlinPhysCDM)(Ip2_FrictMat_FrictMatCDM_MindlinPhysCDM)(
-        Law2_ScGeom_MindlinPhysCDM_HertzMindlinCDM));
+YADE_PLUGIN((
+        FrictMatCDM)(MindlinPhysCDM)(Ip2_FrictMatCDM_FrictMatCDM_MindlinPhysCDM)(Ip2_FrictMat_FrictMatCDM_MindlinPhysCDM)(Law2_ScGeom_MindlinPhysCDM_HertzMindlinCDM));
 
 CREATE_LOGGER(Ip2_FrictMatCDM_FrictMatCDM_MindlinPhysCDM);
 
@@ -246,8 +246,7 @@ bool Law2_ScGeom_MindlinPhysCDM_HertzMindlinCDM::go(shared_ptr<IGeom>& ig, share
 			phys->shearForce = phys->normalForce = Vector3r::Zero();
 			phys->kn = phys->ks = 0;
 			return true;
-		} else
-			return false;
+		} else return false;
 	}
 
 

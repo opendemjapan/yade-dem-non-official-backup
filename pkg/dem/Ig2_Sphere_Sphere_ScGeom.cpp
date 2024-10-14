@@ -90,8 +90,7 @@ bool Ig2_Sphere_Sphere_ScGeom6D::go(
 		}
 		if (updateRotations) YADE_PTR_CAST<ScGeom6D>(c->geom)->precomputeRotations(state1, state2, isNew, creep);
 		return true;
-	} else
-		return false;
+	} else return false;
 }
 
 bool Ig2_Sphere_Sphere_ScGeom6D::goReverse(

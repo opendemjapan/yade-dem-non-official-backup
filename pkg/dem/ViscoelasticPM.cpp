@@ -59,8 +59,7 @@ bool Law2_ScGeom_ViscElPhys_Basic::go(shared_ptr<IGeom>& _geom, shared_ptr<IPhys
 		addTorque(id1, torque1, scene);
 		addTorque(id2, torque2, scene);
 		return true;
-	} else
-		return false;
+	} else return false;
 }
 
 bool computeForceTorqueViscEl(shared_ptr<IGeom>& _geom, shared_ptr<IPhys>& _phys, Interaction* I, Vector3r& force, Vector3r& torque1, Vector3r& torque2)
@@ -335,8 +334,7 @@ Real contactParameterCalculation(const Real& l1, const Real& l2)
 	// If one of paramaters > 0. we DO NOT return 0
 	Real a = (l1 ? 1 / l1 : 0) + (l2 ? 1 / l2 : 0);
 	if (a) return 1 / a;
-	else
-		return 0;
+	else return 0;
 }
 
 Real find_cn_from_en(const Real& en, const Real& m, const Real& kn, const shared_ptr<Interaction>& interaction)
@@ -372,14 +370,10 @@ Real get_en_from_cn(const Real& cn, const Real& m, const Real& kn)
 	Real omega  = sqrt(omega0 * omega0 - beta * beta);
 	Real Omega  = sqrt(beta * beta - omega0 * omega0);
 	if (beta < omega0 / sqrt(2.)) return exp(-beta / omega * (Mathr::PI - atan(2. * beta * omega / (omega * omega - beta * beta))));
-	else if (beta > omega0 / sqrt(2.) and beta < omega0)
-		return exp(-beta / omega * atan(-2. * beta * omega / (omega * omega - beta * beta)));
-	else if (beta > omega0)
-		return exp(-beta / Omega * log((beta + Omega) / (beta - Omega)));
-	else if (beta == omega0 / sqrt(2.) or beta == omega0)
-		return get_en_from_cn(cn + Ip2_ViscElMat_ViscElMat_ViscElPhys::epsilon, m, kn);
-	else
-		return 0;
+	else if (beta > omega0 / sqrt(2.) and beta < omega0) return exp(-beta / omega * atan(-2. * beta * omega / (omega * omega - beta * beta)));
+	else if (beta > omega0) return exp(-beta / Omega * log((beta + Omega) / (beta - Omega)));
+	else if (beta == omega0 / sqrt(2.) or beta == omega0) return get_en_from_cn(cn + Ip2_ViscElMat_ViscElMat_ViscElPhys::epsilon, m, kn);
+	else return 0;
 }
 
 

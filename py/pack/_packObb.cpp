@@ -71,8 +71,7 @@ void bestFitOBB(const std::vector<Vector3r>& pts, Vector3r& center, Vector3r& ha
 		if (found) {
 			angle0 = angle;
 			sweep *= .5;
-		} else
-			return;
+		} else return;
 	}
 }
 

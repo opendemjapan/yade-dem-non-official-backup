@@ -26,8 +26,7 @@ void UniaxialStrainer::init()
 		if (blockDisplacements && blockRotations) b->state->blockedDOFs = State::DOF_ALL;
 		else {
 			if (!blockDisplacements) b->state->blockedDOFs = State::axisDOF(axis);
-			else
-				b->state->blockedDOFs = State::DOF_XYZ;
+			else b->state->blockedDOFs = State::DOF_XYZ;
 			if (blockRotations) b->state->blockedDOFs |= State::DOF_RXRYRZ;
 		}
 	}
@@ -38,8 +37,7 @@ void UniaxialStrainer::init()
 		if (blockDisplacements && blockRotations) b->state->blockedDOFs = State::DOF_ALL;
 		else {
 			if (!blockDisplacements) b->state->blockedDOFs = State::axisDOF(axis);
-			else
-				b->state->blockedDOFs = State::DOF_XYZ;
+			else b->state->blockedDOFs = State::DOF_XYZ;
 			if (blockRotations) b->state->blockedDOFs |= State::DOF_RXRYRZ;
 		}
 	}
@@ -131,10 +129,8 @@ void UniaxialStrainer::action()
 	// linearly increase strain to the desired value
 	if (math::abs(currentStrainRate) < math::abs(strainRate)) {
 		if (initAccelTime_s != 0) currentStrainRate = (scene->time / initAccelTime_s) * strainRate;
-		else
-			currentStrainRate = strainRate;
-	} else
-		currentStrainRate = strainRate;
+		else currentStrainRate = strainRate;
+	} else currentStrainRate = strainRate;
 	// how much do we move (in total, symmetry handled below)
 	Real dAX = currentStrainRate * originalLength * scene->dt;
 	if (!math::isnan(stopStrain)) {

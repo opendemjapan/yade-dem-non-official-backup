@@ -30,8 +30,7 @@ void KinemCTDEngine::action()
 		stopMovement();
 		string f;
 		if (compSpeed > 0) f = "Sigmax_";
-		else
-			f = "Sigmin_";
+		else f = "Sigmin_";
 
 		Omega::instance().saveSimulation(Key + f + boost::lexical_cast<string>(floor(targetSigma)) + "kPaReached.xml");
 		temoin = 1;

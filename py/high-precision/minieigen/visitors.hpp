@@ -66,9 +66,8 @@ private:
 		        .staticmethod("Random")
 		        .add_static_property("Identity", &MatrixBaseVisitor::Identity);
 	}
-	template <typename Scalar, class PyClass, typename boost::enable_if<boost::is_integral<Scalar>, int>::type = 0> static void visit_if_float(PyClass&)
-	{ /* do nothing */
-	}
+	template <typename Scalar, class PyClass, typename boost::enable_if<boost::is_integral<Scalar>, int>::type = 0>
+	static void visit_if_float(PyClass&) { /* do nothing */ }
 	template <typename Scalar, class PyClass, typename boost::disable_if<boost::is_integral<Scalar>, int>::type = 0> static void visit_if_float(PyClass& cl)
 	{
 		// operations with other scalars (Scalar is the floating type, long is the python integer type)
@@ -115,10 +114,8 @@ private:
 		typedef void type;
 	};
 	template <typename... Ts> using void_type = typename make_void<Ts...>::type;
-	template <typename T, class = void> struct HasNegation : std::false_type {
-	};
-	template <typename T> struct HasNegation<T, void_type<decltype(std::declval<T>().operator-())>> : std::true_type {
-	};
+	template <typename T, class = void> struct HasNegation : std::false_type { };
+	template <typename T> struct HasNegation<T, void_type<decltype(std::declval<T>().operator-())>> : std::true_type { };
 	// in older versions of Eigen AlignedVector3 has no negation operator. Following detection if it's present means that it will be used if a newer version of Eigen is used.
 	template <typename MatrixBaseT2, typename boost::enable_if<HasNegation<MatrixBaseT2>, int>::type = 0> static MatrixBaseT __neg__(const MatrixBaseT& a)
 	{
@@ -536,9 +533,8 @@ private:
 		cl.def("__len__", &MatrixVisitor::__len__).staticmethod("__len__");
 	}
 
-	template <typename Scalar, class PyClass, typename boost::enable_if<boost::is_integral<Scalar>, int>::type = 0> static void visit_if_float(PyClass&)
-	{ /* do nothing */
-	}
+	template <typename Scalar, class PyClass, typename boost::enable_if<boost::is_integral<Scalar>, int>::type = 0>
+	static void visit_if_float(PyClass&) { /* do nothing */ }
 	template <typename Scalar, class PyClass, typename boost::disable_if<boost::is_integral<Scalar>, int>::type = 0> static void visit_if_float(PyClass& cl)
 	{
 		cl
@@ -737,8 +733,7 @@ private:
 		m = setCols ? new CompatMatX(cols, rows) : new CompatMatX(rows, cols);
 		for (int i = 0; i < rows; i++) {
 			if (setCols) m->col(i) = rr[i];
-			else
-				m->row(i) = rr[i];
+			else m->row(i) = rr[i];
 		}
 		return m;
 	}
@@ -751,8 +746,7 @@ private:
 		m = setCols ? new CompatMatX(cols, rows) : new CompatMatX(rows, cols);
 		for (int i = 0; i < rows; i++) {
 			if (setCols) m->col(i) = rr[i];
-			else
-				m->row(i) = rr[i];
+			else m->row(i) = rr[i];
 		}
 		return m;
 	};
@@ -954,8 +948,7 @@ private:
 		Index mx[2] = { 2, Box::AmbientDimAtCompileTime };
 		IDX2_CHECKED_TUPLE_INTS(_idx, mx, idx);
 		if (idx[0] == 0) self.min()[idx[1]] = value;
-		else
-			self.max()[idx[1]] = value;
+		else self.max()[idx[1]] = value;
 	}
 	static VectorType get_minmax(const Box& self, Index idx)
 	{
@@ -967,8 +960,7 @@ private:
 	{
 		IDX_CHECK(idx, 2);
 		if (idx == 0) self.min() = value;
-		else
-			self.max() = value;
+		else self.max() = value;
 	}
 	static std::string __str__(const py::object& obj)
 	{
@@ -1106,12 +1098,9 @@ private:
 	{
 		IDX_CHECK(idx, 4);
 		if (idx == 0) self.x() = value;
-		else if (idx == 1)
-			self.y() = value;
-		else if (idx == 2)
-			self.z() = value;
-		else if (idx == 3)
-			self.w() = value;
+		else if (idx == 1) self.y() = value;
+		else if (idx == 2) self.z() = value;
+		else if (idx == 3) self.w() = value;
 	}
 	static std::string __str__(const py::object& obj)
 	{

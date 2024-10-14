@@ -37,8 +37,7 @@ bool DynLibManager::load(const string& lib)
 bool DynLibManager::unload(const string& libName)
 {
 	if (isLoaded(libName)) return closeLib(libName);
-	else
-		return false;
+	else return false;
 }
 
 

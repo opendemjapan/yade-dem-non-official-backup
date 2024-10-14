@@ -150,8 +150,7 @@ void PeriTriaxController::strainStressStiffUpdate()
 	                          << "unbalanced = " << Shop::unbalancedForce(/*useMaxForce=*/false, scene));
 
 	if (n > 0) stiff = (1. / n) * sumStiff;
-	else
-		stiff = Vector3r::Zero();
+	else stiff = Vector3r::Zero();
 }
 
 

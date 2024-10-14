@@ -75,8 +75,7 @@ boost::python::list ParallelEngine::slaves_get()
 	FOREACH(vector<shared_ptr<Engine>> & grp, slaves)
 	{
 		if (grp.size() == 1) ret.append(boost::python::object(grp[0]));
-		else
-			ret.append(boost::python::object(grp));
+		else ret.append(boost::python::object(grp));
 	}
 	return ret;
 }

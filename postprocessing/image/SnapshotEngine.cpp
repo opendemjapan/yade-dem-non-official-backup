@@ -41,8 +41,7 @@ void SnapshotEngine::action()
 				LOG_WARN("Timeout waiting for snapshot to be saved, making byself Engine::dead");
 				dead = true;
 				return;
-			} else
-				throw runtime_error("SnapshotEngine: Timeout waiting for snapshot to be saved.");
+			} else throw runtime_error("SnapshotEngine: Timeout waiting for snapshot to be saved.");
 		}
 	}
 	snapshots.push_back(fss.str());

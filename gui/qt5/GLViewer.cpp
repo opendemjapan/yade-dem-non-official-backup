@@ -88,8 +88,7 @@ GLViewer::GLViewer(int _viewId, const shared_ptr<OpenGLRenderer>& _renderer, QOp
 	resize(550, 550);
 	last = -1;
 	if (viewId == 0) setWindowTitle("Primary view");
-	else
-		setWindowTitle(("Secondary view #" + boost::lexical_cast<string>(viewId)).c_str());
+	else setWindowTitle(("Secondary view #" + boost::lexical_cast<string>(viewId)).c_str());
 
 	manipulatedClipPlane = -1;
 
@@ -249,10 +248,8 @@ void GLViewer::keyPressEvent(QKeyEvent* e)
 	else if (e->key() == Qt::Key_F1 || e->key() == Qt::Key_F2 || e->key() == Qt::Key_F3 /* || ... */) {
 		int n = 0;
 		if (e->key() == Qt::Key_F1) n = 1;
-		else if (e->key() == Qt::Key_F2)
-			n = 2;
-		else if (e->key() == Qt::Key_F3)
-			n = 3;
+		else if (e->key() == Qt::Key_F2) n = 2;
+		else if (e->key() == Qt::Key_F3) n = 3;
 		assert(n > 0);
 		int planeId = n - 1;
 		if (planeId >= renderer->numClipPlanes) return;
@@ -265,10 +262,8 @@ void GLViewer::keyPressEvent(QKeyEvent* e)
 	} else if (e->key() == Qt::Key_1 || e->key() == Qt::Key_2 || e->key() == Qt::Key_3 /* || ... */) {
 		int n = 0;
 		if (e->key() == Qt::Key_1) n = 1;
-		else if (e->key() == Qt::Key_2)
-			n = 2;
-		else if (e->key() == Qt::Key_3)
-			n = 3;
+		else if (e->key() == Qt::Key_2) n = 2;
+		else if (e->key() == Qt::Key_3) n = 3;
 		assert(n > 0);
 		int planeId = n - 1;
 		if (planeId >= renderer->numClipPlanes) return; // no such clipping plane
@@ -289,15 +284,12 @@ void GLViewer::keyPressEvent(QKeyEvent* e)
 	} else if (e->key() == Qt::Key_7 || e->key() == Qt::Key_8 || e->key() == Qt::Key_9) {
 		int nn = -1;
 		if (e->key() == Qt::Key_7) nn = 0;
-		else if (e->key() == Qt::Key_8)
-			nn = 1;
-		else if (e->key() == Qt::Key_9)
-			nn = 2;
+		else if (e->key() == Qt::Key_8) nn = 1;
+		else if (e->key() == Qt::Key_9) nn = 2;
 		assert(nn >= 0);
 		size_t n = (size_t)nn;
 		if (e->modifiers() & Qt::AltModifier) saveDisplayParameters(n);
-		else
-			useDisplayParameters(n);
+		else useDisplayParameters(n);
 	}
 	/* letters alphabetically */
 	else if (e->key() == Qt::Key_C && (e->modifiers() & Qt::AltModifier)) {
@@ -307,8 +299,7 @@ void GLViewer::keyPressEvent(QKeyEvent* e)
 		// center around selected body
 		if (selectedName() >= 0 && (*(Omega::instance().getScene()->bodies)).exists(selectedName())) setSceneCenter(manipulatedFrame()->position());
 		// make all bodies visible
-		else
-			centerScene();
+		else centerScene();
 	} else if (e->key() == Qt::Key_D && (e->modifiers() & Qt::AltModifier)) {
 		Body::id_t id;
 		if ((id = Omega::instance().getScene()->selectedBody) >= 0) {
@@ -326,8 +317,7 @@ void GLViewer::keyPressEvent(QKeyEvent* e)
 			gridOrigin        = Vector3r(0, 0, 0);
 			gridDecimalPlaces = 4;
 			return;
-		} else
-			drawGrid++;
+		} else drawGrid++;
 		if (drawGrid >= 8) drawGrid = 0;
 	} else if (e->key() == Qt::Key_M && selectedName() >= 0) {
 		if (!(isMoving = !isMoving)) {
@@ -357,10 +347,8 @@ void GLViewer::keyPressEvent(QKeyEvent* e)
 		}
 	} else if (e->key() == Qt::Key_T)
 		camera()->setType(camera()->type() == qglviewer::Camera::ORTHOGRAPHIC ? qglviewer::Camera::PERSPECTIVE : qglviewer::Camera::ORTHOGRAPHIC);
-	else if (e->key() == Qt::Key_O)
-		camera()->setFieldOfView(camera()->fieldOfView() * 0.9);
-	else if (e->key() == Qt::Key_P)
-		camera()->setFieldOfView(camera()->fieldOfView() * 1.1);
+	else if (e->key() == Qt::Key_O) camera()->setFieldOfView(camera()->fieldOfView() * 0.9);
+	else if (e->key() == Qt::Key_P) camera()->setFieldOfView(camera()->fieldOfView() * 1.1);
 	else if (e->key() == Qt::Key_R) { // reverse the clipping plane; revolve around scene center if no clipping plane selected
 		if (manipulatedClipPlane >= 0 && manipulatedClipPlane < renderer->numClipPlanes) {
 			/* here, we must update both manipulatedFrame orientation and renderer->clipPlaneSe3 orientation in the same way */
@@ -399,10 +387,8 @@ void GLViewer::keyPressEvent(QKeyEvent* e)
 			Real angle              = axisIdx == 2 ? 0 : Mathr::PI / 2;
 			manipulatedFrame()->setOrientation(qglviewer::Quaternion(axis, static_cast<double>(angle)));
 		}
-	} else if (e->key() == Qt::Key_Period)
-		gridSubdivide = !gridSubdivide;
-	else if (e->key() == Qt::Key_Comma)
-		displayGridNumbers = !displayGridNumbers;
+	} else if (e->key() == Qt::Key_Period) gridSubdivide = !gridSubdivide;
+	else if (e->key() == Qt::Key_Comma) displayGridNumbers = !displayGridNumbers;
 	else if (e->key() == Qt::Key_Plus) {
 		autoGrid = false;
 		requestedGridStep /= 10;
@@ -411,8 +397,7 @@ void GLViewer::keyPressEvent(QKeyEvent* e)
 		requestedGridStep *= 10;
 	} else if (e->key() == Qt::Key_Return) {
 		if (Omega::instance().isRunning()) Omega::instance().pause();
-		else
-			Omega::instance().run();
+		else Omega::instance().run();
 		LOG_INFO("Running...");
 	}
 #ifdef YADE_GL2PS
@@ -629,10 +614,8 @@ string GLViewer::getRealTimeString() const
 	unsigned                         d = t.hours() / 24, h = t.hours() % 24, m = t.minutes(), s = t.seconds();
 	oss << "clock ";
 	if (d > 0) oss << d << "days " << _W2 << h << ":" << _W2 << m << ":" << _W2 << s;
-	else if (h > 0)
-		oss << _W2 << h << ":" << _W2 << m << ":" << _W2 << s;
-	else
-		oss << _W2 << m << ":" << _W2 << s;
+	else if (h > 0) oss << _W2 << h << ":" << _W2 << m << ":" << _W2 << s;
+	else oss << _W2 << m << ":" << _W2 << s;
 	return oss.str();
 }
 #undef _W2

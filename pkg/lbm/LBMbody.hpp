@@ -21,14 +21,12 @@ public:
 	bool isBox()
 	{
 		if (type == 1) return true;
-		else
-			return false;
+		else return false;
 	}
 	bool isPtc()
 	{
 		if (type == 2) return true;
-		else
-			return false;
+		else return false;
 	}
 	void setAsPtc() { type = 2; }
 	void setAsBox() { type = 1; }

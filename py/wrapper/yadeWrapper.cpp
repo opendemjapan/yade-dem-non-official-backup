@@ -113,8 +113,7 @@ public:
 			PyErr_SetString(PyExc_IndexError, "Body id out of range.");
 			py::throw_error_already_set(); /* make compiler happy; never reached */
 			return shared_ptr<Body>();
-		} else
-			return (*proxee)[id];
+		} else return (*proxee)[id];
 	}
 	Body::id_t append(shared_ptr<Body> b)
 	{
@@ -240,8 +239,7 @@ public:
 				}
 				Clump::add(clp, bpClumpPointer); //add clump bpClumpId to clump cid
 				eraseList.push_back(bpClumpId);
-			} else
-				Clump::add(clp, bp); // bp must be a standalone!
+			} else Clump::add(clp, bp); // bp must be a standalone!
 		}
 		Clump::updateProperties(clp, discretization);
 		for (const Body::id_t& bid : eraseList)
@@ -291,8 +289,7 @@ public:
 			if (amount < 0.0) {
 				PyErr_SetString(PyExc_ValueError, ("Error: One or more of given amounts are negative!"));
 				py::throw_error_already_set();
-			} else
-				checkSum += amount;
+			} else checkSum += amount;
 		}
 		if (checkSum > 1.0) {
 			PyErr_SetString(
@@ -603,10 +600,8 @@ public:
 			if (found) {
 				const shared_ptr<Interaction>& cont(proxee->find(id1, id2));
 				retVal = cont->isReal();
-			} else
-				retVal = false;
-		} else
-			retVal = found;
+			} else retVal = false;
+		} else retVal = found;
 		return retVal;
 	}
 	shared_ptr<Interaction> pyGetitem(vector<Body::id_t> id12)
@@ -624,8 +619,7 @@ public:
 			}
 		} else if (id12.size() == 1) {
 			return (*proxee)[id12[0]];
-		} else
-			throw invalid_argument("2 integers (id1,id2) or 1 integer (nth) required.");
+		} else throw invalid_argument("2 integers (id1,id2) or 1 integer (nth) required.");
 	}
 	/* return nth _real_ iteration from the container (0-based index); this is to facilitate picking random interaction */
 	shared_ptr<Interaction> pyNth(long n)
@@ -987,8 +981,7 @@ public:
 	{
 		if (OMEGA.isRunning()) {
 			LOG_DEBUG("WAIT!");
-		} else
-			return;
+		} else return;
 		timespec t1, t2;
 		t1.tv_sec  = 0;
 		t1.tv_nsec = 40000000; /* 40 ms */
@@ -1132,8 +1125,7 @@ intrsctToBytes(const shared_ptr<Subdomain>& subD, unsigned rank, bool mirror)
 {
 	if (subD->intersections.size() <= rank) LOG_ERROR("rank too large");
 	if (not mirror) return PyBytes_FromStringAndSize((char*)&(subD->intersections[rank][0]), subD->intersections[rank].size() * sizeof(Body::id_t));
-	else
-		return PyBytes_FromStringAndSize((char*)&(subD->mirrorIntersections[rank][0]), subD->mirrorIntersections[rank].size() * sizeof(Body::id_t));
+	else return PyBytes_FromStringAndSize((char*)&(subD->mirrorIntersections[rank][0]), subD->mirrorIntersections[rank].size() * sizeof(Body::id_t));
 }
 //return vector<int> as a writable contiguous array. Python syntax: bufferFromIntrsct(...)[:]=intrsctToBytes(...)
 PyObject* bufferFromIntrsct(const shared_ptr<Subdomain>& subD, unsigned rank, unsigned size, bool mirror)
@@ -1307,8 +1299,7 @@ void disableGdb()
 void exitNoBacktrace(int status = 0)
 {
 	if (status == 0) signal(SIGSEGV, termHandlerNormal); /* unset the handler that runs gdb and prints backtrace */
-	else
-		signal(SIGSEGV, termHandlerError);
+	else signal(SIGSEGV, termHandlerError);
 	// try to clean our mess
 	Omega::instance().cleanupTemps();
 	// flush all streams (so that in case we crash at exit, unflushed buffers are not lost)

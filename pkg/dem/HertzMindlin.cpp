@@ -8,8 +8,8 @@
 
 namespace yade { // Cannot have #include directive inside.
 
-YADE_PLUGIN((MindlinPhys)(Ip2_FrictMat_FrictMat_MindlinPhys)(Law2_ScGeom_MindlinPhys_MindlinDeresiewitz)(Law2_ScGeom_MindlinPhys_HertzWithLinearShear)(
-        Law2_ScGeom_MindlinPhys_Mindlin)(MindlinCapillaryPhys)(Ip2_FrictMat_FrictMat_MindlinCapillaryPhys));
+YADE_PLUGIN((
+        MindlinPhys)(Ip2_FrictMat_FrictMat_MindlinPhys)(Law2_ScGeom_MindlinPhys_MindlinDeresiewitz)(Law2_ScGeom_MindlinPhys_HertzWithLinearShear)(Law2_ScGeom_MindlinPhys_Mindlin)(MindlinCapillaryPhys)(Ip2_FrictMat_FrictMat_MindlinCapillaryPhys));
 
 Real Law2_ScGeom_MindlinPhys_Mindlin::getfrictionDissipation() const { return (Real)frictionDissipation; }
 Real Law2_ScGeom_MindlinPhys_Mindlin::getshearEnergy() const { return (Real)shearEnergy; }
@@ -93,10 +93,8 @@ Real getVstar(const Real en)
 
 	// Check if en is in the range [0,1]
 	if (en == 1.0) return 0.0;
-	else if (en > 1.0)
-		throw std::runtime_error("getVstar: en > 1. Restitution coefficient must be between 0 and 1.");
-	else if (en < 0.0)
-		throw std::runtime_error("getVstar: en < 0. Restitution coefficient must be between 0 and 1.");
+	else if (en > 1.0) throw std::runtime_error("getVstar: en > 1. Restitution coefficient must be between 0 and 1.");
+	else if (en < 0.0) throw std::runtime_error("getVstar: en < 0. Restitution coefficient must be between 0 and 1.");
 
 	// Newton Rapshon method
 	for (i = 0; i < max_iter; ++i) {
@@ -344,8 +342,7 @@ bool Law2_ScGeom_MindlinPhys_HertzWithLinearShear::go(shared_ptr<IGeom>& ig, sha
 			phys->shearForce = phys->normalForce = Vector3r::Zero();
 			phys->kn = phys->ks = 0;
 			return true;
-		} else
-			return false;
+		} else return false;
 	}
 	// normal force
 	Real Fn           = phys->kno * pow(uN, 3 / 2.);
@@ -411,8 +408,7 @@ bool Law2_ScGeom_MindlinPhys_Mindlin::go(shared_ptr<IGeom>& ig, shared_ptr<IPhys
 			phys->shearForce = phys->normalForce = Vector3r::Zero();
 			phys->kn = phys->ks = 0;
 			return true;
-		} else
-			return false;
+		} else return false;
 	}
 	/* Hertz-Mindlin's formulation (PFC)
 	Note that the normal stiffness here is a secant value (so as it is cannot be used in the GSTS)
@@ -567,14 +563,14 @@ bool Law2_ScGeom_MindlinPhys_Mindlin::go(shared_ptr<IGeom>& ig, shared_ptr<IPhys
 			us_elastic *= ratio;
 			if (calcEnergy) {
 				frictionDissipation += (us_total - prevUs_tot).dot(shearElastic);
-			}                                     // calculate energy dissipation due to sliding behavior
+			} // calculate energy dissipation due to sliding behavior
 		} else if (useDamping) {                      // add current contact damping if we do not slide and if damping is requested
 			phys->shearViscous = cs * incidentVs; // get shear viscous component
 			phys->shearForce   = shearElastic - phys->shearViscous;
 		} else if (!useDamping) {
 			phys->shearForce = shearElastic;
 		} // update the shear force at the elastic value if no damping is present and if we passed MC
-	} else {  // Mohr-Coulomb formulation adpated due to the presence of adhesion (see Thornton, 1991).
+	} else { // Mohr-Coulomb formulation adpated due to the presence of adhesion (see Thornton, 1991).
 		Real maxFs = phys->tangensOfFrictionAngle * (phys->adhesionForce + Fn); // adhesionForce already included in normalForce (above)
 		if (shearElastic.squaredNorm() > maxFs * maxFs) {
 			phys->isSliding = true;
@@ -585,7 +581,7 @@ bool Law2_ScGeom_MindlinPhys_Mindlin::go(shared_ptr<IGeom>& ig, shared_ptr<IPhys
 			us_elastic *= ratio;
 			if (calcEnergy) {
 				frictionDissipation += (us_total - prevUs_tot).dot(shearElastic);
-			}                                     // calculate energy dissipation due to sliding behavior
+			} // calculate energy dissipation due to sliding behavior
 		} else if (useDamping) {                      // add current contact damping if we do not slide and if damping is requested
 			phys->shearViscous = cs * incidentVs; // get shear viscous component
 			phys->shearForce   = shearElastic - phys->shearViscous;

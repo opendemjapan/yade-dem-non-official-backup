@@ -13,8 +13,8 @@ namespace yade { // Cannot have #include directive inside.
 using math::max;
 using math::min; // using inside .cpp file is ok.
 
-YADE_PLUGIN(/* self-contained in hpp: */ (Ig2_Polyhedra_Polyhedra_PolyhedraGeom)(Ig2_Wall_Polyhedra_PolyhedraGeom)(Ig2_Facet_Polyhedra_PolyhedraGeom)(
-        Ig2_Sphere_Polyhedra_ScGeom)(Ig2_Polyhedra_Polyhedra_ScGeom)(Ig2_Polyhedra_Polyhedra_PolyhedraGeomOrScGeom));
+YADE_PLUGIN(/* self-contained in hpp: */ (
+        Ig2_Polyhedra_Polyhedra_PolyhedraGeom)(Ig2_Wall_Polyhedra_PolyhedraGeom)(Ig2_Facet_Polyhedra_PolyhedraGeom)(Ig2_Sphere_Polyhedra_ScGeom)(Ig2_Polyhedra_Polyhedra_ScGeom)(Ig2_Polyhedra_Polyhedra_PolyhedraGeomOrScGeom));
 
 CREATE_LOGGER(Ig2_Polyhedra_Polyhedra_PolyhedraGeom);
 CREATE_LOGGER(Ig2_Wall_Polyhedra_PolyhedraGeom);
@@ -215,8 +215,7 @@ bool Ig2_Wall_Polyhedra_PolyhedraGeom::go(
 	//move wall
 	Vector3r normal = Vector3r(0, 0, 0);
 	if (sense != 0) normal[PA] = sense;
-	else
-		normal[PA] = se32.position[PA] - se31.position[PA] > 0 ? 1 : -1;
+	else normal[PA] = se32.position[PA] - se31.position[PA] > 0 ? 1 : -1;
 	CGALvector CGALnormal = CGALvector(normal[0], normal[1], normal[2]);
 	Plane      A          = Plane(CGALpoint(se31.position[0], se31.position[1], se31.position[2]), CGALvector(normal[0], normal[1], normal[2]));
 

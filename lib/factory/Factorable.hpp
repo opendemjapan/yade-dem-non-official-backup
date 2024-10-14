@@ -40,8 +40,7 @@ public:                                                                         
 			tokens.push_back(token);                                                                                                               \
 		}                                                                                                                                              \
 		if (iTokenBaseClass >= token.size()) return "";                                                                                                \
-		else                                                                                                                                           \
-			return tokens[iTokenBaseClass];                                                                                                        \
+		else return tokens[iTokenBaseClass];                                                                                                           \
 	}                                                                                                                                                      \
                                                                                                                                                                \
 public:                                                                                                                                                        \

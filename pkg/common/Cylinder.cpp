@@ -21,9 +21,8 @@ ChainedState::~ChainedState() { }
 // Ig2_Sphere_ChainedCylinder_CylScGeom::~Ig2_Sphere_ChainedCylinder_CylScGeom() {}
 // Ig2_ChainedCylinder_ChainedCylinder_ScGeom6D::~Ig2_ChainedCylinder_ChainedCylinder_ScGeom6D() {}
 
-YADE_PLUGIN((Cylinder)(ChainedCylinder)(ChainedState)(Ig2_Sphere_ChainedCylinder_CylScGeom)(Ig2_Sphere_ChainedCylinder_CylScGeom6D)(
-        Ig2_ChainedCylinder_ChainedCylinder_ScGeom6D)(Law2_CylScGeom6D_CohFrictPhys_CohesionMoment)(Law2_ChCylGeom6D_CohFrictPhys_CohesionMoment)(
-        Law2_CylScGeom_FrictPhys_CundallStrack)
+YADE_PLUGIN((
+        Cylinder)(ChainedCylinder)(ChainedState)(Ig2_Sphere_ChainedCylinder_CylScGeom)(Ig2_Sphere_ChainedCylinder_CylScGeom6D)(Ig2_ChainedCylinder_ChainedCylinder_ScGeom6D)(Law2_CylScGeom6D_CohFrictPhys_CohesionMoment)(Law2_ChCylGeom6D_CohFrictPhys_CohesionMoment)(Law2_CylScGeom_FrictPhys_CundallStrack)
 #ifdef YADE_OPENGL
                     (Gl1_Cylinder)(Gl1_ChainedCylinder)
 #endif
@@ -140,8 +139,7 @@ bool Ig2_Sphere_ChainedCylinder_CylScGeom::go(
 			scm->trueInt     = cylinderSt->chains[cylinderSt->chainNumber][cylinderSt->rank - 1];
 			isNew            = false;
 			return true;
-		} else
-			scm->isDuplicate = true;
+		} else scm->isDuplicate = true;
 		scm->trueInt = cylinderSt->chains[cylinderSt->chainNumber][cylinderSt->rank - 1];
 	}
 	//similarly, make sure there is no contact with the next element in the chain
@@ -161,8 +159,7 @@ bool Ig2_Sphere_ChainedCylinder_CylScGeom::go(
 			scm->trueInt     = cylinderSt->chains[cylinderSt->chainNumber][cylinderSt->rank + 1];
 			isNew            = false;
 			return true;
-		} else
-			scm->isDuplicate = true;
+		} else scm->isDuplicate = true;
 		scm->trueInt = cylinderSt->chains[cylinderSt->chainNumber][cylinderSt->rank + 1];
 	}
 
@@ -331,8 +328,7 @@ bool Ig2_Sphere_ChainedCylinder_CylScGeom6D::go(
 			scm->trueInt     = cylinderSt->chains[cylinderSt->chainNumber][cylinderSt->rank - 1];
 			isNew            = false;
 			return true;
-		} else
-			scm->isDuplicate = true;
+		} else scm->isDuplicate = true;
 		scm->trueInt = cylinderSt->chains[cylinderSt->chainNumber][cylinderSt->rank - 1];
 	}
 	//similarly, make sure there is no contact with the next element in the chain
@@ -352,8 +348,7 @@ bool Ig2_Sphere_ChainedCylinder_CylScGeom6D::go(
 			scm->trueInt     = cylinderSt->chains[cylinderSt->chainNumber][cylinderSt->rank + 1];
 			isNew            = false;
 			return true;
-		} else
-			scm->isDuplicate = true;
+		} else scm->isDuplicate = true;
 		scm->trueInt = cylinderSt->chains[cylinderSt->chainNumber][cylinderSt->rank + 1];
 	}
 
@@ -490,8 +485,7 @@ bool Ig2_ChainedCylinder_ChainedCylinder_ScGeom6D::go(
 						if (!(pChain2->rank == 0)) insideCyl2 = 0;
 					}
 				}
-			} else
-				cout << "Error in Ig2_ChainedCylinder_ChainedCylinder_ScGeom6D : det==0 !!!" << endl; //should not happen
+			} else cout << "Error in Ig2_ChainedCylinder_ChainedCylinder_ScGeom6D : det==0 !!!" << endl; //should not happen
 		} else {
 			//Special case for parallel cylinders.
 			//FIXME : this is an approximation, but it seems very complicated to do something else.
@@ -517,9 +511,8 @@ bool Ig2_ChainedCylinder_ChainedCylinder_ScGeom6D::go(
 			        || (h2 > 1 && pChain1->rank >= sizeChain1 - 2) || (h2 < 0 && pChain1->rank == 0);
 			if (edgeEdgeContact) colinearVectors = 0;
 			if ((0 <= h1 and 1 > h1) or (0 <= h2 and 1 > h2) or edgeEdgeContact) {
-				; //Do a perfectly flat contact
-			} else
-				return false; //Parallel lines but edge-edge contact
+				;            //Do a perfectly flat contact
+			} else return false; //Parallel lines but edge-edge contact
 		}
 
 		ChainedCylinder* cc1 = static_cast<ChainedCylinder*>(cm1.get());
@@ -534,10 +527,8 @@ bool Ig2_ChainedCylinder_ChainedCylinder_ScGeom6D::go(
 				Vector3r CS = S - C;
 				Real     d  = CS.dot(vec) / (vec.norm());
 				if (d < 0.) resultDist = CS.norm();
-				else if (d > vec.norm())
-					resultDist = (C + vec - S).norm();
-				else
-					resultDist = (CS.cross(vec)).norm() / (vec.norm());
+				else if (d > vec.norm()) resultDist = (C + vec - S).norm();
+				else resultDist = (CS.cross(vec)).norm() / (vec.norm());
 				if (dist > resultDist or math::isnan(dist)) {
 					dist              = resultDist;
 					whichCaseIsCloser = i;
@@ -557,8 +548,7 @@ bool Ig2_ChainedCylinder_ChainedCylinder_ScGeom6D::go(
 				} else if (resultProj > b.norm()) {
 					m = 1;
 					if (!(pChain2->rank >= sizeChain2 - 2)) insideCyl2 = 0;
-				} else
-					m = resultProj / (b.norm());
+				} else m = resultProj / (b.norm());
 				if (isNew && whichCaseIsCloser == 1 && !(pChain1->rank >= sizeChain1 - 2)) return false;
 			} else {
 				m = whichCaseIsCloser == 2 ? 0 : 1;
@@ -568,8 +558,7 @@ bool Ig2_ChainedCylinder_ChainedCylinder_ScGeom6D::go(
 				} else if (resultProj > a.norm()) {
 					k = 1;
 					if (!(pChain1->rank >= sizeChain2 - 2)) insideCyl1 = 0;
-				} else
-					k = resultProj / (a.norm());
+				} else k = resultProj / (a.norm());
 				if (isNew && whichCaseIsCloser == 3 && !(pChain2->rank >= sizeChain2 - 2)) return false;
 			}
 		}
@@ -679,8 +668,7 @@ void Gl1_Cylinder::go(const shared_ptr<Shape>& cm, const shared_ptr<State>&, boo
 	// 	glPushMatrix();
 	Quaternionr shift = (static_cast<ChainedCylinder*>(cm.get()))->chainedOrientation;
 	if (wire || wire2) drawCylinder(true, r, length, shift);
-	else
-		drawCylinder(false, r, length, shift);
+	else drawCylinder(false, r, length, shift);
 	if (glutNormalize) glPopAttrib();
 	// 	glPopMatrix();
 	return;
@@ -695,8 +683,7 @@ void Gl1_ChainedCylinder::go(const shared_ptr<Shape>& cm, const shared_ptr<State
 	glColor3v(cm->color);
 	if (glutNormalize) glPushAttrib(GL_NORMALIZE);
 	if (wire || wire2) drawCylinder(true, r, length, shift);
-	else
-		drawCylinder(false, r, length, shift);
+	else drawCylinder(false, r, length, shift);
 	if (glutNormalize) glPopAttrib();
 	return;
 }
@@ -770,8 +757,7 @@ bool Law2_CylScGeom_FrictPhys_CundallStrack::go(shared_ptr<IGeom>& ig, shared_pt
 		if (neverErase) {
 			phys->shearForce  = Vector3r::Zero();
 			phys->normalForce = Vector3r::Zero();
-		} else
-			return false;
+		} else return false;
 	}
 	if (geom->isDuplicate) {
 		if (id2 != geom->trueInt) {

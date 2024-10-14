@@ -124,8 +124,7 @@ Matrix3r MeasureCapStress::matGlobToLoc(Vector3r vecN)
 		Real cosPhi;
 		cosPhi = vecN[0] / sin(theta);
 		if (cosPhi > 1) cosPhi = 1; // might occur. Because of numeric precision ?
-		else if (cosPhi < -1)
-			cosPhi = -1;
+		else if (cosPhi < -1) cosPhi = -1;
 		if (vecN[1] > 0) // <=> here sinPhi > 0 <=> phi in ]0,pi[
 		{
 			phi = acos(cosPhi);

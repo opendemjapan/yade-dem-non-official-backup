@@ -113,66 +113,39 @@ void VTKRecorder::action()
 			// avoiding #ifdef YADE_LS_DEM recActive[REC_LS]=true; #endif for now to avoid problems if one uses recorders=["all"],multiblock=1
 		} else if (rec == "spheres") {
 			recActive[REC_SPHERES] = true;
-		} else if (rec == "velocity")
-			recActive[REC_VELOCITY] = true;
-		else if (rec == "facets")
-			recActive[REC_FACETS] = true;
-		else if (rec == "boxes")
-			recActive[REC_BOXES] = true;
-		else if (rec == "mass")
-			recActive[REC_MASS] = true;
-		else if (rec == "thermal")
-			recActive[REC_TEMP] = true;
-		else if ((rec == "colors") || (rec == "color"))
-			recActive[REC_COLORS] = true;
-		else if (rec == "cpm")
-			recActive[REC_CPM] = true;
-		else if (rec == "wpm")
-			recActive[REC_WPM] = true;
-		else if (rec == "intr")
-			recActive[REC_INTR] = true;
-		else if ((rec == "ids") || (rec == "id"))
-			recActive[REC_ID] = true;
-		else if (rec == "mask")
-			recActive[REC_MASK] = true;
-		else if ((rec == "clumpids") || (rec == "clumpId"))
-			recActive[REC_CLUMPID] = true;
-		else if (rec == "materialId")
-			recActive[REC_MATERIALID] = true;
-		else if (rec == "stress"){
-			LOG_WARN("'stress' recorder deprecated as of July 2024 and replaced by the more meaningfull 'bstresses', you may need to adapt your post-processing workflow");
+		} else if (rec == "velocity") recActive[REC_VELOCITY] = true;
+		else if (rec == "facets") recActive[REC_FACETS] = true;
+		else if (rec == "boxes") recActive[REC_BOXES] = true;
+		else if (rec == "mass") recActive[REC_MASS] = true;
+		else if (rec == "thermal") recActive[REC_TEMP] = true;
+		else if ((rec == "colors") || (rec == "color")) recActive[REC_COLORS] = true;
+		else if (rec == "cpm") recActive[REC_CPM] = true;
+		else if (rec == "wpm") recActive[REC_WPM] = true;
+		else if (rec == "intr") recActive[REC_INTR] = true;
+		else if ((rec == "ids") || (rec == "id")) recActive[REC_ID] = true;
+		else if (rec == "mask") recActive[REC_MASK] = true;
+		else if ((rec == "clumpids") || (rec == "clumpId")) recActive[REC_CLUMPID] = true;
+		else if (rec == "materialId") recActive[REC_MATERIALID] = true;
+		else if (rec == "stress") {
+			LOG_WARN("'stress' recorder deprecated as of July 2024 and replaced by the more meaningfull 'bstresses', you may need to adapt your "
+			         "post-processing workflow");
 			recActive[REC_BSTRESS] = true;
-		}
-		else if (rec == "force")
-			recActive[REC_FORCE] = true;
-		else if (rec == "jcfpm")
-			recActive[REC_JCFPM] = true;
-		else if (rec == "cracks")
-			recActive[REC_CRACKS] = true;
-		else if (rec == "moments")
-			recActive[REC_MOMENTS] = true;
-		else if (rec == "pericell" && scene->isPeriodic)
-			recActive[REC_PERICELL] = true;
-		else if (rec == "liquidcontrol")
-			recActive[REC_LIQ] = true;
-		else if (rec == "bstresses")
-			recActive[REC_BSTRESS] = true;
-		else if (rec == "coordNumber")
-			recActive[REC_COORDNUMBER] = true;
+		} else if (rec == "force") recActive[REC_FORCE] = true;
+		else if (rec == "jcfpm") recActive[REC_JCFPM] = true;
+		else if (rec == "cracks") recActive[REC_CRACKS] = true;
+		else if (rec == "moments") recActive[REC_MOMENTS] = true;
+		else if (rec == "pericell" && scene->isPeriodic) recActive[REC_PERICELL] = true;
+		else if (rec == "liquidcontrol") recActive[REC_LIQ] = true;
+		else if (rec == "bstresses") recActive[REC_BSTRESS] = true;
+		else if (rec == "coordNumber") recActive[REC_COORDNUMBER] = true;
 
-		else if (rec == "SPH")
-			recActive[REC_SPH] = true;
-		else if (rec == "deform")
-			recActive[REC_DEFORM] = true;
-		else if (rec == "lubrication")
-			recActive[REC_LUBRICATION] = true;
-		else if (rec == "hertz")
-			recActive[REC_HERTZMINDLIN] = true;
-		else if (rec == "partialSat")
-			recActive[REC_PARTIALSAT] = true;
+		else if (rec == "SPH") recActive[REC_SPH] = true;
+		else if (rec == "deform") recActive[REC_DEFORM] = true;
+		else if (rec == "lubrication") recActive[REC_LUBRICATION] = true;
+		else if (rec == "hertz") recActive[REC_HERTZMINDLIN] = true;
+		else if (rec == "partialSat") recActive[REC_PARTIALSAT] = true;
 #ifdef YADE_LS_DEM
-		else if (rec == "lsBodies")
-			recActive[REC_LS] = true;
+		else if (rec == "lsBodies") recActive[REC_LS] = true;
 #endif // YADE_LS_DEM
 		else
 			LOG_ERROR(

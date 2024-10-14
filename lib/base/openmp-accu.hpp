@@ -277,7 +277,7 @@ template <typename T> class OpenMPAccumulator {
 public:
 	void operator+=(const T& val) { data += val; }
 	void operator-=(const T& val) { data -= val; }
-	     operator T() const { return get(); }
+	operator T() const { return get(); }
 	void reset() { data = ZeroInitializer<T>(); }
 	T    get() const { return data; }
 	void set(const T& val) { data = val; }

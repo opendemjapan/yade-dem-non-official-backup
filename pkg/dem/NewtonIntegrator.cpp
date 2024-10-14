@@ -275,8 +275,7 @@ void NewtonIntegrator::action()
 				if (state->isDamped) cundallDamp1st(m, state->angVel);
 			}
 			// reflect macro-deformation even for non-dynamic bodies
-		} else if (isPeriodic && homoDeform > 1)
-			state->vel += dt * prevVelGrad * state->vel;
+		} else if (isPeriodic && homoDeform > 1) state->vel += dt * prevVelGrad * state->vel;
 
 		// update positions from velocities (or torque, for the aspherical integrator)
 		leapfrogTranslate(state, dt);

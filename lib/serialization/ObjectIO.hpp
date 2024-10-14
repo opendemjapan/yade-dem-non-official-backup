@@ -56,8 +56,7 @@ struct ObjectIO {
 		out.push(boost::iostreams::file_sink(fileName));
 		if (!out.good()) throw std::runtime_error("Error opening file " + fileName + " for writing.");
 		if (isXmlFilename(fileName)) save<T, boost::archive::xml_oarchive>(out, objectTag, object);
-		else
-			save<T, boost::archive::binary_oarchive>(out, objectTag, object);
+		else save<T, boost::archive::binary_oarchive>(out, objectTag, object);
 	}
 	// load from given file, guessing compression and XML/binary from extension
 	template <class T> static void load(const std::string& fileName, const std::string& objectTag, T& object)
@@ -68,8 +67,7 @@ struct ObjectIO {
 		in.push(boost::iostreams::file_source(fileName));
 		if (!in.good()) throw std::runtime_error("Error opening file " + fileName + " for reading.");
 		if (isXmlFilename(fileName)) load<T, boost::archive::xml_iarchive>(in, objectTag, object);
-		else
-			load<T, boost::archive::binary_iarchive>(in, objectTag, object);
+		else load<T, boost::archive::binary_iarchive>(in, objectTag, object);
 	}
 };
 

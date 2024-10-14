@@ -40,7 +40,7 @@ namespace yade { // Cannot have #include directive inside.
 	inline Factorable*            Create##name() { return new name; }                                                                                      \
 	inline void*                  CreatePureCustom##name() { return new name; }                                                                            \
 	const bool                    registered##name __attribute__((unused))                                                                                 \
-	        = ClassFactory::instance().registerFactorable(#name, Create##name, CreateShared##name, CreatePureCustom##name);
+	= ClassFactory::instance().registerFactorable(#name, Create##name, CreateShared##name, CreatePureCustom##name);
 
 
 class Factorable;

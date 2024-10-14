@@ -13,8 +13,8 @@
 
 namespace yade { // Cannot have #include directive inside.
 
-YADE_PLUGIN((FrictViscoMat)(FrictViscoPhys)(Ip2_FrictViscoMat_FrictViscoMat_FrictViscoPhys)(Ip2_FrictMat_FrictViscoMat_FrictViscoPhys)(
-        Law2_ScGeom_FrictViscoPhys_CundallStrackVisco));
+YADE_PLUGIN((
+        FrictViscoMat)(FrictViscoPhys)(Ip2_FrictViscoMat_FrictViscoMat_FrictViscoPhys)(Ip2_FrictMat_FrictViscoMat_FrictViscoPhys)(Law2_ScGeom_FrictViscoPhys_CundallStrackVisco));
 
 FrictViscoMat::~FrictViscoMat() { }
 
@@ -82,8 +82,7 @@ void Ip2_FrictViscoMat_FrictViscoMat_FrictViscoPhys::go(
 		contactPhysics->cn_crit = 2. * sqrt(mbar * Kn); // Critical damping coefficient (normal direction)
 		contactPhysics->cn      = contactPhysics->cn_crit
 		        * ((betana != 0 && betanb != 0) ? ((betana + betanb) / 2.) : ((betanb == 0) ? betana : betanb)); // Damping normal coefficient
-	} else
-		contactPhysics->cn = 0.;
+	} else contactPhysics->cn = 0.;
 	TRVAR1(contactPhysics->cn);
 }
 
@@ -143,8 +142,7 @@ void Ip2_FrictMat_FrictViscoMat_FrictViscoPhys::go(const shared_ptr<Material>& b
 		TRVAR2(Kn, mbar);
 		contactPhysics->cn_crit = 2. * sqrt(mbar * Kn);             // Critical damping coefficient (normal direction)
 		contactPhysics->cn      = contactPhysics->cn_crit * betanb; // Damping normal coefficient
-	} else
-		contactPhysics->cn = 0.;
+	} else contactPhysics->cn = 0.;
 	TRVAR1(contactPhysics->cn);
 }
 
@@ -185,8 +183,7 @@ bool Law2_ScGeom_FrictViscoPhys_CundallStrackVisco::go(shared_ptr<IGeom>& ig, sh
 		if (neverErase) {
 			phys->shearForce  = Vector3r::Zero();
 			phys->normalForce = Vector3r::Zero();
-		} else
-			return false;
+		} else return false;
 	}
 	Real& un          = geom->penetrationDepth;
 	phys->normalForce = phys->kn * math::max(un, (Real)0) * geom->normal;
@@ -230,8 +227,7 @@ bool Law2_ScGeom_FrictViscoPhys_CundallStrackVisco::go(shared_ptr<IGeom>& ig, sh
 			shearForce *= ratio;
 			Real dissip = ((1 / phys->ks) * (trialForce - shearForce)) /*plastic disp*/.dot(shearForce) /*active force*/;
 			if (traceEnergy) plasticDissipation += dissip;
-			else if (dissip > 0)
-				scene->energy->add(dissip, "plastDissip", plastDissipIx, /*reset*/ false);
+			else if (dissip > 0) scene->energy->add(dissip, "plastDissip", plastDissipIx, /*reset*/ false);
 		}
 		// compute elastic energy as well
 		scene->energy->add(

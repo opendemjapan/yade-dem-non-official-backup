@@ -46,8 +46,7 @@ public:
 	MPI_Comm selfComm()
 	{
 		if (myComm_p) return *myComm_p;
-		else
-			return MPI_COMM_WORLD;
+		else return MPI_COMM_WORLD;
 	}
 
 	// pass python-generated communicator to the c++ side

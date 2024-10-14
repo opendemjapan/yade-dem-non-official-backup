@@ -151,7 +151,7 @@ bool Law2_SCG_KnKsPBPhys_KnKsPBLaw::go(shared_ptr<IGeom>& ig /* contact geometry
 		phys->tensionBroken  = true;
 		phys->cohesionBroken = true;
 	} /* no cohesion and tension if the contact is a boundary*/
-	  //	if( s1->isBoundary == true || s2->isBoundary==true ){ phys->tensionBroken = true; phys->cohesionBroken = true; }
+	//	if( s1->isBoundary == true || s2->isBoundary==true ){ phys->tensionBroken = true; phys->cohesionBroken = true; }
 
 	//TODO: In many instances, we consider a minimum value for the contactArea, equal to: pow(10,-15). This is meant to cover the cases where the contactArea is so small that the contact volume is degenerated to nearly a point. I think we should let the user decide the size of this minimum contactArea, since it depends on the scale of the problem and the unit system they consider @vsangelidakis
 
@@ -500,8 +500,7 @@ bool Law2_SCG_KnKsPBPhys_KnKsPBLaw::go(shared_ptr<IGeom>& ig /* contact geometry
 				/* Plastic dissipation due to friction */
 				/*const*/ Real dissip = ((1 / phys->ks) * (trialForce - shearForce)) /*plastic disp*/.dot(shearForce) /*active force*/;
 				if (traceEnergy) plasticDissipation += dissip;
-				else if (dissip > 0)
-					scene->energy->add(dissip, "plastDissip", plastDissipIx, /*reset at every timestep*/ false);
+				else if (dissip > 0) scene->energy->add(dissip, "plastDissip", plastDissipIx, /*reset at every timestep*/ false);
 
 			} else {
 				phys->shearViscous = Vector3r::Zero(); //cs*incidentVs; //For now we do not consider viscous damping in the shear direction
@@ -910,10 +909,8 @@ void Ip2_FrictMat_FrictMat_KnKsPBPhys::go(const shared_ptr<Material>& b1, const 
 	//	contactPhysics->maxClosure = maxClosure;
 	contactPhysics->cohesionBroken = cohesionBroken;
 	contactPhysics->tensionBroken  = tensionBroken;
-	contactPhysics->intactRock  = intactRock;
-	if (intactRock) {
-		contactPhysics->cohesion  = cohesion;
-	}
+	contactPhysics->intactRock     = intactRock;
+	if (intactRock) { contactPhysics->cohesion = cohesion; }
 	//	contactPhysics->unitWidth2D = unitWidth2D;
 	contactPhysics->frictionAngle = math::min(fa, fb);
 	if (!useFaceProperties) {

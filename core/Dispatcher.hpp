@@ -155,16 +155,14 @@ template <typename TopIndexable> boost::python::list Indexable_getClassIndices(c
 	boost::python::list ret;
 	int                 idx0 = i->getClassIndex();
 	if (convertToNames) ret.append(Dispatcher_indexToClassName<TopIndexable>(idx0));
-	else
-		ret.append(idx0);
+	else ret.append(idx0);
 
 	if (idx0 < 0) return ret; // don't continue and call getBaseClassIndex(), since we are at the top already
 
 	while (true) {
 		int idx = i->getBaseClassIndex(depth++);
 		if (convertToNames) ret.append(Dispatcher_indexToClassName<TopIndexable>(idx));
-		else
-			ret.append(idx);
+		else ret.append(idx);
 		if (idx < 0) return ret;
 	}
 }
@@ -195,8 +193,7 @@ public:
 			if (convertIndicesToNames) {
 				string arg1                          = Dispatcher_indexToClassName<argType1>(item.ix1);
 				ret[boost::python::make_tuple(arg1)] = item.functorName;
-			} else
-				ret[boost::python::make_tuple(item.ix1)] = item.functorName;
+			} else ret[boost::python::make_tuple(item.ix1)] = item.functorName;
 		}
 		return ret;
 	}
@@ -214,8 +211,7 @@ public:
 		if (i == 0) {
 			shared_ptr<baseClass> bc(new baseClass);
 			return bc->getClassName();
-		} else
-			return "";
+		} else return "";
 	}
 
 public:
@@ -259,8 +255,7 @@ public:
 			if (convertIndicesToNames) {
 				string arg1 = Dispatcher_indexToClassName<argType1>(item.ix1), arg2 = Dispatcher_indexToClassName<argType2>(item.ix2);
 				ret[boost::python::make_tuple(arg1, arg2)] = item.functorName;
-			} else
-				ret[boost::python::make_tuple(item.ix1, item.ix2)] = item.functorName;
+			} else ret[boost::python::make_tuple(item.ix1, item.ix2)] = item.functorName;
 		}
 		return ret;
 	}
@@ -280,8 +275,7 @@ public:
 		} else if (i == 1) {
 			shared_ptr<baseClass2> bc(new baseClass2);
 			return bc->getClassName();
-		} else
-			return "";
+		} else return "";
 	}
 
 public:
