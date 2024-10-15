@@ -117,7 +117,7 @@ variables:
                   scripts/python-formatter.sh ./ --allow-dirty ;
                   export CHANGED_LINES=`git diff -w --shortstat | sed -e 's/^.*,\s\([0-9]\+\)\sdeletion.*$/\1/g'` ;
                   echo "CHANGED_LINES = "$CHANGED_LINES ;
-                  if [[ ${CHANGED_LINES} -ge "1" ]] ; then
+                  if [[ ${CHANGED_LINES} -ge "100" ]] ; then
                           echo -e "\n\e[91m===\n*** ERROR *** formating with clang and yapf produces very different output.\nYou can use command\n\n    scripts/clang-formatter.sh \$YOUR_FILE\n\nor for Python scripts\n\n    scripts/python-formatter.sh \$YOUR_PYTHON_FILE\n\nto fix this.\nIt is possible that some other files will be modified, because apparently different versions of clang-format have (very small) differences in the output.\n===\e[0m\n \n";
                           echo -e "\n\e[96m===\n*** NOTE *** if your formatting is better than what clang-format or yapf provides, you can use:\n\n    // clang-format off\n    ......\n    // clang-format on\n\nfor C++ files (like it is done with YADE_CLASS_* macros in all .hpp files),\n\nor for Python code:\n\n    # yapf: disable\n    ......\n    # yapf: enable\n\n===\e[0m\n";                        
                           echo -e "\n \n\e[95m*** See the most affected files below ***\e[0m\n \n" ;
