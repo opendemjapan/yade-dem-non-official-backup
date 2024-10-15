@@ -8,7 +8,7 @@ Bug Fixes
 
 Code Formatting & Organization
 ******************************
-  Reformat & reduce CHANGED_LINES limit to 1. Now everyone will have to call ./scripts/clang-formatter.sh and ./scripts/python-formatter.sh (!1061)
+  Reformat and set CHANGED_LINES limit back to 100 (!1061)
 
 Documentation & Comments
 ************************
