@@ -417,7 +417,7 @@ make_minimal:
     - export EXTRA_CMAKE_ARGS="-DENABLE_VTK=OFF -DENABLE_MPI=OFF -DENABLE_GUI=OFF -DENABLE_GTS=OFF -DENABLE_TWOPHASEFLOW=OFF -DENABLE_PARTIALSAT=OFF -DENABLE_CGAL=OFF -DENABLE_FEMLIKE=OFF -DENABLE_LBMFLOW=OFF -DENABLE_POTENTIAL_BLOCKS=OFF -DENABLE_POTENTIAL_PARTICLES=OFF -DENABLE_GL2PS=OFF -DENABLE_LOGGER=OFF -DENABLE_OPENMP=OFF -DENABLE_THERMAL=OFF -DENABLE_LS_DEM=OFF $EXTRA_CMAKE_ARGS"
     - echo $EXTRA_CMAKE_ARGS
     - export CHECK_FORMAT="CHECK_FORMAT"
-  image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
+  image: registry.gitlab.com/yade-dev/docker-yade:ubuntu24.04
 
 # _opposite means that all non-minimal options (options that do not reduce significantly amount of compiled code) are set to the setting opposite to the default one
 make_opposite:
@@ -647,7 +647,7 @@ test_minimal:
   <<: *test_definition
   <<: *skip_GUI_TEST
   <<: *skip_WIP_and_Draft
-  image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
+  image: registry.gitlab.com/yade-dev/docker-yade:ubuntu24.04
   dependencies:
     - make_minimal
   needs: ["make_minimal"]
@@ -886,7 +886,7 @@ check_no_vtk:
 check_minimal:
   <<: *check_definition
   <<: *skip_WIP_and_Draft
-  image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
+  image: registry.gitlab.com/yade-dev/docker-yade:ubuntu24.04
   dependencies:
     - make_minimal
   needs: ["make_minimal"]
