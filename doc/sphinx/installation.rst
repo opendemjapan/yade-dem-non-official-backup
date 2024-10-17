@@ -230,17 +230,10 @@ They can be installed from the command line of your Linux distribution, assuming
 		python3-pyqt5.qtwebkit gtk2-engines-pixbuf python3-pyqt5.qtsvg libqglviewer-dev-qt5 \
 		python3-pil libjs-jquery python3-sphinx python3-git libxmu-dev libxi-dev libcgal-dev \
 		help2man libbz2-dev zlib1g-dev libopenblas-dev libsuitesparse-dev \
-		libmetis-dev python3-bibtexparser python3-future coinor-clp coinor-libclp-dev \
+		libmetis-dev python3-bibtexparser coinor-clp coinor-libclp-dev \
 		python3-mpmath libmpfr-dev libmpfrc++-dev libmpc-dev texlive-xetex python3-pickleshare python3-ipython-genutils
 
-Note: on Ubuntu 22.04, the VTK library should be ``libvtk9-dev``.
-
-Most of the list above is very likely already packaged for your distribution. In case you are still confronted
-with some errors concerning not available packages (e.g., package ``libmetis-dev`` is not available) it may be necessary
-to add yade external ppa from https://launchpad.net/~yade-users/+archive/external (see below) as well as http://www.yade-dem.org/packages (see the top of this page)::
-
-	sudo add-apt-repository ppa:yade-users/external
-	sudo apt-get update
+Note: starting from Ubuntu 22.04, the VTK library should be ``libvtk9-dev``.
 
 If you are using other distributions than Debian or its derivatives you should
 install by yourself the software packages listed above. Their names in other distributions can differ from the

@@ -21,10 +21,10 @@ FUNCTION(FIND_PYTHON_MODULE module)
     SET(${module_upper}_FIND_REQUIRED TRUE)
   ENDIF(ARGC GREATER 1 AND ARGV1 STREQUAL "REQUIRED")
 
-  EXECUTE_PROCESS(COMMAND "${PYTHON_EXECUTABLE}" "-c"
+  EXECUTE_PROCESS(COMMAND "${Python3_EXECUTABLE}" "-c"
     #Use future module for compatibility of the print function with python 2
     #Since tkinter does not have __version__ attribute, use TkVersion attribute instead to get the version
-    "from __future__ import print_function; import re, ${module}; \
+    "import re, ${module}; \
     location = re.compile('/__init__.py.*').sub('', ${module}.__file__); \
     include_dir = ${module}.get_include() if hasattr(${module}, 'get_include') else None; \
     version = ${module}.TkVersion if hasattr(${module}, 'TkVersion') else ${module}.__version__; \
@@ -118,41 +118,41 @@ FUNCTION(FIND_PYTHON_PACKAGES)
 	SET(ALL_PYTHON_DEPENDENCIES_FOUND FALSE PARENT_SCOPE)
 	SET(fail_message "Failed to import dependencies for Python version ${PYTHON_VERSION_STRING}. NOT FOUND:")
 
-	UNSET(PYTHON_LIBRARY CACHE)
-	UNSET(PYTHON_INCLUDE_DIR CACHE)
-	FIND_PACKAGE(PythonLibs QUIET)
-	IF(NOT PYTHONLIBS_FOUND)
-		MESSAGE(${fail_message} PythonLibs)
-		RETURN()
-	ENDIF()
+
+    FIND_PACKAGE(Python COMPONENTS Interpreter Development)
+    IF(NOT Python_Interpreter_FOUND OR NOT Python_Development_FOUND)
+        MESSAGE(FATAL_ERROR "${fail_message} Python components (Interpreter/Development)")
+        RETURN()
+    ENDIF()
 
 	# BEGIN find Boost for py_version
 	IF ( NOT LocalBoost )
 		SET(LocalBoost "1.47.0") # Minimal required Boost version
 	ENDIF ( NOT LocalBoost )
 	# Next loop is due to libboost-pythonXXX naming mismatch between ubuntu versions and debian versions, so try three possibilities that cover all distros.
-	FOREACH(PYTHON_PREFIX python python-py python${PYTHON_VERSION_MAJOR}-py) #boost>1.67 should pick-up the first one.
+	FOREACH(PYTHON_PREFIX python python${PYTHON3_VERSION_MAJOR}-py)
 		IF(ENABLE_LOGGER)
-			FIND_PACKAGE(Boost ${LocalBoost}  QUIET COMPONENTS ${PYTHON_PREFIX}${PYTHON_VERSION_MAJOR}${PYTHON_VERSION_MINOR} thread filesystem iostreams regex serialization system date_time log)
+			FIND_PACKAGE(Boost ${LocalBoost} QUIET COMPONENTS ${PYTHON_PREFIX}${PYTHON3_VERSION_MAJOR}${PYTHON3_VERSION_MINOR} thread filesystem iostreams regex serialization system date_time log)
 		ELSE(ENABLE_LOGGER)
-			FIND_PACKAGE(Boost ${LocalBoost}  QUIET COMPONENTS ${PYTHON_PREFIX}${PYTHON_VERSION_MAJOR}${PYTHON_VERSION_MINOR} thread filesystem iostreams regex serialization system date_time)
+			FIND_PACKAGE(Boost ${LocalBoost} QUIET COMPONENTS ${PYTHON_PREFIX}${PYTHON3_VERSION_MAJOR}${PYTHON3_VERSION_MINOR} thread filesystem iostreams regex serialization system date_time)
 		ENDIF(ENABLE_LOGGER)
-		IF(Boost_FOUND)
-			# for some reason boost_python37 is found but not linked with boost 1.71, we add it here (is it a specific issue within NIX?)
-			IF (${Boost_VERSION} GREATER 107100 OR ${Boost_VERSION} EQUAL 107100) #maybe it should start at boost 1.67?
-				MESSAGE("Boost_VERSION=${Boost_VERSION}, adding boost_python${PYTHON_VERSION_MAJOR}${PYTHON_VERSION_MINOR} lib")
-				SET(Boost_LIBRARIES "${Boost_LIBRARIES};libboost_python${PYTHON_VERSION_MAJOR}${PYTHON_VERSION_MINOR}.so")
 
+		IF(Boost_FOUND)
+			IF (${Boost_VERSION} GREATER 107100 OR ${Boost_VERSION} EQUAL 107100)
+				MESSAGE("Boost_VERSION=${Boost_VERSION}, adding boost_python${PYTHON3_VERSION_MAJOR}${PYTHON3_VERSION_MINOR} lib")
+				SET(Boost_LIBRARIES "${Boost_LIBRARIES};libboost_python${PYTHON3_VERSION_MAJOR}${PYTHON3_VERSION_MINOR}.so")
 			ENDIF()
 			BREAK()
+		ELSE()
+			MESSAGE(WARNING "Boost not found for ${PYTHON_PREFIX}${PYTHON3_VERSION_MAJOR}${PYTHON3_VERSION_MINOR}")
 		ENDIF()
 	ENDFOREACH()
 
 	IF(NOT Boost_FOUND) # for opensuze
 		IF(ENABLE_LOGGER)
-			FIND_PACKAGE(Boost ${LocalBoost}  QUIET COMPONENTS python-py${PYTHON_VERSION_MAJOR} thread filesystem iostreams regex serialization system date_time log)
+			FIND_PACKAGE(Boost ${LocalBoost}  QUIET COMPONENTS python-py${PYTHON3_VERSION_MAJOR} thread filesystem iostreams regex serialization system date_time log)
 		ELSE(ENABLE_LOGGER)
-			FIND_PACKAGE(Boost ${LocalBoost}  QUIET COMPONENTS python-py${PYTHON_VERSION_MAJOR} thread filesystem iostreams regex serialization system date_time)
+			FIND_PACKAGE(Boost ${LocalBoost}  QUIET COMPONENTS python-py${PYTHON3_VERSION_MAJOR} thread filesystem iostreams regex serialization system date_time)
 		ENDIF(ENABLE_LOGGER)
 	ENDIF()
 
@@ -164,9 +164,7 @@ FUNCTION(FIND_PYTHON_PACKAGES)
 
 	# Find Python modules and set the version variable in the parent scope which is CMakeLists.txt
 	FOREACH(module IN ITEMS IPython numpy matplotlib pygraphviz Xlib sphinx tkinter)
-		IF(${module} MATCHES "tkinter" AND ${PYTHON_VERSION_MAJOR} EQUAL 2)
-			SET(module "Tkinter")
-		ENDIF()
+    MESSAGE ("Looking for ${module}")
 		FIND_PYTHON_MODULE(${module} REQUIRED)
 		STRING(TOUPPER ${module} module_upper)
 		SET(${module_upper}_FOUND ${${module_upper}_FOUND} PARENT_SCOPE)
@@ -189,11 +187,10 @@ FUNCTION(FIND_PYTHON_PACKAGES)
 	# NOTE: If we are here, we found a suitable Python version with all packages needed.
 	SET(ALL_PYTHON_DEPENDENCIES_FOUND TRUE PARENT_SCOPE)
 	#Export findpythonlibs vars to global parent scope:
-	FOREACH(pythonlibs_var PYTHONLIBS_FOUND PYTHON_LIBRARIES PYTHON_INCLUDE_PATH PYTHON_INCLUDE_DIRS PYTHONLIBS_VERSION_STRING NUMPY_VERSION_MAJOR NUMPY_VERSION_MINOR)
+	FOREACH(pythonlibs_var PYTHONLIBS_FOUND PYTHON_LIBRARIES PYTHON3_INCLUDE_PATH PYTHON3_INCLUDE_DIRS PYTHONLIBS_VERSION_STRING NUMPY_VERSION_MAJOR NUMPY_VERSION_MINOR)
 		SET(${pythonlibs_var} ${${pythonlibs_var}} PARENT_SCOPE)
 	ENDFOREACH()
-	INCLUDE_DIRECTORIES(${PYTHON_INCLUDE_PATH})
-	INCLUDE_DIRECTORIES(${PYTHON_INCLUDE_DIRS})
+	INCLUDE_DIRECTORIES(${Python3_INCLUDE_DIRS})
 	INCLUDE_DIRECTORIES(${Boost_INCLUDE_DIRS})
 	#Export findboost vars to global parent scope:
 	FOREACH(boost_var boost_FOUND Boost_INCLUDE_DIRS Boost_LIBRARY_DIRS Boost_LIBRARIES Boost_<C>_FOUND Boost_<C>_LIBRARY Boost_VERSION Boost_LIB_VERSION Boost_MAJOR_VERSION Boost_MINOR_VERSION Boost_SUBMINOR_VERSION)
@@ -205,23 +202,41 @@ FUNCTION(FIND_PYTHON_PACKAGES)
 	MESSAGE("--   Boost_INCLUDE_DIRS: " ${Boost_INCLUDE_DIRS})
 	MESSAGE("--   Boost_LIBRARIES: " ${Boost_LIBRARIES})
 
+  MESSAGE ("--  Python3_INCLUDE_DIRS: " ${Python3_INCLUDE_DIRS})
+
 ENDFUNCTION(FIND_PYTHON_PACKAGES)
 
-# Did findpythoninterp found the python version we want ? Output in PYTHON_VERSION_MATCH.
-FUNCTION(PYTHON_VERSION_MATCHES version_number)
-	SET(PYTHON_VERSION_MATCH FALSE PARENT_SCOPE)
-	string(REGEX MATCH "([0-9]+)\\.([0-9]+)" _ ${version_number})
-	set(ver_major ${CMAKE_MATCH_1})
-	set(ver_minor ${CMAKE_MATCH_2})
-	MESSAGE("Trying python version: " ${version_number} " parsed as " ${ver_major} " " ${ver_minor})
+# Did findpythoninterp found the python version we want ? Output in PYTHON3_VERSION_MATCH.
+FUNCTION(PYTHON3_VERSION_MATCHES version_number)
+   Message ("Python version number " ${version_number})
 
-	IF(NOT (${PYTHON_VERSION_MAJOR} EQUAL ${ver_major}))
-		RETURN()
-	ENDIF()
+	SET(PYTHON3_VERSION_MATCH FALSE PARENT_SCOPE)
 
-	IF(NOT(${PYTHON_VERSION_MINOR} EQUAL ${ver_minor}))
-		RETURN()
-	ENDIF()
+  # parse the version number
+  string(REGEX MATCH "([0-9]+)\\.([0-9]+)" version_number ${version_number})
+
+  # Get the major and minor version numbers separately
+  set(ver_major ${CMAKE_MATCH_1})
+  set(ver_minor ${CMAKE_MATCH_2})
+
+  # Print found python version
+
+	MESSAGE("Trying python version: " ${version_number} " parsed as " ${ver_major} "." ${ver_minor})
+    MESSAGE ("Python version global " ${Python3_VERSION})
+    MESSAGE ("Python version major " ${Python3_VERSION_MAJOR})
+    MESSAGE ("Python version minor " ${Python3_VERSION_MINOR})
+    # Check if the major version matches
+    IF(NOT ${PYTHON3_VERSION_MAJOR} EQUAL ${ver_major})
+        Message ("Major version does not match")
+        RETURN()
+    ENDIF()
+
+    # Check if the minor version matches
+    IF(NOT ${PYTHON3_VERSION_MINOR} EQUAL ${ver_minor})
+        Message ("Minor version does not match")
+        RETURN()
+    ENDIF()
+
 	#if we are here we match major and minor
-	SET(PYTHON_VERSION_MATCH TRUE PARENT_SCOPE)
-ENDFUNCTION(PYTHON_VERSION_MATCHES version_number)
+	SET(PYTHON3_VERSION_MATCH TRUE PARENT_SCOPE)
+ENDFUNCTION(PYTHON3_VERSION_MATCHES version_number)
