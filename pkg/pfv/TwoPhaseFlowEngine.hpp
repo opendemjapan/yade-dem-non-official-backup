@@ -306,6 +306,7 @@ public:
 	//If a new function is specific to the derived engine, put it here, else go to the base TemplateFlowEngine if it is useful for everyone
 	void computePoreBodyVolume();
 	void computePoreBodyRadius();
+	void computePoreBodyRadiusDirect();
 	void computeSolidLine();
 	void savePhaseVtk(const char* folder, bool withBoundaries);
 
@@ -695,6 +696,8 @@ public:
 	.def("getCellInSphereRadius",&TwoPhaseFlowEngine::cellInSphereRadius,"get the radius of the inscribed sphere in a pore unit")
 	.def("setPoreBodyRadius",&TwoPhaseFlowEngine::setPoreBodyRadius,"set the entry pore body radius.")
 	.def("getCellVoidVolume",&TwoPhaseFlowEngine::cellVoidVolume,"get the volume of pore space in each pore unit")
+	// Added by TM - Drainage Imbibition
+    .def("computePoreBodyRadiusDirect",&TwoPhaseFlowEngine::computePoreBodyRadiusDirect,"set the pore body radius for each pore")
 	//Pore merging
 	.def("getCellMergedVolume",&TwoPhaseFlowEngine::cellMergedVolume,"get the merged volume of pore space in each pore unit")
 	.def("setCellHasInterface",&TwoPhaseFlowEngine::setCellHasInterface,"change wheter a cell has a NW-W interface")
