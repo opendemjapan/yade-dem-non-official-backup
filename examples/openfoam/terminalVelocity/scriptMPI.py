@@ -1,5 +1,5 @@
 import os
-from yadeimport import *
+# from yadeimport import *
 from yade import mpy as mp
 
 # path = "spheres"
@@ -21,20 +21,19 @@ numProcOF=2
 young=6.3e7
 poissonR=0.5
 L_tank = 0.04
-L = 0.1
-H = 0.2
-Radius=0.001
+L = 0.01
+H = 0.02
+Radius=0.0005
 porosity=0.6
 restitCoef=0.91
 
 density = 1000
-NSTEPS = 100000
-saveVTK=1000
-
+NSTEPS = 10000000
+saveVTK=10000
 O.materials.append(ViscElMat(en=restitCoef, et=1., young=young, poisson=poissonR, density=densitySpheres, frictionAngle=compFricCoef, label='spheremat'))
 O.materials.append(ViscElMat(en=restitCoef, et=1., young=young, poisson=poissonR, density=0, frictionAngle=wallFricCoef, label='walls'))
 
-O.bodies.append(sphere((L/2., H-Radius*15, L/2.),Radius, material='spheremat'))
+O.bodies.append(sphere((L/2., H*3/4., L/2.),Radius, material='spheremat'))
 
 print ("Numer of particles:", len(O.bodies))
 
@@ -99,7 +98,7 @@ mp.fluidBodies = sphereIDs
 mp.DOMAIN_DECOMPOSITION = True
 
 
-O.dt = 1e-5
+O.dt = 1e-6
 O.dynDt = False
 
 # dataFProfile.dead=0
