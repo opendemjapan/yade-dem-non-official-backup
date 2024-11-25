@@ -354,6 +354,130 @@ void TwoPhaseFlowEngine::computePoreBodyRadius()
 
 void TwoPhaseFlowEngine::computePoreBodyRadiusDirect()
 {
+	/*
+    Real r0 = 0.0, r1 = 0.0, r2 = 0.0, r3 = 0.0;
+	Real b0 = 0.0, b1 = 0.0, b2 = 0.0, c0 = 0.0, c1 = 0.0, c2 = 0.0, c3 = 0.0;
+	Real p = 0.0, q = 0.0, r = 0.0, q4pr = 0.0;
+	Real rs = 0.0; 
+	//Real xs = 0.0, ys = 0.0, zs = 0.0;
+	int i = 0, id0 = 0, id1 = 0, id2 = 0, id3 = 0; 
+	Matrix3r A, Ainv;
+	Vector3r b, c, bdash, cdash, x0;
+	FOREACH(CellHandle & cell, solver->T[solver->currentTes].cellHandles)
+	{
+		
+		if (!cell->info().isFictious) {
+			r0 = sqrt(cell->vertex(0)->point().weight());
+			r1 = sqrt(cell->vertex(1)->point().weight());
+			r2 = sqrt(cell->vertex(2)->point().weight());
+			r3 = sqrt(cell->vertex(3)->point().weight());
+			x0 << cell->vertex(0)->point().x(), cell->vertex(0)->point().y(), cell->vertex(0)->point().z();
+			// Create A matrix
+            A(0,0) = 2.0 * (cell->vertex(1)->point().x() - cell->vertex(0)->point().x());
+			A(0,1) = 2.0 * (cell->vertex(1)->point().y() - cell->vertex(0)->point().y());
+			A(0,2) = 2.0 * (cell->vertex(1)->point().z() - cell->vertex(0)->point().z());
+			A(1,0) = 2.0 * (cell->vertex(2)->point().x() - cell->vertex(0)->point().x());
+			A(1,1) = 2.0 * (cell->vertex(2)->point().y() - cell->vertex(0)->point().y());
+			A(1,2) = 2.0 * (cell->vertex(2)->point().z() - cell->vertex(0)->point().z());
+			A(2,0) = 2.0 * (cell->vertex(3)->point().x() - cell->vertex(0)->point().x());
+			A(2,1) = 2.0 * (cell->vertex(3)->point().y() - cell->vertex(0)->point().y());
+			A(2,2) = 2.0 * (cell->vertex(3)->point().z() - cell->vertex(0)->point().z());
+			Ainv = A.inverse();
+			// Create b vector
+			c0 = pow(cell->vertex(0)->point().x(),2)+pow(cell->vertex(0)->point().y(),2)+pow(cell->vertex(0)->point().z(),2);
+			c1 = pow(cell->vertex(1)->point().x(),2)+pow(cell->vertex(1)->point().y(),2)+pow(cell->vertex(1)->point().z(),2);
+			c2 = pow(cell->vertex(2)->point().x(),2)+pow(cell->vertex(2)->point().y(),2)+pow(cell->vertex(2)->point().z(),2);
+			c3 = pow(cell->vertex(3)->point().x(),2)+pow(cell->vertex(3)->point().y(),2)+pow(cell->vertex(3)->point().z(),2);
+			b0 = c1 - c0 - r1*r1 + r0*r0;
+			b1 = c2 - c0 - r2*r2 + r0*r0;
+			b2 = c3 - c0 - r3*r3 + r0*r0;
+			b << b0, b1, b2;
+			// Create c vector
+			c << r1 - r0, r2 - r0, r3 - r0;
+			// Calculate bdash and cdash vectors
+			bdash = Ainv*b;
+			cdash = Ainv*c;
+			// Calculate p, q, r
+			p = cdash.squaredNorm()-1;
+			q = -2.0 * ((bdash - x0).dot(cdash) + r0);
+			r = (bdash - x0).squaredNorm() - r0*r0;
+			q4pr = q*q - 4.0*p*r;
+			if (q4pr < 0.0) q4pr = 0.0;
+			rs = math::max((-q-sqrt(q4pr))/2.0/p,(-q+sqrt(q4pr))/2.0/p);
+			if (rs < 0) rs = -rs;
+
+			cell->info().poreBodyRadius = rs;
+
+		} else {
+			for (i = 0; i < 4; i++) if (cell->vertex(i)->info().isFictious == 0) {id0 = i; break;} // take a non-fictious vertex as id0
+			id1 = (id0 + 1) % 4;
+			id2 = (id0 + 2) % 4;
+			id3 = (id0 + 3) % 4;
+			r0 = sqrt(cell->vertex(id0)->point().weight());
+			r1 = sqrt(cell->vertex(id1)->point().weight());
+			r2 = sqrt(cell->vertex(id2)->point().weight());
+			r3 = sqrt(cell->vertex(id3)->point().weight());
+			x0 << cell->vertex(id0)->point().x(), cell->vertex(id0)->point().y(), cell->vertex(id0)->point().z();
+			c0 = pow(cell->vertex(id0)->point().x(),2)+pow(cell->vertex(id0)->point().y(),2)+pow(cell->vertex(id0)->point().z(),2);
+			c1 = pow(cell->vertex(id1)->point().x(),2)+pow(cell->vertex(id1)->point().y(),2)+pow(cell->vertex(id1)->point().z(),2);
+			c2 = pow(cell->vertex(id2)->point().x(),2)+pow(cell->vertex(id2)->point().y(),2)+pow(cell->vertex(id2)->point().z(),2);
+			c3 = pow(cell->vertex(id3)->point().x(),2)+pow(cell->vertex(id3)->point().y(),2)+pow(cell->vertex(id3)->point().z(),2);
+			if (cell->vertex(id1)->info().isFictious) {
+			    A(0,0) = A(0,1) = A(0,2) = 0.0;
+				A(0,solver->boundary(cell->vertex(id1)->info().id()).coordinate) = 1.0;
+				b0 = solver->boundary(cell->vertex(id1)->info().id()).p[solver->boundary(cell->vertex(id1)->info().id()).coordinate];
+				c(0) = solver->boundary(cell->vertex(id1)->info().id()).normal[solver->boundary(cell->vertex(id1)->info().id()).coordinate] < 0 ? 1 : -1;
+			} else {
+				A(0,0) = 2.0 * (cell->vertex(id1)->point().x() - cell->vertex(id0)->point().x());
+				A(0,1) = 2.0 * (cell->vertex(id1)->point().y() - cell->vertex(id0)->point().y());
+				A(0,2) = 2.0 * (cell->vertex(id1)->point().z() - cell->vertex(id0)->point().z());
+				b0 = c1 - c0 - r1*r1 + r0*r0;
+				c(0) = r1 - r0;
+			}
+			if (cell->vertex(id2)->info().isFictious) {
+			    A(1,0) = A(1,1) = A(1,2) = 0.0;
+				A(1,solver->boundary(cell->vertex(id2)->info().id()).coordinate) = 1.0;
+				b1 = solver->boundary(cell->vertex(id2)->info().id()).p[solver->boundary(cell->vertex(id2)->info().id()).coordinate];
+				c(1) = solver->boundary(cell->vertex(id2)->info().id()).normal[solver->boundary(cell->vertex(id2)->info().id()).coordinate] < 0 ? 1 : -1;
+			} else {
+				A(1,0) = 2.0 * (cell->vertex(id2)->point().x() - cell->vertex(id0)->point().x());
+				A(1,1) = 2.0 * (cell->vertex(id2)->point().y() - cell->vertex(id0)->point().y());
+				A(1,2) = 2.0 * (cell->vertex(id2)->point().z() - cell->vertex(id0)->point().z());
+				b1 = c2 - c0 - r2*r2 + r0*r0;
+				c(1) = r2 - r0;
+			}
+			if (cell->vertex(id3)->info().isFictious) {
+			    A(2,0) = A(2,1) = A(2,2) = 0.0;
+				A(2,solver->boundary(cell->vertex(id3)->info().id()).coordinate) = 1.0;
+				b2 = solver->boundary(cell->vertex(id3)->info().id()).p[solver->boundary(cell->vertex(id3)->info().id()).coordinate];
+				c(2) = solver->boundary(cell->vertex(id3)->info().id()).normal[solver->boundary(cell->vertex(id3)->info().id()).coordinate] < 0 ? 1 : -1;
+			} else {
+				A(2,0) = 2.0 * (cell->vertex(id3)->point().x() - cell->vertex(id0)->point().x());
+				A(2,1) = 2.0 * (cell->vertex(id3)->point().y() - cell->vertex(id0)->point().y());
+				A(2,2) = 2.0 * (cell->vertex(id3)->point().z() - cell->vertex(id0)->point().z());
+				b2 = c3 - c0 - r3*r3 + r0*r0;
+				c(2) = r3 - r0;
+			}
+			Ainv = A.inverse();
+			b << b0, b1, b2;
+			// Calculate bdash and cdash vectors
+			bdash = Ainv*b;
+			cdash = Ainv*c;
+			// Calculate p, q, r
+			p = cdash.squaredNorm()-1;
+			q = -2.0 * ((bdash - x0).dot(cdash) + r0);
+			r = (bdash - x0).squaredNorm() - r0*r0;
+			q4pr = q*q - 4.0*p*r;
+			if (q4pr < 0.0) q4pr = 0.0;
+			rs = math::min((-q-sqrt(q4pr))/2.0/p,(-q+sqrt(q4pr))/2.0/p); // Use minimum for fictious pores
+			if (rs < 0) rs = -rs;
+
+			cell->info().poreBodyRadius = rs;
+
+		}
+	}
+	*/
+	
 	// Calculate the inscribed sphere radius directly following Sickafus and Mackie (1974)
 	Real A = 0.0, B = 0.0, C = 0.0, D = 0.0, E = 0.0, F = 0.0, G = 0.0, H = 0.0, P = 0.0, Q = 0.0;
 	Real C0 = 0.0, C1 = 0.0, C2 = 0.0, C3 = 0.0;
@@ -365,10 +489,6 @@ void TwoPhaseFlowEngine::computePoreBodyRadiusDirect()
 	Matrix3r M, Mdash;
 	Vector3r ABC, Rs;
 	Real OneVTUU = 0.0;
-
-	//int i = 0;
-	//const int thres = 1e4; 
-	//Vector4i ficFlag, vs;
 
 	FOREACH(CellHandle & cell, solver->T[solver->currentTes].cellHandles)
 	{				
@@ -403,73 +523,6 @@ void TwoPhaseFlowEngine::computePoreBodyRadiusDirect()
 		C = C0 - C3 + r3*r3 - r0*r0;
 		ABC << A, B, C;
 		Rs << r1 - r0, r2 - r0, r3 - r0;
-
-        /*
-		} else {
-			// First we need to identify which vertex is fictious, which boundary it's representing, and if it's lower and higher
-			// Also we store the vertex id (0 - 3) if it's non-fictious
-			ficFlag << 0, 0, 0, 0;
-			vs << -1, -1, -1, -1; 
-			for (i = 0; i < 4; i++) if (cell->vertex(i)->info().isFictious == 0) {vs(0) = i; break;}
-			for (i = 0; i < 3; i++) vs(i+1) = (vs(0) + i + 1)%4;
-			for (i = 0; i < 3; i++) {
-				if (cell->vertex(vs(i+1))->info().isFictious) {
-					// So the question is how we can identify which boundary it is and if it's lower and higher
-					// A fictious vertex should contain a very big or small coordinate value -> boundary direction
-					// If it's big, it's the higher one; otherwise, the lower one.
-					// There could be another way
-					if (cell->vertex(vs(i+1))->point().x() > thres) ficFlag(vs(i+1)) = 1;
-					else if (cell->vertex(vs(i+1))->point().x() < -thres) ficFlag(vs(i+1)) = -1;
-					if (cell->vertex(vs(i+1))->point().y() > thres) ficFlag(vs(i+1)) = 2;
-					else if (cell->vertex(vs(i+1))->point().y() < -thres) ficFlag(vs(i+1)) = -2;
-					if (cell->vertex(vs(i+1))->point().z() > thres) ficFlag(vs(i+1)) = 3;
-					else if (cell->vertex(vs(i+1))->point().z() < -thres) ficFlag(vs(i+1)) = -3;
-				}
-			}
-			
-
-			//Radii of the particles
-			r0 = sqrt(cell->vertex(vs(0))->point().weight());
-			r1 = sqrt(cell->vertex(vs(1))->point().weight());
-			r2 = sqrt(cell->vertex(vs(2))->point().weight());
-			r3 = sqrt(cell->vertex(vs(3))->point().weight());
-
-            // Create M matrix. If it's a fictious vertex, set the element corresponding to the boundary direction to be 1 the others to be 0
-			for (i = 0; i < 3; i++) {
-				if (ficFlag(vs(i+1)) == 0) {
-					M(0,i) = cell->vertex(vs(0))->point().x() - cell->vertex(vs(i+1))->point().x();
-					M(1,i) = cell->vertex(vs(0))->point().y() - cell->vertex(vs(i+1))->point().y();
-					M(2,i) = cell->vertex(vs(0))->point().z() - cell->vertex(vs(i+1))->point().z();
-				} else {
-					M(0,i) = M(1,i) = M(2,i) = 0.0;
-					M(abs(ficFlag(vs(i+1)))-1,i) = 0.5;
-				}
-			}
-
-			// Calculate C Values. If it's a fictious vertex, simply put the corresponding wall position
-			C0 = pow(cell->vertex(vs(0))->point().x(),2)+pow(cell->vertex(vs(0))->point().y(),2)+pow(cell->vertex(vs(0))->point().z(),2);
-			C1 = pow(cell->vertex(vs(1))->point().x(),2)+pow(cell->vertex(vs(1))->point().y(),2)+pow(cell->vertex(vs(1))->point().z(),2);
-			C2 = pow(cell->vertex(vs(2))->point().x(),2)+pow(cell->vertex(vs(2))->point().y(),2)+pow(cell->vertex(vs(2))->point().z(),2);
-			C3 = pow(cell->vertex(vs(3))->point().x(),2)+pow(cell->vertex(vs(3))->point().y(),2)+pow(cell->vertex(vs(3))->point().z(),2);
-			if (ficFlag(vs(1)) == 0) A = C0 - C1 + r1*r1 - r0*r0;
-			else {A = solver->boundary(cell->vertex(vs(1))->info().id()).p[abs(ficFlag(vs(1)))-1]; std::cout << "Boundary pos" << A << std::endl;}
-			if (ficFlag(vs(2)) == 0) B = C0 - C2 + r2*r2 - r0*r0;
-			else {B = solver->boundary(cell->vertex(vs(2))->info().id()).p[abs(ficFlag(vs(2)))-1]; std::cout << "Boundary pos" << B << std::endl;}
-			if (ficFlag(vs(3)) == 0) C = C0 - C3 + r3*r3 - r0*r0;
-			else {C = solver->boundary(cell->vertex(vs(3))->info().id()).p[abs(ficFlag(vs(3)))-1]; std::cout << "Boundary pos" << C << std::endl;}
-
-			ABC << A, B, C;
-
-			// And then Rs.
-			if (ficFlag(vs(1)) == 0) Rs(0) = r1 - r0;
-			else Rs(0) = ficFlag(vs(1)) > 0 ? 0.5 : -0.5;
-			if (ficFlag(vs(2)) == 0) Rs(1) = r2 - r0;
-			else Rs(1) = ficFlag(vs(2)) > 0 ? 0.5 : -0.5; 
-			if (ficFlag(vs(3)) == 0) Rs(2) = r3 - r0;
-			else Rs(2) = ficFlag(vs(3)) > 0 ? 0.5 : -0.5; 
-			
-		}
-        */
 
 		// Calculate the set of the determinants
 		D = M.determinant();
@@ -524,7 +577,7 @@ void TwoPhaseFlowEngine::computePoreBodyRadiusDirect()
 		if (OneVTUU < 0.0) Rin = U/T;
 		else Rin = U / T * (1.0 - sqrt(OneVTUU));
 
-		if (Rin < 0) Rin = U / T * (1.0 + sqrt(OneVTUU));
+		if (Rin < 0) Rin = -Rin;
 
 		cell->info().poreBodyRadius = Rin;
 
