@@ -3593,8 +3593,8 @@ void TwoPhaseFlowEngine::invasionSingleCell(CellHandle cell)
 			invasionSingleCell(nCell);
 		} ///here we merge trapped phase back to reservoir
 		else if ((nCell->info().saturation > localSaturation)) {
-			Real nPcThroat = surfaceTension / cell->info().poreThroatRadius[facet];
-			Real nPcBody = surfaceTension / nCell->info().poreBodyRadius;
+			Real nPcThroat = 2.0 * surfaceTension / cell->info().poreThroatRadius[facet];
+			Real nPcBody = 2.0 * surfaceTension / nCell->info().poreBodyRadius;
 			if ((localPressure - nCell->info().p() > nPcThroat) && (localPressure - nCell->info().p() > nPcBody)) {
 				nCell->info().p() = localPressure;
 				nCell->info().saturation = localSaturation;
@@ -3609,8 +3609,8 @@ void TwoPhaseFlowEngine::invasionSingleCell(CellHandle cell)
 			// 	  }
 			// 	  else continue;
 		} else if ((nCell->info().saturation < localSaturation)) {
-			Real nPcThroat = surfaceTension / cell->info().poreThroatRadius[facet];
-			Real nPcBody = surfaceTension / nCell->info().poreBodyRadius;
+			Real nPcThroat = 2.0 * surfaceTension / cell->info().poreThroatRadius[facet];
+			Real nPcBody = 2.0 * surfaceTension / nCell->info().poreBodyRadius;
 			if ((nCell->info().p() - localPressure < nPcBody) && (nCell->info().p() - localPressure < nPcThroat)) {
 				nCell->info().p() = localPressure;
 				nCell->info().saturation = localSaturation;
