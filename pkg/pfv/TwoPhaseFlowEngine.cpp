@@ -776,6 +776,7 @@ void TwoPhaseFlowEngine::savePhaseVtk(const char* folder, bool withBoundaries)
 	SAVE_CELL_INFO(accumulativeDV)
 	SAVE_CELL_INFO(porosity)
 	SAVE_CELL_INFO(label)
+	SAVE_CELL_INFO(poreBodyRadius)
 }
 
 void TwoPhaseFlowEngine::computePoreThroatRadiusTrickyMethod1()
