@@ -338,6 +338,7 @@ public:
 	Real getMinDrainagePc() const;
 	Real getMaxImbibitionPc() const;
 	Real getSaturation(bool isSideBoundaryIncluded = false) const;
+	Real getSaturationFromThroat(bool isSideBoundaryIncluded = false, unsigned int modelID = 0, bool saveFileFlag = false) const;
 
 	void invasion1(); //with-trap
 	void updateReservoirs1();
@@ -723,6 +724,7 @@ public:
 	.def("getMinDrainagePc",&TwoPhaseFlowEngine::getMinDrainagePc,"Get the minimum entry capillary pressure for the next drainage step.")
 	.def("getMaxImbibitionPc",&TwoPhaseFlowEngine::getMaxImbibitionPc,"Get the maximum entry capillary pressure for the next imbibition step.")
 	.def("getSaturation",&TwoPhaseFlowEngine::getSaturation,(boost::python::arg("isSideBoundaryIncluded")),"Get saturation of entire packing. If isSideBoundaryIncluded=false (default), the pores of side boundary are excluded in saturation calculating; if isSideBoundaryIncluded=true (only in isInvadeBoundary=true drainage mode), the pores of side boundary are included in saturation calculating.")
+	.def("getSaturationFromThroat",&TwoPhaseFlowEngine::getSaturationFromThroat,(boost::python::arg("isSideBoundaryIncluded")),"Get saturation of entire packing from the degree of saturation of throats. If isSideBoundaryIncluded=false (default), the pores of side boundary are excluded in saturation calculating; if isSideBoundaryIncluded=true (only in isInvadeBoundary=true drainage mode), the pores of side boundary are included in saturation calculating.")
 	.def("invasion",&TwoPhaseFlowEngine::invasion,"Run the drainage invasion.")
 	.def("computeCapillaryForce",&TwoPhaseFlowEngine::computeCapillaryForce,(boost::python::arg("addForces")=false,boost::python::arg("permanently")=false),"Compute capillary force. Optionaly add them to body forces, for current iteration or permanently.")
 // 	.def("saveVtk",&TwoPhaseFlowEngine::saveVtk,(boost::python::arg("folder")="./VTK",boost::python::arg("withBoundaries")=false),"Save pressure field in vtk format. Specify a folder name for output.")

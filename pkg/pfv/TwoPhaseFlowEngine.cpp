@@ -3864,6 +3864,100 @@ Real TwoPhaseFlowEngine::getSaturation(bool isSideBoundaryIncluded) const
 	return wVolume / poresVolume;
 }
 
+Real TwoPhaseFlowEngine::getSaturationFromThroat(bool isSideBoundaryIncluded, unsigned int modelID, bool saveFileFlag) const
+{
+	if ((!isInvadeBoundary) && (isSideBoundaryIncluded)) cerr << "In isInvadeBoundary=false drainage, isSideBoundaryIncluded can't set true." << endl;
+	//RTriangulation&     tri = solver->T[solver->currentTes].Triangulation();
+	Real                throatsVolume = 0.0; //total throats volume
+	Real                wVolume = 0.0;     //W-phase volume
+	Real                throatSr = 0.0, throatV = 0.0;    // Degree of saturation and volume of a throat
+	Real                pcPore = 0.0, pcThroat = 0.0, pc = 0.0;  // Entry capillary pressures of a pore and a throat, capillary pressure of NW-W interface
+	//FiniteCellsIterator cellEnd = tri.finite_cells_end();
+	//CellHandle& cell;
+
+	// DEBUG: Open a file to save the throat conditions
+	std::ofstream fileThroatSr;
+
+    char                folder[250];
+	char				filename[250];
+	if (saveFileFlag) {
+		std::cout << "Opening File: "
+	      << "fileThroatSr" << std::endl;
+		sprintf(folder, "%ld", scene->iter);
+		sprintf(filename, "%ld/ThroatDegreeOfSaturation.txt", scene->iter);
+		mkdir(folder, S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
+		fileThroatSr.open(filename, std::ios::trunc);
+		if (!fileThroatSr.is_open()) {
+			std::cerr << "Error opening file ["
+					<< "fileThroatSr" << ']' << std::endl;
+			return 0.0;
+		}
+	}
+
+
+	//for (FiniteCellsIterator cell = tri.finite_cells_begin(); cell != cellEnd; cell++) {
+	for (FlowSolver::VCellIterator cellIt = solver->T[solver->currentTes].cellHandles.begin();
+		cellIt != solver->T[solver->currentTes].cellHandles.end();
+		cellIt++) {
+		CellHandle& cell = *cellIt;
+		
+		if (cell->info().Pcondition) continue;
+		if ((cell->info().isFictious) && (!isSideBoundaryIncluded)) continue;
+		for (int j = 0; j < 4; j++) {
+			CellHandle Ncell = cell->neighbor(j);
+			throatV = solver->volumePoreVoronoiFraction(cell,j); // We call a method from Network.ipp
+			throatsVolume = throatsVolume + 0.5 * throatV; // Multiplied by 0.5 as the volume will be double-counted.
+			pcThroat = 2.0 * surfaceTension / cell->info().poreThroatRadius[j];
+			// Calculate the degree of saturation of the throat
+			if (cell->info().saturation == 1.0 && Ncell->info().saturation == 1.0) {throatSr = 1.0; pc = 0.0; pcPore = 2.0 * surfaceTension / cell->info().poreBodyRadius;}
+			else if (cell->info().saturation == 0.0 && Ncell->info().saturation == 0.0) {throatSr = 0.0; pc = 0.0; pcPore = 2.0 * surfaceTension / cell->info().poreBodyRadius;}
+			else {
+				if (cell->info().saturation == 1.0) {
+					pc = Ncell->info().p() - cell->info().p(); // Ncell is NW and cell is W
+					pcPore = 2.0 * surfaceTension / Ncell->info().poreBodyRadius; // Refer to pore body radius of NW pore
+				} else if (Ncell->info().saturation == 1.0) {
+					pc = cell->info().p() - Ncell->info().p(); // cell is NW and Ncell is W
+					pcPore = 2.0 * surfaceTension / cell->info().poreBodyRadius;
+				} else cerr << "In getSaturationFromThroat, we assume that the cell saturation is 0 or 1." << endl;
+
+				if (pcThroat >= pcPore) {
+					if (modelID == 0) throatSr = (pcThroat - pc) / (pcThroat - pcPore); // Let me start with linear interpolation
+					else if (modelID == 1) {
+						throatSr = ((pcThroat - pc) / (pcThroat - pcPore) + 1.5) * 0.4;
+					} else cerr << "Invalid model ID" << endl;
+					/*
+					if (throatSr*throatSr <= 1) throatSr = sqrt(1 - throatSr*throatSr);
+					else throatSr = 0.0;
+					*/
+				} 
+				else throatSr = 1.0; // In this case, the throat can easily get wet
+
+				if (throatSr > 1.0) throatSr = 1.0;
+				if (throatSr < 0.0) throatSr = 0.0;
+
+			}
+			wVolume = wVolume + 0.5 * throatV * throatSr;
+
+			if (saveFileFlag) {
+				fileThroatSr << cell->info().id << ' ';
+				fileThroatSr << j << ' ';
+				fileThroatSr << Ncell->info().id << ' ';
+				fileThroatSr << cell->info().saturation << ' ';
+				fileThroatSr << Ncell->info().saturation << ' ';
+				fileThroatSr << throatV << ' ';
+				fileThroatSr << throatSr << ' ';
+				fileThroatSr << pc << ' ';
+				fileThroatSr << pcThroat << ' ';
+				fileThroatSr << pcPore << '\n';
+			}
+			
+		}
+
+	}
+	if (saveFileFlag) fileThroatSr.close();
+	return wVolume / throatsVolume;
+}
+
 ///compute forces
 void TwoPhaseFlowEngine::computeFacetPoreForcesWithCache(bool onlyCache)
 {
