@@ -176,6 +176,7 @@ void TwoPhaseFlowEngine::initialization()
 	computeSolidLine();      //save cell->info().solidLine[j][y]
 	initializeReservoirs();  //initial pressure, reservoir flags and local pore saturation
 	if (isCellLabelActivated) updateCellLabel();
+	if (isLiquidBridgeConsidered) postLoad(*this);
 	solver->noCache = true;
 }
 
@@ -3864,19 +3865,21 @@ Real TwoPhaseFlowEngine::getSaturation(bool isSideBoundaryIncluded) const
 	return wVolume / poresVolume;
 }
 
-Real TwoPhaseFlowEngine::getSaturationFromThroat(bool isSideBoundaryIncluded, unsigned int modelID, bool saveFileFlag) const
+Real TwoPhaseFlowEngine::getSaturationFromThroat(bool isSideBoundaryIncluded, unsigned int modelID, bool saveFileFlag)
 {
 	if ((!isInvadeBoundary) && (isSideBoundaryIncluded)) cerr << "In isInvadeBoundary=false drainage, isSideBoundaryIncluded can't set true." << endl;
-	//RTriangulation&     tri = solver->T[solver->currentTes].Triangulation();
+	RTriangulation&     Tri = solver->T[solver->currentTes].Triangulation();
 	Real                throatsVolume = 0.0; //total throats volume
 	Real                wVolume = 0.0;     //W-phase volume
 	Real                throatSr = 0.0, throatV = 0.0;    // Degree of saturation and volume of a throat
 	Real                pcPore = 0.0, pcThroat = 0.0, pc = 0.0;  // Entry capillary pressures of a pore and a throat, capillary pressure of NW-W interface
+	Real				R1 = 0.0, R2 = 0.0, D = 0.0, P = 0.0, Dinterpol = 0.0, Pinterpol = 0.0;
+	int 				currentIndexes[4]; // Required for capillary data interpolation
 	//FiniteCellsIterator cellEnd = tri.finite_cells_end();
 	//CellHandle& cell;
 
 	// DEBUG: Open a file to save the throat conditions
-	std::ofstream fileThroatSr;
+	std::ofstream fileThroatSr, fileLiqBridgeV;
 
     char                folder[250];
 	char				filename[250];
@@ -3891,6 +3894,18 @@ Real TwoPhaseFlowEngine::getSaturationFromThroat(bool isSideBoundaryIncluded, un
 			std::cerr << "Error opening file ["
 					<< "fileThroatSr" << ']' << std::endl;
 			return 0.0;
+		}
+
+		if (isLiquidBridgeConsidered) {
+			std::cout << "Opening File: "
+			  << "fileLiqBridgeV" << std::endl;
+			sprintf(filename, "%ld/LiquidBridgeVolume.txt", scene->iter);
+			fileLiqBridgeV.open(filename, std::ios::trunc);
+			if (!fileLiqBridgeV.is_open()) {
+				std::cerr << "Error opening file ["
+						<< "fileLiqBridgeV" << ']' << std::endl;
+				return 0.0;
+			}
 		}
 	}
 
@@ -3955,6 +3970,54 @@ Real TwoPhaseFlowEngine::getSaturationFromThroat(bool isSideBoundaryIncluded, un
 
 	}
 	if (saveFileFlag) fileThroatSr.close();
+
+	// Now add liquid bridge volumes if isLiquidBridgeConsidered is ON
+	if (isLiquidBridgeConsidered) {
+		FiniteEdgesIterator ed_it = Tri.finite_edges_begin();
+		for (; ed_it != Tri.finite_edges_end(); ed_it++) {
+			if (detectBridge(ed_it) == true) {
+				const VertexHandle& vi1 = (ed_it->first)->vertex(ed_it->second);
+				const VertexHandle& vi2 = (ed_it->first)->vertex(ed_it->third);
+				// CHECK: there is a really large radius ratio between a wall and a particle -> This would give zero liquid bridge volume.
+				// Thus, currently I haven't considered checking isSideBoundaryIncluded flag as it doesnt give a difference in the result.
+				// But in reality there should be a liquid bridge between a wall and a particle?
+				R1 = std::min(sqrt(vi1->point().weight()), sqrt(vi2->point().weight()));
+				R2 = std::max(sqrt(vi1->point().weight()), sqrt(vi2->point().weight()));
+				
+				D = sqrt( (vi1->point().point() - vi2->point().point()).squared_length() ) - R1 - R2; // CHECK: Does this work in periodic?
+				// To obtain the air pressure, check a cell containing the edge and get a pressure
+				// If detectBridge(ed_it) is True, all the surrounding cells are dry and should have the same air pressure
+				// So it doesn't matter which pore is checked
+				P = Tri.incident_cells(*ed_it)->info().p() - bndCondValue[2]; // FIX ME: This needs to be re-visited. we could assign liquid bridge pressure to handle this better.
+				if (D < 0.0) D = 0.0; // If there is any overlap, we assume that the particles are so stiff that we can ignore the overlap for the liquid bridge consideration
+				if (P < 0.0) P = 0.0;
+				Dinterpol = D / R2;
+				Pinterpol = P * (R2 / surfaceTension); // Normalised capillary pressure (in terms of pair)
+
+				//If P=0, we use null solution
+				currentIndexes[0]=currentIndexes[1]=currentIndexes[2]=currentIndexes[3]=0;
+				MeniscusParameters solution(
+				        Pinterpol ? capillary->interpolate(R1, R2, Dinterpol, Pinterpol, currentIndexes) : MeniscusParameters());
+
+				// meniscus volume
+				Real Vinterpol = solution.V * pow(R2, 3); // solution.V is non-dimensional so need to convert this.
+				// CHECK ME: There could be some overlap between liquid bridges - we need to avoid double-counted water volume.
+				wVolume = wVolume + Vinterpol;
+
+				if (saveFileFlag) {
+					fileLiqBridgeV << vi1->info().id() << ' ';
+					fileLiqBridgeV << vi2->info().id() << ' ';
+					fileLiqBridgeV << R1 << ' ';
+					fileLiqBridgeV << R2 << ' ';
+					fileLiqBridgeV << D << ' ';
+					fileLiqBridgeV << P << ' ';
+					fileLiqBridgeV << Vinterpol << '\n';
+				}
+			}
+		}
+
+		if (saveFileFlag) fileLiqBridgeV.close();
+	}
 	return wVolume / throatsVolume;
 }
 
@@ -4080,6 +4143,21 @@ bool TwoPhaseFlowEngine::detectBridge(RTriangulation::Finite_edges_iterator& edg
 		}
 		return dryBridgeExist;
 	}
+}
+
+void TwoPhaseFlowEngine::postLoad(TwoPhaseFlowEngine&)
+{
+	capillary = shared_ptr<capillarylaw>(new capillarylaw);
+	capillary->fill(("M(r=1)" + suffCapFiles).c_str());
+	capillary->fill(("M(r=1.1)" + suffCapFiles).c_str());
+	capillary->fill(("M(r=1.25)" + suffCapFiles).c_str());
+	capillary->fill(("M(r=1.5)" + suffCapFiles).c_str());
+	capillary->fill(("M(r=1.75)" + suffCapFiles).c_str());
+	capillary->fill(("M(r=2)" + suffCapFiles).c_str());
+	capillary->fill(("M(r=3)" + suffCapFiles).c_str());
+	capillary->fill(("M(r=4)" + suffCapFiles).c_str());
+	capillary->fill(("M(r=5)" + suffCapFiles).c_str());
+	capillary->fill(("M(r=10)" + suffCapFiles).c_str());
 }
 
 bool TwoPhaseFlowEngine::isCellNeighbor(unsigned int cell1, unsigned int cell2) const

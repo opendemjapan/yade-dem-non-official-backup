@@ -19,6 +19,7 @@
 #ifdef TWOPHASEFLOW
 #include "FlowEngine_TwoPhaseFlowEngineT.hpp"
 #include <Eigen/SparseLU>
+#include <pkg/dem/Law2_ScGeom_CapillaryPhys_Capillarity.hpp>
 
 #ifdef LINSOLV
 #include <cholmod.h>
@@ -298,6 +299,7 @@ public:
 	bool                             imposeDeformationFluxTPFSwitch = false;
 	Real                             totalCellVolume;
 	vector<shared_ptr<PhaseCluster>> clusters; // the list of clusters
+	shared_ptr<capillarylaw> capillary; // To calculate the pendular bridge properties for various radius ratios, particle distances, and capillary pressures 
 
 	//We can overload every functions of the base engine to make it behave differently
 	//if we overload action() like this, this engine is doing nothing in a standard timestep, it can still have useful functions
@@ -338,7 +340,7 @@ public:
 	Real getMinDrainagePc() const;
 	Real getMaxImbibitionPc() const;
 	Real getSaturation(bool isSideBoundaryIncluded = false) const;
-	Real getSaturationFromThroat(bool isSideBoundaryIncluded = false, unsigned int modelID = 0, bool saveFileFlag = false) const;
+	Real getSaturationFromThroat(bool isSideBoundaryIncluded = false, unsigned int modelID = 0, bool saveFileFlag = false);
 
 	void invasion1(); //with-trap
 	void updateReservoirs1();
@@ -427,6 +429,7 @@ public:
 		return bridgeIds;
 	}
 	bool detectBridge(RTriangulation::Finite_edges_iterator& edge);
+	void postLoad(TwoPhaseFlowEngine&); // Fill in the table of capillary information
 
 	//Library TwoPhaseFlow
 	Real getKappa(int numberFacets) const;
@@ -674,6 +677,10 @@ public:
 	((bool, computeForceActivated, true,,"Activate capillary force computation. WARNING: turning off means capillary force is not computed at all, but the drainage can still work."))
 	((bool, isDrainageActivated, true,, "Activates drainage."))
 	((bool, isImbibitionActivated, false,, "Activates imbibition."))
+
+    // Pendular bridge related TM
+	((string,suffCapFiles,"",,"Capillary files suffix: M(r=X)suffCapFiles"))
+	((bool, isLiquidBridgeConsidered, false,, "Considers liquid bridges."))
 
 	
 	,/*TwoPhaseFlowEngineT()*/,
