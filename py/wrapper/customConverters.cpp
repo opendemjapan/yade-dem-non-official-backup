@@ -84,7 +84,7 @@ struct custom_Se3r_from_seq {
 	}
 };
 
-
+/*
 struct custom_OpenMPAccumulator_to_float {
 #if (YADE_REAL_BIT <= 64)
 	static PyObject* convert(const OpenMPAccumulator<Real>& acc) { return boost::python::incref(PyFloat_FromDouble(acc.get())); }
@@ -92,6 +92,7 @@ struct custom_OpenMPAccumulator_to_float {
 	static PyObject* convert(const OpenMPAccumulator<Real>& acc) { return ArbitraryReal_to_python<Real>::convert(acc.get()); }
 #endif
 };
+*/
 struct custom_OpenMPAccumulator_from_float {
 	custom_OpenMPAccumulator_from_float()
 	{
@@ -362,7 +363,7 @@ try {
 	boost::python::to_python_converter<y::Se3r, y::custom_se3_to_tuple>();
 
 	y::custom_OpenMPAccumulator_from_float();
-	boost::python::to_python_converter<y::OpenMPAccumulator<y::Real>, y::custom_OpenMPAccumulator_to_float>();
+	//boost::python::to_python_converter<y::OpenMPAccumulator<y::Real>, y::custom_OpenMPAccumulator_to_float>();
 	y::custom_OpenMPAccumulator_from_int();
 	boost::python::to_python_converter<y::OpenMPAccumulator<int>, y::custom_OpenMPAccumulator_to_int>();
 	// todo: OpenMPAccumulator<int>
