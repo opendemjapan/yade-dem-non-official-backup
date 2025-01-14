@@ -2,6 +2,7 @@
 
 import os, sys
 from testGuiHelper import TestGUIHelper
+yade.log.setLevel("Default", yade.log.ERROR)
 
 TriaxialTest(noFiles=True).load()
 

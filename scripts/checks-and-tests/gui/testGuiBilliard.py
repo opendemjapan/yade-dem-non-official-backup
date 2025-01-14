@@ -3,6 +3,7 @@
 
 from testGuiHelper import TestGUIHelper
 
+yade.log.setLevel("Default", yade.log.ERROR)
 scr = TestGUIHelper("Billiard")
 
 massBall = 1.0
