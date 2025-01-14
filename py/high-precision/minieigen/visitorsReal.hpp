@@ -8,6 +8,9 @@
 #pragma once
 #include "common.hpp"
 
+#include <lib/base/LoggingUtils.hpp>
+CREATE_CPP_LOCAL_LOGGER("RealVisitor.cpp"); // we can do this even though it's a .hpp file, because this file is included only once in _ExposeMathReal.cpp (and could be moved there)
+
 template <typename RealT, int Level = ::yade::math::levelOfRealHP<RealT>>
 class RealVisitor : public py::def_visitor<RealVisitor<RealT>> {
 

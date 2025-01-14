@@ -9,6 +9,9 @@
 #include <lib/high-precision/MathComplexFunctions.hpp>
 #include "common.hpp"
 
+#include <lib/base/LoggingUtils.hpp>
+CREATE_CPP_LOCAL_LOGGER("RealVisitor.cpp"); // we can do this even though it's a .hpp file, because this file is included only once in _ExposeMathReal.cpp (and could be moved there)
+
 template <typename ComplexT, int Level = ::yade::math::levelOfComplexHP<ComplexT>>
 class ComplexVisitor : public py::def_visitor<ComplexVisitor<ComplexT>> {
 	typedef typename ComplexT::value_type             RealT;
