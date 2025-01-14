@@ -708,7 +708,9 @@ class SimpleTests(unittest.TestCase):
 		self.checkRelativeComplexError(HPn.abs(HPn.Complex(r1, r2)), abs(MPn.mpc(r1, r2)), functionName="Complex abs")
 
 		self.checkRelativeError(HPn.arg(HPn.Complex(r1, r2)), MPn.phase(MPn.mpc(r1, r2)), functionName="Complex arg")
-		self.checkRelativeError(HPn.squaredNorm(HPn.Complex(r1, r2)), MPn.norm(MPn.mpc(r1, r2)) * MPn.norm(MPn.mpc(r1, r2)), functionName="Complex norm")
+		self.checkRelativeError(
+		        HPn.squaredNorm(HPn.Complex(r1, r2)), MPn.norm(MPn.mpc(r1, r2)) * MPn.norm(MPn.mpc(r1, r2)), functionName="Complex norm"
+		)
 		# for now skip testing C++ std::proj, see note in py/tests/testMathHelper.py
 		self.checkRelativeComplexError(HPn.polar(r1, r2), MPn.rect(r1, r2), functionName="Complex polar")
 
@@ -782,7 +784,7 @@ class SimpleTests(unittest.TestCase):
 		#print("zz:",hex(id(zz)))
 		#print("mpmath:",hex(id(mpmath)))
 		a = HPn.Var()
-		if(type(a.val) != float):
+		if (type(a.val) != float):
 			a.val = zz
 			if (not self.testRecordingMode):
 				self.assertEqual(MPn.mp.dps, self.digs0 + mth.RealHPConfig.extraStringDigits10)
@@ -879,17 +881,17 @@ class SimpleTests(unittest.TestCase):
 		self.checkRelativeError(a.val, -71.23, 0.01)
 		a.val = 10
 		self.checkRelativeError(a.val, 10)
-		a.val=1
-		self.checkRelativeError(a.val,1)
-		a.val=1.5
-		self.checkRelativeError(a.val,1.5)
-		if(type(a.val) != float):
-			a.val="1.5"
-			self.checkRelativeError(a.val,1.5)
-		a.val=HPn.Real("1.5")
-		self.checkRelativeError(a.val,MPn.mpf(1.5))
+		a.val = 1
+		self.checkRelativeError(a.val, 1)
+		a.val = 1.5
+		self.checkRelativeError(a.val, 1.5)
+		if (type(a.val) != float):
+			a.val = "1.5"
+			self.checkRelativeError(a.val, 1.5)
+		a.val = HPn.Real("1.5")
+		self.checkRelativeError(a.val, MPn.mpf(1.5))
 		self.checkRelativeComplexError(a.cpl, -71.23 + 33.23j, 0.01)
-		if(type(a.cpl) != complex):
+		if (type(a.cpl) != complex):
 			a.cpl = MPn.mpc("1", "-1")
 			self.checkRelativeComplexError(a.cpl, 1 - 1j, 1e-15)
 			self.checkRelativeComplexError(a.cpl, MPn.mpc("1", "-1"))
