@@ -6,6 +6,7 @@
 *************************************************************************/
 
 #pragma once
+#include <lib/high-precision/MathComplexFunctions.hpp>
 #include "common.hpp"
 
 template <typename ComplexT, int Level = ::yade::math::levelOfComplexHP<ComplexT>>
@@ -184,7 +185,7 @@ private:
 
 	static std::string __str__(const py::object& obj)
 	{
-		const ComplexT& self = py::extract<ComplexT>(obj)();
+		const ComplexT self = py::extract<ComplexT>(obj)();
 		if(self.imag() >= 0) {
 			return "(" + ::yade::math::toStringHP(self.real()) + "+" + ::yade::math::toStringHP(self.imag()) + "j)";
 		} else {
@@ -193,12 +194,12 @@ private:
 	}
 	static std::string __repr__(const py::object& obj)
 	{
-		const ComplexT& self = py::extract<ComplexT>(obj)();
+		const ComplexT self = py::extract<ComplexT>(obj)();
 		return std::string(object_class_name(obj) + "(") + ::yade::minieigenHP::numToStringHP(self.real()) + "," + ::yade::minieigenHP::numToStringHP(self.imag()) + ")";
 	}
 	static py::tuple _mpc_(const py::object& obj)
 	{
-		const ComplexT& val = py::extract<ComplexT>(obj)();
+		const ComplexT val = py::extract<ComplexT>(obj)();
 
 		static thread_local bool first=true;
 		if(first) {

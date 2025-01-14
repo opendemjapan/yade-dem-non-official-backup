@@ -195,17 +195,17 @@ private:
 
 	static std::string __str__(const py::object& obj)
 	{
-		const RealT& self = py::extract<RealT>(obj)();
+		const RealT self = py::extract<RealT>(obj)();
 		return ::yade::math::toStringHP(self);
 	}
 	static std::string __repr__(const py::object& obj)
 	{
-		const RealT& self = py::extract<RealT>(obj)();
+		const RealT self = py::extract<RealT>(obj)();
 		return std::string(object_class_name(obj) + "(") + ::yade::minieigenHP::numToStringHP(self) + ")";
 	}
 	static py::tuple _mpf_(const py::object& obj)
 	{
-		const RealT& val = py::extract<RealT>(obj)();
+		const RealT val = py::extract<RealT>(obj)();
 
 		static thread_local bool first=true;
 		if(first) {
