@@ -10,6 +10,8 @@
 
 #include <lib/base/LoggingUtils.hpp>
 CREATE_CPP_LOCAL_LOGGER("RealVisitor.hpp"); // we can do this even though it's a .hpp file, because this file is included only once in _ExposeMathReal.cpp (and could be moved there)
+// To see debug messages from constructors use command:
+//    yade.log.setLevel("RealVisitor.hpp", 4)
 
 template <typename RealT, int Level = ::yade::math::levelOfRealHP<RealT>>
 class RealVisitor : public py::def_visitor<RealVisitor<RealT>> {
@@ -18,6 +20,9 @@ public:
 	template <class PyClass> void visit(PyClass& cl) const
 	{
 		cl.def("__init__", py::make_constructor(&RealVisitor::fromObj, py::default_call_policies(), (py::arg("obj")))) // mpmath support
+#if (YADE_REAL_BIT >= 80)
+		        .def("__init__", py::make_constructor(&RealVisitor::fromRealT, py::default_call_policies(), (py::arg("z"))))
+#endif
 		        .def("__init__", py::make_constructor(&RealVisitor::fromDouble, py::default_call_policies(), (py::arg("d"))))
 		        .def("__init__", py::make_constructor(&RealVisitor::fromInt, py::default_call_policies(), (py::arg("i"))))
 		        .def("__init__", py::make_constructor(&RealVisitor::fromString, py::default_call_policies(), (py::arg("str"))))
@@ -108,39 +113,31 @@ private:
 	static RealT* fromObj(const py::object& obj) // mpmath support
 	{
 		RealT* ret = new RealT(::yade::math::fromStringRealHP<RealT>(py::extract<std::string>(obj.attr("__str__")())));
-
-		static thread_local bool first=true;
-		if(first) {
-		//	std::cerr << "Warning: attempting to initialise Real from boost::python::object type. This is the *slowest* construction method!\n";
-		//	std::cerr << "Try to use yade.math.Real(" << ::yade::minieigenHP::numToStringHP(*ret) << ") directly instead.\n";
-			//first = false;
-		}
-
+		LOG_TIMED_4_INFO(1s, "Constructing Real from slow mpmath.mpf(…). Better to use " << ::yade::minieigenHP::numToStringHP(*ret) << " instead.");
 		return ret;
 	}
 	static RealT* fromString(const std::string& str)
 	{
-		//std::cerr << "Warning: converting from string \"" << str << "\" ! But working with yade.math.Real(…) is faster.\n";
 		RealT* ret = new RealT(::yade::math::fromStringRealHP<RealT, Level>(str));
+		LOG_TIMED_4_INFO(1s, "Constructing Real from string, got: " << ::yade::minieigenHP::numToStringHP(*ret));
+		return ret;
+	}
+	static RealT* fromRealT(const RealT& d)
+	{
+		RealT* ret = new RealT(d);
+		LOG_TIMED_4_INFO(1s, "Constructing Real from RealT, got: " << ::yade::minieigenHP::numToStringHP(*ret) << ", good.");
 		return ret;
 	}
 	static RealT* fromDouble(const double& d)
 	{
 		RealT* ret = new RealT(d);
-
-		static thread_local bool first=true;
-		if(first) {
-		//	std::cerr << "Warning: initialising Real high precision type with python float type " << d << " which has smaller precision.\n";
-		//	std::cerr << "The last digits of " << ::yade::minieigenHP::numToStringHP(*ret) << " are incorrect! To avoid this problem use a string argument instead.\n";
-			//first = false;
-		}
-
+		LOG_TIMED_4_INFO(1s, "Constructing Real from python float, got: " << ::yade::minieigenHP::numToStringHP(*ret));
 		return ret;
 	}
 	static RealT* fromInt(const int& i)
 	{
-		//std::cerr << "Warning: converting from int \"" << i << "\"\n";
 		RealT* ret = new RealT(i);
+		LOG_TIMED_4_INFO(1s, "Constructing Real from python int, got: " << ::yade::minieigenHP::numToStringHP(*ret));
 		return ret;
 	}
 
@@ -196,24 +193,12 @@ private:
 	}
 	static double      toFloat(const RealT& a)
 	{
-
-		static thread_local bool first=true;
-		if(first) {
-		//	std::cerr << "Warning: converting " << ::yade::minieigenHP::numToStringHP(a) << " to python float and losing precision! Try to work with yade.math.Real(…) instead.\n";
-			//first = false;
-		}
-
+		LOG_TIMED_3_WARN(1s, "Converting " << ::yade::minieigenHP::numToStringHP(a) << " to python float and losing precision! Try to work with Real(…) instead.\n");
 		return static_cast<double>(a);
 	}
 	static long int      toInt(const RealT& a)
 	{
-
-		static thread_local bool first=true;
-		if(first) {
-		//	std::cerr << "Warning: converting " << ::yade::minieigenHP::numToStringHP(a) << " to python int and losing fractional part! Try to work with yade.math.Real(…) instead.\n";
-			//first = false;
-		}
-
+		LOG_TIMED_3_WARN(1s, "Converting " << ::yade::minieigenHP::numToStringHP(a) << " to python int and losing precision! Try to work with Real(…) instead.\n");
 		return static_cast<long int>(a);
 	}
 
@@ -231,11 +216,7 @@ private:
 	{
 		const RealT val = py::extract<RealT>(obj)();
 
-		static thread_local bool first=true;
-		if(first) {
-		//	std::cerr << "Warning: converting " << ::yade::minieigenHP::numToStringHP(val) << " to python mpmath! But working with yade.math.Real(…) is faster.\n";
-			first = false;
-		}
+		LOG_TIMED_4_INFO(1s, "Exporting Real " << ::yade::minieigenHP::numToStringHP(val) << " to slow mpmath. Try to avoid this by working directly with Real(…)");
 
 		py::object mpmath = prepareMpmath<RealT>::work();
 		if (yade::math::isnan(val)) { // mpmath does not tolerate '-nan' values. So any NaN will be a "nan".
