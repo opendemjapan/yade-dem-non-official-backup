@@ -43,6 +43,7 @@ template <typename Rr> struct prepareMpmath {
 // So python conversions of RealHP<N> for different precisions is questionable.
 // Not a big problem, because N>=2 is supposed to be used only in critical C++ sections where better calculations are necessary. And not much with python, only for debugging when necessary.
 
+/*
 template <typename ArbitraryReal> struct ArbitraryReal_to_python {
 	static PyObject* convert(const ArbitraryReal& val)
 	{
@@ -56,18 +57,21 @@ template <typename ArbitraryReal> struct ArbitraryReal_to_python {
 		}
 	}
 };
+*/
 
 // https://www.boost.org/doc/libs/1_71_0/libs/python/doc/html/faq/how_can_i_automatically_convert_.html
 template <typename ArbitraryReal> struct ArbitraryReal_from_python {
 	ArbitraryReal_from_python() { boost::python::converter::registry::push_back(&convertible, &construct, boost::python::type_id<ArbitraryReal>()); }
 	static void* convertible(PyObject* obj_ptr)
 	{
+	//	std::cerr << "Warning: ArbitraryReal_from_python::convertible\n";
 		// using long strings or mpmath.mpf(…) object is the only way to get higher precision numbers into C++
 		// The line below quickly accepts whatever python is able to convert into float, fortunately this also works for mpmath.mpf(…)
 		// this can not work with val=0.123123123123123123123333312312333333123123123, the extra digits are cut-off by python before it reaches this function
 		PyFloat_AsDouble(obj_ptr);
 		// This quickly returns when argument wasn't a string.
 		if (PyErr_Occurred() == nullptr) return obj_ptr;
+	//	std::cerr << "Warning: ArbitraryReal_from_python::convertible (2nd try)\n";
 		PyErr_Clear();
 		// The quick way didn't work. There was an error, so let's clear it. And check if that is a string with a valid number inside.
 		// This is a little more expensive. But it is used very rarely - only when user writes a python line like val="0.123123123123123123123333312312333333123123123"
@@ -78,8 +82,11 @@ template <typename ArbitraryReal> struct ArbitraryReal_from_python {
 		// Must reach end of string .eof(), otherwise it means there were illegal characters
 		return ((not ss.fail()) and (ss.eof())) ? obj_ptr : nullptr;
 	}
-	static void construct(PyObject* obj_ptr, boost::python::converter::rvalue_from_python_stage1_data* data)
+	// NOTE: The ::boost::enable_if_c is here to make sure that ArbitraryReal_from_python::construct DOES NOT EXIST for type 'double'
+	//       and produces compilation error if someone tries to use it. This is because python handles 'double' type natively.
+	static typename ::boost::enable_if_c<not std::is_same<double, ArbitraryReal>::value, void>::type construct(PyObject* obj_ptr, boost::python::converter::rvalue_from_python_stage1_data* data)
 	{
+	//	std::cerr << "Warning: ArbitraryReal_from_python::construct\n";
 		prepareMpmath<ArbitraryReal>::work();
 		std::istringstream ss { ::boost::python::call_method<std::string>(obj_ptr, "__str__") };
 
@@ -96,6 +103,7 @@ template <typename ArbitraryReal> struct ArbitraryReal_from_python {
 /*************************       Complex        **************************/
 /*************************************************************************/
 
+/*
 template <typename ArbitraryComplex> struct ArbitraryComplex_to_python {
 	static PyObject* convert(const ArbitraryComplex& val)
 	{
@@ -108,21 +116,25 @@ template <typename ArbitraryComplex> struct ArbitraryComplex_to_python {
 		return boost::python::incref(result.ptr());
 	}
 };
+*/
 
 // https://www.boost.org/doc/libs/1_71_0/libs/python/doc/html/faq/how_can_i_automatically_convert_.html
 template <typename ArbitraryComplex> struct ArbitraryComplex_from_python {
 	ArbitraryComplex_from_python() { boost::python::converter::registry::push_back(&convertible, &construct, boost::python::type_id<ArbitraryComplex>()); }
 	static void* convertible(PyObject* obj_ptr)
 	{
+	//	std::cerr << "Warning: ArbitraryComplex_from_python::convertible\n";
 		// only python complex or mpmath.mpc(…) objects are supoprted. Strings are not parsed.
 		// However a simple workaround is to write mpmath.mpc("1.211213123123123123123123123","-124234234.111")
 		PyComplex_AsCComplex(obj_ptr);
 		if (PyErr_Occurred() == nullptr) return obj_ptr;
+	//	std::cerr << "Warning: ArbitraryComplex_from_python::convertible (2nd try)\n";
 		PyErr_Clear();
 		return nullptr;
 	}
 	static void construct(PyObject* obj_ptr, boost::python::converter::rvalue_from_python_stage1_data* data)
 	{
+	//	std::cerr << "Warning: ArbitraryComplex_from_python::construct\n";
 		prepareMpmath<typename ArbitraryComplex::value_type>::work();
 		std::istringstream ss_real { ::boost::python::call_method<std::string>(
 			::boost::python::expect_non_null(PyObject_GetAttrString(obj_ptr, "real")), "__str__") };
@@ -226,7 +238,7 @@ namespace minieigenHP {
 				return numToStringHP(num.real()) + (num.imag() > 0 ? "+" : "") + numToStringHP(num.imag()) + "j";
 			} else {
 				// make sure it is copy-pasteable without loss of precision
-				return "mpc(" + numToStringHP(num.real()) + "," + numToStringHP(num.imag()) + ")";
+				return "Complex(" + numToStringHP(num.real()) + "," + numToStringHP(num.imag()) + ")";
 			}
 		}
 		// only imaginary is non-zero: skip the real part
@@ -234,13 +246,13 @@ namespace minieigenHP {
 			if (isPythonPrecisionEnough) {
 				return numToStringHP(num.imag()) + "j";
 			} else {
-				return "mpc(\"0\"," + numToStringHP(num.imag()) + ")";
+				return "Complex(\"0\"," + numToStringHP(num.imag()) + ")";
 			}
 		}
 		if (isPythonPrecisionEnough) {
 			return numToStringHP(num.real());
 		} else {
-			return "mpc(" + numToStringHP(num.real()) + ",\"0\")";
+			return "Complex(" + numToStringHP(num.real()) + ",\"0\")";
 		}
 	}
 
