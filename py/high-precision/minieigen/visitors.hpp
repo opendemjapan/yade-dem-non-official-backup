@@ -1,6 +1,6 @@
 /*************************************************************************
 *  2012-2020 Václav Šmilauer                                             *
-*  2020      Janek Kozicki                                               *
+*  2020-2025 Janek Kozicki                                               *
 *                                                                        *
 *  This program is free software; it is licensed under the terms of the  *
 *  GNU General Public License v2 or later. See file LICENSE for details. *
@@ -265,8 +265,6 @@ template <typename VectorT> class VectorVisitor : public py::def_visitor<VectorV
 	typedef Eigen::Matrix<Scalar, 6, 1>                                                   CompatVec6;
 	typedef Eigen::Matrix<Scalar, Eigen::Dynamic, 1>                                      CompatVecX;
 	enum { Dim = VectorT::RowsAtCompileTime };
-	static const constexpr bool isComplex = ::yade::math::isComplex<Scalar>;
-//	typedef typename std::conditional<::yade::math::isComplex<Scalar>, std::complex<double>, double>::type ComplexOrDouble;
 
 public:
 	template <class PyClass> void visit(PyClass& cl) const
@@ -320,11 +318,8 @@ private:
 	template <typename VectorT2, class PyClass, typename boost::enable_if_c<VectorT2::RowsAtCompileTime == 2, int>::type = 0>
 	static void visit_special_sizes(PyClass& cl)
 	{
-		cl.def("__init__", py::make_constructor(&VectorVisitor::fromStrV2, py::default_call_policies(), (py::arg("str1"), py::arg("str2"))));
-//		if (std::numeric_limits<RealT>::digits10 >= 18) {
-//			cl.def(py::init<ComplexOrDouble, ComplexOrDouble>((py::arg("x"), py::arg("y"))));
-//		}
-		cl.def(py::init<typename VectorT2::Scalar, typename VectorT2::Scalar>((py::arg("x"), py::arg("y"))))
+		cl.def("__init__", py::make_constructor(&VectorVisitor::fromStrV2, py::default_call_policies(), (py::arg("str1"), py::arg("str2"))))
+		        .def(py::init<typename VectorT2::Scalar, typename VectorT2::Scalar>((py::arg("x"), py::arg("y"))))
 		        .add_static_property("UnitX", &VectorVisitor::Vec2_UnitX)
 		        .add_static_property("UnitY", &VectorVisitor::Vec2_UnitY);
 	}
@@ -340,12 +335,8 @@ private:
 	template <typename VectorT2, class PyClass, typename boost::enable_if_c<VectorT2::RowsAtCompileTime == 3, int>::type = 0>
 	static void visit_special_sizes(PyClass& cl)
 	{
-		cl.def("__init__", py::make_constructor(&VectorVisitor::fromStrV3, py::default_call_policies(), (py::arg("str1"), py::arg("str2"), py::arg("str3"))));
-//		if (std::numeric_limits<RealT>::digits10 >= 18) {
-//			cl.def(py::init<ComplexOrDouble, ComplexOrDouble, ComplexOrDouble>(
-//			       (py::arg("x") = Scalar(0), py::arg("y") = Scalar(0), py::arg("z") = Scalar(0))));
-//		}
-		cl.def(py::init<typename VectorT2::Scalar, typename VectorT2::Scalar, typename VectorT2::Scalar>(
+		cl.def("__init__", py::make_constructor(&VectorVisitor::fromStrV3, py::default_call_policies(), (py::arg("str1"), py::arg("str2"), py::arg("str3"))))
+		        .def(py::init<typename VectorT2::Scalar, typename VectorT2::Scalar, typename VectorT2::Scalar>(
 		               (py::arg("x") = Scalar(0), py::arg("y") = Scalar(0), py::arg("z") = Scalar(0))))
 		        .def("cross", &VectorVisitor::cross) // cross-product only meaningful for 3-sized vectors
 		        .add_static_property("UnitX", &VectorVisitor::Vec3_UnitX)
@@ -380,12 +371,8 @@ private:
 	template <typename VectorT2, class PyClass, typename boost::enable_if_c<VectorT2::RowsAtCompileTime == 4, int>::type = 0>
 	static void visit_special_sizes(PyClass& cl)
 	{
-		cl.def("__init__", py::make_constructor(&VectorVisitor::fromStrV4, py::default_call_policies(), (py::arg("str1"), py::arg("str2"), py::arg("str3"), py::arg("str4"))));
-//		if (std::numeric_limits<RealT>::digits10 >= 18) {
-//		        cl.def(py::init<ComplexOrDouble, ComplexOrDouble, ComplexOrDouble, ComplexOrDouble>(
-//			        (py::arg("v0"), py::arg("v1"), py::arg("v2"), py::arg("v3"))));
-//		}
-		cl.def(py::init<typename VectorT2::Scalar, typename VectorT2::Scalar, typename VectorT2::Scalar, typename VectorT2::Scalar>(
+		cl.def("__init__", py::make_constructor(&VectorVisitor::fromStrV4, py::default_call_policies(), (py::arg("str1"), py::arg("str2"), py::arg("str3"), py::arg("str4"))))
+		        .def(py::init<typename VectorT2::Scalar, typename VectorT2::Scalar, typename VectorT2::Scalar, typename VectorT2::Scalar>(
 		        (py::arg("v0"), py::arg("v1"), py::arg("v2"), py::arg("v3"))));
 	}
 	static CompatVec4* fromStrV4(const std::string& s1, const std::string& s2, const std::string& s3, const std::string& s4)
@@ -520,8 +507,6 @@ template <typename MatrixT> class MatrixVisitor : public py::def_visitor<MatrixV
 	typedef Eigen::Matrix<Scalar, Eigen::Dynamic, Eigen::Dynamic>         CompatMatX;
 	typedef Eigen::Matrix<Scalar, Eigen::Dynamic, 1>                      CompatVecX;
 	enum { Dim = MatrixT::RowsAtCompileTime };
-	static const constexpr bool isComplex = ::yade::math::isComplex<Scalar>;
-//	typedef typename std::conditional<isComplex, std::complex<double>, double>::type ComplexOrDouble;
 
 public:
 	template <class PyClass> void visit(PyClass& cl) const
@@ -653,19 +638,6 @@ private:
 		                py::arg("m20"),
 		                py::arg("m21"),
 		                py::arg("m22"))))
-//		       .def("__init__",
-//		       py::make_constructor(
-//		               &MatrixVisitor::Mat3_fromElementFloats,
-//		               py::default_call_policies(),
-//		               (py::arg("m00"),
-//		                py::arg("m01"),
-//		                py::arg("m02"),
-//		                py::arg("m10"),
-//		                py::arg("m11"),
-//		                py::arg("m12"),
-//		                py::arg("m20"),
-//		                py::arg("m21"),
-//		                py::arg("m22"))))
 		        .def("__init__",
 		             py::make_constructor(
 		                     &MatrixVisitor::Mat3_fromRows,
@@ -704,21 +676,6 @@ private:
 		        conv::val<Scalar>(m20), conv::val<Scalar>(m21), conv::val<Scalar>(m22);
 		return m;
 	}
-//	static CompatMat3* Mat3_fromElementFloats(
-//	        const ComplexOrDouble& m00,
-//	        const ComplexOrDouble& m01,
-//	        const ComplexOrDouble& m02,
-//	        const ComplexOrDouble& m10,
-//	        const ComplexOrDouble& m11,
-//	        const ComplexOrDouble& m12,
-//	        const ComplexOrDouble& m20,
-//	        const ComplexOrDouble& m21,
-//	        const ComplexOrDouble& m22)
-//	{
-//		CompatMat3* m(new CompatMat3);
-//		(*m) << m00, m01, m02, m10, m11, m12, m20, m21, m22;
-//		return m;
-//	}
 	static CompatMat3* Mat3_fromRows(const CompatVec3& l0, const CompatVec3& l1, const CompatVec3& l2, bool cols = false)
 	{
 		CompatMat3* m(new CompatMat3);
