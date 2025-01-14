@@ -19,12 +19,21 @@ class ComplexVisitor : public py::def_visitor<ComplexVisitor<ComplexT>> {
 public:
 	template <class PyClass> void visit(PyClass& cl) const
 	{
+		// one argument
 		cl.def("__init__", py::make_constructor(&ComplexVisitor::fromObj, py::default_call_policies(), (py::arg("obj")))) // mpmath support
-		        .def("__init__", py::make_constructor(&ComplexVisitor::fromDouble, py::default_call_policies(), (py::arg("d"))))
+#if (YADE_REAL_BIT >= 80)
+		        .def("__init__", py::make_constructor(&ComplexVisitor::fromComplexT, py::default_call_policies(), (py::arg("z"))))
+		        .def("__init__", py::make_constructor(&ComplexVisitor::fromRealT, py::default_call_policies(), (py::arg("z"))))
+#endif
 		        .def("__init__", py::make_constructor(&ComplexVisitor::fromComplex, py::default_call_policies(), (py::arg("z"))))
+		        .def("__init__", py::make_constructor(&ComplexVisitor::fromDouble, py::default_call_policies(), (py::arg("d"))))
 		        .def("__init__", py::make_constructor(&ComplexVisitor::fromInt, py::default_call_policies(), (py::arg("i"))))
 		        .def("__init__", py::make_constructor(&ComplexVisitor::fromString, py::default_call_policies(), (py::arg("str"))))
+		// two arguments, re, im.
 		        .def("__init__", py::make_constructor(&ComplexVisitor::from2Objs, py::default_call_policies(), (py::arg("re"), py::arg("im")))) // mpmath support
+#if (YADE_REAL_BIT >= 80)
+		        .def("__init__", py::make_constructor(&ComplexVisitor::from2RealT, py::default_call_policies(), (py::arg("re"), py::arg("im")))) // mpmath support
+#endif
 		        .def("__init__", py::make_constructor(&ComplexVisitor::from2Doubles, py::default_call_policies(), (py::arg("a"), py::arg("b"))))
 		        .def("__init__", py::make_constructor(&ComplexVisitor::from2Ints, py::default_call_policies(), (py::arg("i"), py::arg("j"))))
 		        .def("__init__", py::make_constructor(&ComplexVisitor::from2Strings, py::default_call_policies(), (py::arg("str1"), py::arg("str2"))))
@@ -70,14 +79,7 @@ private:
 		RealT re      = ::yade::math::fromStringRealHP<RealT>(py::extract<std::string>(obj.attr("real").attr("__str__")()));
 		RealT im      = ::yade::math::fromStringRealHP<RealT>(py::extract<std::string>(obj.attr("imag").attr("__str__")()));
 		ComplexT* ret = new ComplexT(re, im);
-
-		static thread_local bool first=true;
-		if(first) {
-		//	std::cerr << "Warning: attempting to initialise Real from boost::python::object type. This is the *slowest* construction method!\n";
-		//	std::cerr << "Try to use " << ::yade::minieigenHP::numToStringHP(*ret) << " directly instead.\n";
-			//first = false;
-		}
-
+		LOG_TIMED_3_WARN(1s, "Constructing from slow mpmath.mpc(…). Better to use " << ::yade::minieigenHP::numToStringHP(*ret) << " instead.");
 		return ret;
 	}
 	static ComplexT* fromString(const std::string& str)
@@ -87,37 +89,37 @@ private:
 		// So lets use the above from Real number instead.
 		// Can be improved later.
 		//ComplexT* ret = new ComplexT(::yade::math::fromStringComplexHP<ComplexT, Level>(str));
+		LOG_TIMED_3_WARN(1s, "Constructing Complex from string, got: " << ::yade::minieigenHP::numToStringHP(*ret) << ", note: this function needs a fix if is to be used more often.");
+		return ret;
+	}
+	static ComplexT* fromComplexT(const ComplexT& d)
+	{
+		ComplexT* ret = new ComplexT(d);
+		LOG_TIMED_3_WARN(1s, "Constructing Complex from ComplexT, got: " << ::yade::minieigenHP::numToStringHP(*ret) << ", good.");
+		return ret;
+	}
+	static ComplexT* fromRealT(const RealT& d)
+	{
+		ComplexT* ret = new ComplexT(d);
+		LOG_TIMED_3_WARN(1s, "Constructing Complex from RealT, got: " << ::yade::minieigenHP::numToStringHP(*ret) << ", good.");
 		return ret;
 	}
 	static ComplexT* fromDouble(const double& d)
 	{
 		ComplexT* ret = new ComplexT(d);
-
-		static thread_local bool first=true;
-		if(first) {
-		//	std::cerr << "Warning: initialising Real high precision type with python float type " << d << " which has smaller precision.\n";
-		//	std::cerr << "The last digits of " << ::yade::minieigenHP::numToStringHP(*ret) << " are incorrect! To avoid this problem use a string argument instead.\n";
-			first = false;
-		}
-
+		LOG_TIMED_3_WARN(1s, "Constructing Complex from python float, got: " << ::yade::minieigenHP::numToStringHP(*ret));
 		return ret;
 	}
 	static ComplexT* fromComplex(const ::std::complex<double>& d)
 	{
 		ComplexT* ret = new ComplexT(d);
-		
-		static thread_local bool first=true;
-		if(first) {
-		//	std::cerr << "Warning: initialising Real high precision type with python float type " << d << " which has smaller precision.\n";
-		//	std::cerr << "The last digits of " << ::yade::minieigenHP::numToStringHP(*ret) << " are incorrect! To avoid this problem use a string argument instead.\n";
-			first = false;
-		}
-
+		LOG_TIMED_3_WARN(1s, "Constructing Complex from python complex, got: " << ::yade::minieigenHP::numToStringHP(*ret));
 		return ret;
 	}
 	static ComplexT* fromInt(const int& i)
 	{
 		ComplexT* ret = new ComplexT(i);
+		LOG_TIMED_3_WARN(1s, "Constructing Complex from python int, got: " << ::yade::minieigenHP::numToStringHP(*ret));
 		return ret;
 	}
 	static ComplexT* from2Objs(const py::object& re_obj, const py::object& im_obj) // mpmath support
@@ -125,37 +127,31 @@ private:
 		RealT re      = ::yade::math::fromStringRealHP<RealT>(py::extract<std::string>(re_obj.attr("__str__")()));
 		RealT im      = ::yade::math::fromStringRealHP<RealT>(py::extract<std::string>(im_obj.attr("__str__")()));
 		ComplexT* ret = new ComplexT(re, im);
-
-		static thread_local bool first=true;
-		if(first) {
-		//	std::cerr << "Warning: attempting to initialise Real from two boost::python::object types. This is the *slowest* construction method!\n";
-		//	std::cerr << "Try to use " << ::yade::minieigenHP::numToStringHP(*ret) << " directly instead.\n";
-			//first = false;
-		}
-
+		LOG_TIMED_3_WARN(1s, "Constructing Complex from two slow mpmath arguments. Better to use " << ::yade::minieigenHP::numToStringHP(*ret) << " instead.");
 		return ret;
 	}
 	static ComplexT* from2Strings(const std::string& str1, const std::string& str2)
 	{
 		ComplexT* ret = new ComplexT(::yade::math::fromStringRealHP<RealT, Level>(str1), ::yade::math::fromStringRealHP<RealT, Level>(str2));
+		LOG_TIMED_3_WARN(1s, "Constructing Complex from two strings, got: " << ::yade::minieigenHP::numToStringHP(*ret));
+		return ret;
+	}
+	static ComplexT* from2RealT(const RealT& a, const RealT& b)
+	{
+		ComplexT* ret = new ComplexT(a, b);
+		LOG_TIMED_3_WARN(1s, "Constructing Complex from two python RealT, got: " << ::yade::minieigenHP::numToStringHP(*ret));
 		return ret;
 	}
 	static ComplexT* from2Doubles(const double& a, const double& b)
 	{
 		ComplexT* ret = new ComplexT(RealT(a), RealT(b));
-		
-		static thread_local bool first=true;
-		if(first) {
-		//	std::cerr << "Warning: initialising Real high precision type with python float type (" << a << "," << b << ") which has smaller precision.\n";
-		//	std::cerr << "The last digits of " << ::yade::minieigenHP::numToStringHP(*ret) << " are incorrect! To avoid this problem use a string argument instead.\n";
-			first = false;
-		}
-
+		LOG_TIMED_3_WARN(1s, "Constructing Complex from two python floats, got: " << ::yade::minieigenHP::numToStringHP(*ret));
 		return ret;
 	}
 	static ComplexT* from2Ints(const int& i, const int& j)
 	{
 		ComplexT* ret = new ComplexT(RealT(i), RealT(j));
+		LOG_TIMED_3_WARN(1s, "Constructing Complex from two int arguments, got: " << ::yade::minieigenHP::numToStringHP(*ret));
 		return ret;
 	}
 
@@ -214,11 +210,7 @@ private:
 	{
 		const ComplexT val = py::extract<ComplexT>(obj)();
 
-		static thread_local bool first=true;
-		if(first) {
-		//	std::cerr << "Warning: converting " << ::yade::minieigenHP::numToStringHP(val) << " to python mpmath! But working with yade.math.Complex(…) is faster.\n";
-			first = false;
-		}
+		LOG_TIMED_3_WARN(1s, "Exporting Complex " << ::yade::minieigenHP::numToStringHP(val) << " to slow mpmath. Try to avoid this by working directly with Complex(…)");
 
 		std::stringstream ss_real {};
 		std::stringstream ss_imag {};
