@@ -85,6 +85,7 @@ public:
 		        // specials
 		        .def("__pow__", &RealVisitor::__powInt__)
 		        .def("__pow__", &RealVisitor::__powReal__)
+		        .def("sqrt", &RealVisitor::__sqrt__)
 			.def("__mod__", &RealVisitor::__mod__)
 			.def("__round__", &RealVisitor::__round__)
 			.def("__round__", &RealVisitor::__roundNdigits__)
@@ -150,6 +151,10 @@ private:
 	static RealT      __powReal__(const RealT& a, const RealT& b)
 	{
 		return ::yade::math::pow(a, b);
+	}
+	static RealT      __sqrt__(const RealT& a)
+	{
+		return ::yade::math::sqrt(a);
 	}
 	static RealT      __mod__(const RealT& a, const RealT& b)
 	{
