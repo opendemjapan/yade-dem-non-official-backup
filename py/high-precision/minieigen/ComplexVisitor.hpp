@@ -10,7 +10,7 @@
 #include "common.hpp"
 
 #include <lib/base/LoggingUtils.hpp>
-CREATE_CPP_LOCAL_LOGGER("RealVisitor.cpp"); // we can do this even though it's a .hpp file, because this file is included only once in _ExposeMathReal.cpp (and could be moved there)
+CREATE_CPP_LOCAL_LOGGER("ComplexVisitor.hpp"); // we can do this even though it's a .hpp file, because this file is included only once in _ExposeMathComplex.cpp (and could be moved there)
 
 template <typename ComplexT, int Level = ::yade::math::levelOfComplexHP<ComplexT>>
 class ComplexVisitor : public py::def_visitor<ComplexVisitor<ComplexT>> {
@@ -53,6 +53,8 @@ public:
 		        .def("__eq__", &ComplexVisitor::__eq__)
 		        .def("__ne__", &ComplexVisitor::__ne__)
 		        // specials
+		        .add_property("real", &ComplexVisitor::real)
+		        .add_property("imag", &ComplexVisitor::imag)
 		        .def("__pos__", &ComplexVisitor::__pos__)
 		        .def("__neg__", &ComplexVisitor::__neg__)
 		        .def("__abs__", &ComplexVisitor::__abs__)
@@ -162,6 +164,14 @@ private:
 	};
 	static bool       __eq__(const ComplexT& u, const ComplexT& v) { return u == v; }
 	static bool       __ne__(const ComplexT& u, const ComplexT& v) { return !__eq__(u, v); }
+	static RealT      real(const ComplexT& a)
+	{
+		return a.real();
+	}
+	static RealT      imag(const ComplexT& a)
+	{
+		return a.imag();
+	}
 	static ComplexT      __pos__(const ComplexT& a)
 	{
 		return +a;

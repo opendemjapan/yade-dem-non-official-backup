@@ -9,7 +9,7 @@
 #include "common.hpp"
 
 #include <lib/base/LoggingUtils.hpp>
-CREATE_CPP_LOCAL_LOGGER("RealVisitor.cpp"); // we can do this even though it's a .hpp file, because this file is included only once in _ExposeMathReal.cpp (and could be moved there)
+CREATE_CPP_LOCAL_LOGGER("RealVisitor.hpp"); // we can do this even though it's a .hpp file, because this file is included only once in _ExposeMathReal.cpp (and could be moved there)
 
 template <typename RealT, int Level = ::yade::math::levelOfRealHP<RealT>>
 class RealVisitor : public py::def_visitor<RealVisitor<RealT>> {
@@ -86,6 +86,8 @@ public:
 		        .def("__eq__", &RealVisitor::__eq__)
 		        .def("__ne__", &RealVisitor::__ne__)
 		        // specials
+		        .add_property("real", &RealVisitor::real)
+		        .add_property("imag", &RealVisitor::imag)
 		        .def("__pow__", &RealVisitor::__powInt__)
 		        .def("__pow__", &RealVisitor::__powReal__)
 		        .def("sqrt", &RealVisitor::__sqrt__)
@@ -147,6 +149,14 @@ private:
 	};
 	static bool       __eq__(const RealT& u, const RealT& v) { return u == v; }
 	static bool       __ne__(const RealT& u, const RealT& v) { return !__eq__(u, v); }
+	static RealT      real(const RealT& a)
+	{
+		return a;
+	}
+	static RealT      imag(const RealT&)
+	{
+		return 0;
+	}
 	static RealT      __powInt__(const RealT& a, const int& i)
 	{
 		return ::yade::math::pow(a, i);
