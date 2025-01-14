@@ -81,7 +81,7 @@ private:
 		RealT re      = ::yade::math::fromStringRealHP<RealT>(py::extract<std::string>(obj.attr("real").attr("__str__")()));
 		RealT im      = ::yade::math::fromStringRealHP<RealT>(py::extract<std::string>(obj.attr("imag").attr("__str__")()));
 		ComplexT* ret = new ComplexT(re, im);
-		LOG_TIMED_4_INFO(1s, "Constructing from slow mpmath.mpc(…). Better to use " << ::yade::minieigenHP::numToStringHP(*ret) << " instead.");
+		LOG_TIMED_4_INFO(1s, "Constructing Complex from slow mpmath.mpc(…). Better to use " << ::yade::minieigenHP::numToStringHP(*ret) << " instead.");
 		return ret;
 	}
 	static ComplexT* fromString(const std::string& str)
