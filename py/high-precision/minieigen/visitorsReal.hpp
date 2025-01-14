@@ -87,6 +87,7 @@ public:
 		        .def("__pow__", &RealVisitor::__powReal__)
 			.def("__mod__", &RealVisitor::__mod__)
 			.def("__round__", &RealVisitor::__round__)
+			.def("__round__", &RealVisitor::__roundNdigits__)
 		        .def("__pos__", &RealVisitor::__pos__)
 		        .def("__neg__", &RealVisitor::__neg__)
 		        .def("__abs__", &RealVisitor::__abs__)
@@ -157,6 +158,11 @@ private:
 	static RealT      __round__(const RealT& a)
 	{
 		return ::yade::math::rint(a);
+	}
+	static RealT      __roundNdigits__(const RealT& a, const int& p)
+	{
+		RealT mult = ::yade::math::pow(RealT(10), RealT(p));
+		return ::yade::math::rint(a * mult)/mult;
 	}
 	static RealT      __pos__(const RealT& a)
 	{
