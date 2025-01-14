@@ -11,7 +11,7 @@
 #include <lib/high-precision/ToFromPythonConverter.hpp>
 using namespace ::yade::MathEigenTypes;
 
-#include <py/high-precision/minieigen/visitorsReal.hpp>
+#include <py/high-precision/minieigen/RealVisitor.hpp>
 template <int N, bool> struct Helper {
 	static void expose_math_Real(bool /* notDuplicate */, const py::scope& /* topScope */) {};
 };

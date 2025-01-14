@@ -11,7 +11,7 @@
 #include <lib/high-precision/ToFromPythonConverter.hpp>
 using namespace ::yade::MathEigenTypes;
 
-#include <py/high-precision/minieigen/visitorsComplex.hpp>
+#include <py/high-precision/minieigen/ComplexVisitor.hpp>
 template <int N> void expose_math_Complex(bool notDuplicate, const py::scope& topScope)
 {
 	if (std::numeric_limits<RealHP<N>>::digits10 >= 18) {
