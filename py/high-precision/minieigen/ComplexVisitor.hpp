@@ -10,9 +10,6 @@
 #include "common.hpp"
 
 #include <lib/base/LoggingUtils.hpp>
-CREATE_CPP_LOCAL_LOGGER("ComplexVisitor.hpp"); // we can do this even though it's a .hpp file, because this file is included only once in _ExposeMathComplex.cpp (and could be moved there)
-// To see debug messages from constructors use command:
-//    yade.log.setLevel("ComplexVisitor.hpp", 4)
 
 template <typename ComplexT, int Level = ::yade::math::levelOfComplexHP<ComplexT>>
 class ComplexVisitor : public py::def_visitor<ComplexVisitor<ComplexT>> {
@@ -222,4 +219,8 @@ private:
 		py::object result = mpmath.attr("mpc")(ss_real.str(), ss_imag.str());
 		return py::extract<py::tuple>(result.attr("_mpc_"));
 	}
+	DECLARE_LOGGER;
 };
+CREATE_LOGGER(ComplexVisitor); // we can do this even though it's a .hpp file, because this file is included only once in _ExposeMathComplex.cpp (and could be moved there)
+// To see debug messages from constructors use command:
+//    yade.log.setLevel("ComplexVisitor.hpp", 4)
