@@ -109,7 +109,7 @@ public:
 private:
 	static RealT* fromObj(const py::object& obj) // mpmath support
 	{
-		RealT* ret = new RealT(::yade::math::fromStringRealHP<RealT>(py::extract<std::string>(obj.attr("__str__")())));
+		RealT* ret = new RealT(::yade::math::fromStringRealHP<RealT>(py::extract<std::string>(obj.attr("real").attr("__str__")())));
 		LOG_TIMED_4_INFO(1s, "Constructing Real from slow mpmath.mpf(…). Better to use " << ::yade::minieigenHP::numToStringHP(*ret) << " instead.");
 		return ret;
 	}
