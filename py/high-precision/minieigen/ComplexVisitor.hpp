@@ -209,7 +209,7 @@ private:
 	{
 		const ComplexT val = py::extract<ComplexT>(obj)();
 
-		LOG_TIMED_4_INFO(1s, "Exporting Complex " << ::yade::minieigenHP::numToStringHP(val) << " to slow mpmath. Try to avoid this by working directly with Complex(…)");
+		LOG_TIMED_3_WARN(1s, "Exporting Complex " << ::yade::minieigenHP::numToStringHP(val) << " to slow mpmath. Try to avoid this by working directly with Complex(…)");
 
 		std::stringstream ss_real {};
 		std::stringstream ss_imag {};

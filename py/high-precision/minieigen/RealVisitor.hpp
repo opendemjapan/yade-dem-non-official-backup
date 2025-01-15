@@ -213,7 +213,7 @@ private:
 	{
 		const RealT val = py::extract<RealT>(obj)();
 
-		LOG_TIMED_4_INFO(1s, "Exporting Real " << ::yade::minieigenHP::numToStringHP(val) << " to slow mpmath. Try to avoid this by working directly with Real(…)");
+		LOG_TIMED_3_WARN(1s, "Exporting Real " << ::yade::minieigenHP::numToStringHP(val) << " to slow mpmath. Try to avoid this by working directly with Real(…)");
 
 		py::object mpmath = prepareMpmath<RealT>::work();
 		if (yade::math::isnan(val)) { // mpmath does not tolerate '-nan' values. So any NaN will be a "nan".
