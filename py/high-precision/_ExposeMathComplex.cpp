@@ -34,6 +34,6 @@ YADE_HP_PYTHON_REGISTER(expose_math_Complex)
 // To see debug messages from constructors use command:
 //    yade.log.setLevel("ComplexVisitor.hpp", 4)
 #define YADE_HP_PY_COMPLEX_LOGGER(r, name, levelHP) TEMPLATE_CREATE_LOGGER(name<ComplexHP<levelHP>>);
-#define YADE_HP_PYTHON_TEMPLATE_CREATE_LOGGER(name) BOOST_PP_SEQ_FOR_EACH(YADE_HP_PY_COMPLEX_LOGGER, name, YADE_MINIEIGEN_HP) // instatinate templates for name<1>, name<2>, etc …
-YADE_HP_PYTHON_TEMPLATE_CREATE_LOGGER(ComplexVisitor);
+#define YADE_HP_PYTHON_COMPLEX_TEMPLATE_CREATE_LOGGER(name) BOOST_PP_SEQ_FOR_EACH(YADE_HP_PY_COMPLEX_LOGGER, name, YADE_MINIEIGEN_HP) // instatinate templates for name<1>, name<2>, etc …
+YADE_HP_PYTHON_COMPLEX_TEMPLATE_CREATE_LOGGER(ComplexVisitor);
 
