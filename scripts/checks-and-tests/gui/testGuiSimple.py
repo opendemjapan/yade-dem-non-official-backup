@@ -5,9 +5,9 @@
 ##### the screenshot parameters       #####
 ############################################
 from testGuiHelper import TestGUIHelper
-# FIXME: it should deduce the name automatically, it's the end of the filename.
 yade.log.setLevel("Default", yade.log.ERROR)
 
+# FIXME: it should deduce the name automatically, it's the end of the filename.
 scr = TestGUIHelper("Simple")
 
 ############################################
