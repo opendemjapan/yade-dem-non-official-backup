@@ -221,6 +221,4 @@ private:
 	}
 	DECLARE_LOGGER;
 };
-CREATE_LOGGER(ComplexVisitor); // we can do this even though it's a .hpp file, because this file is included only once in _ExposeMathComplex.cpp (and could be moved there)
-// To see debug messages from constructors use command:
-//    yade.log.setLevel("ComplexVisitor.hpp", 4)
+

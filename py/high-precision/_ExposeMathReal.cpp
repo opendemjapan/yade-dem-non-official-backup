@@ -41,3 +41,11 @@ template <int N> void expose_math_Real(bool notDuplicate, const py::scope& topSc
 
 // explicit instantination - tell compiler to produce a compiled version of expose_converters (it is faster when done in parallel in .cpp files)
 YADE_HP_PYTHON_REGISTER(expose_math_Real)
+
+// Call TEMPLATE_CREATE_LOGGER for all high-precision instances.
+// To see debug messages from constructors use command:
+//    yade.log.setLevel("RealVisitor.hpp", 4)
+#define YADE_HP_PY_LOGGER(r, name, levelHP) TEMPLATE_CREATE_LOGGER(name<RealHP<levelHP>>);
+#define YADE_HP_PYTHON_TEMPLATE_CREATE_LOGGER(name) BOOST_PP_SEQ_FOR_EACH(YADE_HP_PY_LOGGER, name, YADE_MINIEIGEN_HP) // instatinate templates for name<1>, name<2>, etc …
+YADE_HP_PYTHON_TEMPLATE_CREATE_LOGGER(RealVisitor);
+

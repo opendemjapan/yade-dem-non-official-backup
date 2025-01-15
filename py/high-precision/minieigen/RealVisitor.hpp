@@ -227,6 +227,3 @@ private:
 	DECLARE_LOGGER;
 };
 
-CREATE_LOGGER(RealVisitor); // we can do this even though it's a .hpp file, because this file is included only once in _ExposeMathReal.cpp (and could be moved there)
-// To see debug messages from constructors use command:
-//    yade.log.setLevel("RealVisitor.hpp", 4)
