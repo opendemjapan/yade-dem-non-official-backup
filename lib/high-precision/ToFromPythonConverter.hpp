@@ -99,7 +99,7 @@ template <typename ArbitraryReal> struct ArbitraryReal_from_python {
 		bool           success = false;
 		// read from python int
 		if (PyLong_CheckExact(obj_ptr) == 1) {
-			*val    = boost::python::extract<int>(obj_ptr)();
+			*val    = boost::python::extract<long int>(obj_ptr)();
 			success = true;
 		}
 		// read from python float
