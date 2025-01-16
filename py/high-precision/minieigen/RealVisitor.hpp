@@ -90,6 +90,7 @@ public:
 		        // specials
 		        .add_property("real", &RealVisitor::real)
 		        .add_property("imag", &RealVisitor::imag)
+		        .def("levelHPMethod", &RealVisitor::levelHP)
 		        .add_property("levelHP", &RealVisitor::levelHP)
 		        .def("__pow__", &RealVisitor::__powInt__)
 		        .def("__pow__", &RealVisitor::__powReal__)
