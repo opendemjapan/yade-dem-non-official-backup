@@ -16,6 +16,9 @@
 #include <boost/mpl/range_c.hpp>
 #include <functional>
 
+// This is the same macro for looping over RealHP<N> levels like in lib/high-precision/RealHPConfig.hpp, but this one loops over levels exported to python (faster compilation)
+#define YADE_REGISTER_HP_PYTHON_LEVELS(name) BOOST_PP_SEQ_FOR_EACH(YADE_HP_PARSE_ONE, name, YADE_MINIEIGEN_HP) // it just creates: name(1) name(2) name(3) ....
+
 namespace forCtags {
 struct ToFromPythonConverter {
 }; // for ctags
@@ -59,19 +62,26 @@ template <typename ArbitraryReal> struct ArbitraryReal_from_python {
 	ArbitraryReal_from_python() { boost::python::converter::registry::push_back(&convertible, &construct, boost::python::type_id<ArbitraryReal>()); }
 	static void* convertible(PyObject* obj_ptr)
 	{
-	//	std::cerr << __PRETTY_FUNCTION__ << "\n";
-		std::cerr << "ArbitraryReal_from_python::convertible\n";
-		// using long strings or mpmath.mpf(…) object is the only way to get higher precision numbers into C++
-		// The line below quickly accepts whatever python is able to convert into float, fortunately this also works for mpmath.mpf(…)
-		// this can not work with val=0.123123123123123123123333312312333333123123123, the extra digits are cut-off by python before it reaches this function
-		PyFloat_AsDouble(obj_ptr);
-		// This quickly returns when argument wasn't a string.
-		if (PyErr_Occurred() == nullptr) return obj_ptr;
-		PyErr_Clear();
-		std::cerr << "ArbitraryReal_from_python::convertible (2nd try)\n";
-		// The quick way didn't work. There was an error, so let's clear it. And check if that is a string with a valid number inside.
+		// read from python int
+		if(PyLong_CheckExact(obj_ptr) == 1) {
+			return obj_ptr;
+		}
+		// read from python float
+		if(PyFloat_CheckExact(obj_ptr) == 1) {
+			return obj_ptr;
+		}
+		// read from all other precision RealHP<levelHP> levels.
+		if(PyObject_HasAttrString(obj_ptr, "levelRealHPMethod") == 1) {
+			return obj_ptr;
+		}
+		// read from mpmath.mpf
+		if(PyObject_HasAttrString(obj_ptr, "_mpf_") == 1) {
+			return obj_ptr;
+		}
+		// The quick way didn't work. So check if that is a string with a valid number inside.
 		// This is a little more expensive. But it is used very rarely - only when user writes a python line like val="0.123123123123123123123333312312333333123123123"
-		// otherwise only mpmath.mpf(NUMBER) objects are passed around inside python scripts which does not reach this line.
+		// Otherwise only Real type objects are passed around inside python scripts which does not reach this line.
+		// So this approach is slow, because it's parsing a string (twice: (1) here and (2) in construct), but it's extremely rarely used.
 		std::istringstream ss { ::boost::python::call_method<std::string>(obj_ptr, "__str__") };
 		ArbitraryReal      r;
 		ss >> r;
@@ -80,18 +90,51 @@ template <typename ArbitraryReal> struct ArbitraryReal_from_python {
 	}
 	// NOTE: The ::boost::enable_if_c is here to make sure that ArbitraryReal_from_python::construct DOES NOT EXIST for type 'double'
 	//       and produces compilation error if someone tries to use it. This is because python handles 'double' type natively.
-	static typename ::boost::enable_if_c<not std::is_same<double, ArbitraryReal>::value, void>::type construct(PyObject* obj_ptr, boost::python::converter::rvalue_from_python_stage1_data* data)
+	static typename ::boost::enable_if_c<not std::is_same<double, ArbitraryReal>::value, void>::type
+	construct(PyObject* obj_ptr, boost::python::converter::rvalue_from_python_stage1_data* data)
 	{
-	//	std::cerr << __PRETTY_FUNCTION__ << "\n";
-		std::cerr << "ArbitraryReal_from_python::construct\n";
-		prepareMpmath<ArbitraryReal>::work();
-		std::istringstream ss { ::boost::python::call_method<std::string>(obj_ptr, "__str__") };
-
 		void* storage = ((boost::python::converter::rvalue_from_python_storage<ArbitraryReal>*)(data))->storage.bytes;
 		new (storage) ArbitraryReal;
-		ArbitraryReal* val = (ArbitraryReal*)storage;
-		// ensure that "nan" "inf" are read correctly
-		*val              = ::yade::math::fromStringRealHP<ArbitraryReal>(ss.str());
+		ArbitraryReal* val     = (ArbitraryReal*)storage;
+		bool           success = false;
+		// read from python int
+		if (PyLong_CheckExact(obj_ptr) == 1) {
+			*val    = boost::python::extract<int>(obj_ptr)();
+			success = true;
+		}
+		// read from python float
+		if ((not success) and (PyFloat_CheckExact(obj_ptr) == 1)) {
+			*val    = boost::python::extract<double>(obj_ptr)();
+			success = true;
+		}
+		// RealVisitor : handle all other high-precision types RealHP<levelHP>
+		if ((not success) and (PyObject_HasAttrString(obj_ptr, "levelRealHPMethod") == 1)) {
+			int objLevelHP = ::boost::python::call_method<int>(obj_ptr, "levelRealHPMethod");
+			switch (objLevelHP) {
+#define CASE_LEVEL_HP(levelHP)                                                                                                                                 \
+	case levelHP: {                                                                                                                                        \
+		if (objLevelHP == ::yade::math::levelOfRealHP<ArbitraryReal>) {                                                                                \
+			throw std::runtime_error(__FILE__ " :  ArbitraryReal_from_python::construct objLevelHP == levelOfRealHP<ArbitraryReal> error.");       \
+		} else {                                                                                                                                       \
+			*val = static_cast<ArbitraryReal>(boost::python::extract<::yade::math::RealHP<levelHP>>(obj_ptr)());                                   \
+		}                                                                                                                                              \
+	} break;
+				YADE_REGISTER_HP_PYTHON_LEVELS(CASE_LEVEL_HP)
+#undef CASE_LEVEL_HP
+				default: throw std::runtime_error(__FILE__ " :  ArbitraryReal_from_python::construct switch default case objLevelHP error.");
+			}
+			success = true;
+		}
+		// No need to check this: ↘ because taking from mpmath.mpf is the same as taking from a string.
+		if ((not success) /* or (PyObject_HasAttrString(obj_ptr, "_mpf_") == 1) */) {
+			prepareMpmath<ArbitraryReal>::work();
+			std::istringstream ss { ::boost::python::call_method<std::string>(obj_ptr, "__str__") };
+			*val    = ::yade::math::fromStringRealHP<ArbitraryReal>(ss.str());
+			success = true;
+		}
+		if (not success) {
+			throw std::runtime_error(__FILE__ " :  ArbitraryReal_from_python::construct failed to construct a Real type from given type.");
+		}
 		data->convertible = storage;
 	}
 };
