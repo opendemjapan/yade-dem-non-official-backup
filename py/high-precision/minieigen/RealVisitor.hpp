@@ -119,31 +119,31 @@ private:
 	static RealT* fromObj(const py::object& obj) // mpmath support
 	{
 		RealT* ret = new RealT(::yade::math::fromStringRealHP<RealT>(py::extract<std::string>(obj.attr("real").attr("__str__")())));
-		LOG_TIMED_4_INFO(1s, "Constructing Real from slow mpmath.mpf(…). Better to use " << fullStr(*ret) << " instead.");
+		//LOG_TIMED_4_INFO(1s, "Constructing Real from slow mpmath.mpf(…). Better to use " << fullStr(*ret) << " instead.");
 		return ret;
 	}
 	static RealT* fromString(const std::string& str)
 	{
 		RealT* ret = new RealT(::yade::math::fromStringRealHP<RealT, Level>(str));
-		LOG_TIMED_4_INFO(1s, "Constructing Real from string, got: " << fullStr(*ret));
+		//LOG_TIMED_4_INFO(1s, "Constructing Real from string, got: " << fullStr(*ret));
 		return ret;
 	}
 	static RealT* fromRealT(const RealT& d)
 	{
 		RealT* ret = new RealT(d);
-		LOG_TIMED_4_INFO(1s, "Constructing Real from RealT, got: " << fullStr(*ret) << ", good.");
+		//LOG_TIMED_4_INFO(1s, "Constructing Real from RealT, got: " << fullStr(*ret) << ", good.");
 		return ret;
 	}
 	static RealT* fromDouble(const double& d)
 	{
 		RealT* ret = new RealT(d);
-		LOG_TIMED_4_INFO(1s, "Constructing Real from python float, got: " << fullStr(*ret));
+		//LOG_TIMED_4_INFO(1s, "Constructing Real from python float, got: " << fullStr(*ret));
 		return ret;
 	}
 	static RealT* fromInt(const int& i)
 	{
 		RealT* ret = new RealT(i);
-		LOG_TIMED_4_INFO(1s, "Constructing Real from python int, got: " << fullStr(*ret));
+		//LOG_TIMED_4_INFO(1s, "Constructing Real from python int, got: " << fullStr(*ret));
 		return ret;
 	}
 
@@ -199,12 +199,12 @@ private:
 	}
 	static double      toFloat(const RealT& a)
 	{
-		LOG_TIMED_3_WARN(2s, "Converting " << fullStr(a) << " to python float and losing precision! Try to work with Real(…) instead.\n");
+		//LOG_TIMED_3_WARN(2s, "Converting " << fullStr(a) << " to python float and losing precision! Try to work with Real(…) instead.\n");
 		return static_cast<double>(a);
 	}
 	static long int      toInt(const RealT& a)
 	{
-		LOG_TIMED_3_WARN(2s, "Converting " << fullStr(a) << " to python int and losing precision! Try to work with Real(…) instead.\n");
+		//LOG_TIMED_3_WARN(2s, "Converting " << fullStr(a) << " to python int and losing precision! Try to work with Real(…) instead.\n");
 		return static_cast<long int>(a);
 	}
 
@@ -222,7 +222,7 @@ private:
 	{
 		const RealT val = py::extract<RealT>(obj)();
 
-		LOG_TIMED_3_WARN(2s, "Exporting Real " << fullStr(val) << " to slow mpmath. Try to avoid this by working directly with Real(…)");
+		//LOG_TIMED_3_WARN(2s, "Exporting Real " << fullStr(val) << " to slow mpmath. Try to avoid this by working directly with Real(…)");
 
 		py::object mpmath = prepareMpmath<RealT>::work();
 		if (yade::math::isnan(val)) { // mpmath does not tolerate '-nan' values. So any NaN will be a "nan".
