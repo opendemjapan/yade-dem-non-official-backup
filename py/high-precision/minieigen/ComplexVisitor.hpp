@@ -63,6 +63,7 @@ public:
 		        // specials
 		        .add_property("real", &ComplexVisitor::real)
 		        .add_property("imag", &ComplexVisitor::imag)
+		        .add_property("levelHP", &ComplexVisitor::levelHP)
 		        .def("__pos__", &ComplexVisitor::__pos__)
 		        .def("__neg__", &ComplexVisitor::__neg__)
 		        .def("__abs__", &ComplexVisitor::__abs__)
@@ -73,6 +74,10 @@ public:
 	}
 
 private:
+	static int        levelHP(const ComplexT&)
+	{
+		return Level;
+	}
 	static ComplexT* fromObj(const py::object& obj) // mpmath support
 	{
 		RealT re      = ::yade::math::fromStringRealHP<RealT>(py::extract<std::string>(obj.attr("real").attr("__str__")()));

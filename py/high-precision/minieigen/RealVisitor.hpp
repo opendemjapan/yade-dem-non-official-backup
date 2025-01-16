@@ -90,6 +90,7 @@ public:
 		        // specials
 		        .add_property("real", &RealVisitor::real)
 		        .add_property("imag", &RealVisitor::imag)
+		        .add_property("levelHP", &RealVisitor::levelHP)
 		        .def("__pow__", &RealVisitor::__powInt__)
 		        .def("__pow__", &RealVisitor::__powReal__)
 		        .def("sqrt", &RealVisitor::__sqrt__)
@@ -107,6 +108,10 @@ public:
 	}
 
 private:
+	static int        levelHP(const RealT&)
+	{
+		return Level;
+	}
 	static inline std::string fullStr(const RealT& val) {
 		return "Real(" + ::yade::minieigenHP::numToStringHP(val) + ")";
 	}
