@@ -187,13 +187,6 @@ private:
 	}
 	static std::complex<double>      toComplex(const ComplexT& a)
 	{
-
-		static thread_local bool first=true;
-		if(first) {
-		//	std::cerr << "Warning: converting " << ::yade::minieigenHP::numToStringHP(a) << " to python complex and losing precision! Try to work with yade.math.Complex(…) instead.\n";
-			first = false;
-		}
-
 		return std::complex<double>(static_cast<double>(a.real()), static_cast<double>(a.imag()));
 	}
 

@@ -33,7 +33,7 @@ struct ToFromPythonConverter {
 // So python conversions of RealHP<N> for different precisions is questionable.
 // Not a big problem, because N>=2 is supposed to be used only in critical C++ sections where better calculations are necessary.
 // And not much with python, only for debugging when necessary.
-// Also, we now uade directly Real and Complex types in YADE, not mpmath.mpf and mpmath.mpc anymore.
+// Also, we now have directly Real and Complex types in YADE, not mpmath.mpf and mpmath.mpc anymore.
 // So the prepareMpmath below is only used by RealVisitor and ComplexVisitor to export to mpmath.
 template <typename Rr> struct prepareMpmath {
 	static inline ::boost::python::object work()
@@ -50,14 +50,6 @@ template <typename Rr> struct prepareMpmath {
 /*************************************************************************/
 
 // https://www.boost.org/doc/libs/1_71_0/libs/python/doc/html/faq/how_can_i_automatically_convert_.html
-//
-// This one could be removed too. But it would remove several convenience conversions.
-// Like you wouldn't be able to write
-//   O.dt = 0.001
-// but would have to write
-//   O.dt = Real("0.001")
-// which would be more precise in high precision mode.
-//
 template <typename ArbitraryReal> struct ArbitraryReal_from_python {
 	ArbitraryReal_from_python() { boost::python::converter::registry::push_back(&convertible, &construct, boost::python::type_id<ArbitraryReal>()); }
 	static void* convertible(PyObject* obj_ptr)
