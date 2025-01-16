@@ -63,7 +63,7 @@ public:
 		        // specials
 		        .add_property("real", &ComplexVisitor::real)
 		        .add_property("imag", &ComplexVisitor::imag)
-		        .add_property("levelHPMethod", &ComplexVisitor::levelHP)
+		        .def("levelComplexHPMethod", &ComplexVisitor::levelHP)
 		        .add_property("levelHP", &ComplexVisitor::levelHP)
 		        .def("__pos__", &ComplexVisitor::__pos__)
 		        .def("__neg__", &ComplexVisitor::__neg__)
