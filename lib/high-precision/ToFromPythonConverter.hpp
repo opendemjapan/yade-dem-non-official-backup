@@ -47,6 +47,7 @@ template <typename Rr> struct prepareMpmath {
 template <typename ArbitraryReal> struct ArbitraryReal_to_python {
 	static PyObject* convert(const ArbitraryReal& val)
 	{
+		std::cerr << __PRETTY_FUNCTION__ << "\n";
 		::boost::python::object mpmath = prepareMpmath<ArbitraryReal>::work();
 		if (yade::math::isnan(val)) { // mpmath does not tolerate '-nan' values. So any NaN will be a "nan".
 			::boost::python::object result = mpmath.attr("mpf")("nan");
@@ -72,6 +73,8 @@ template <typename ArbitraryReal> struct ArbitraryReal_from_python {
 	ArbitraryReal_from_python() { boost::python::converter::registry::push_back(&convertible, &construct, boost::python::type_id<ArbitraryReal>()); }
 	static void* convertible(PyObject* obj_ptr)
 	{
+	//	std::cerr << __PRETTY_FUNCTION__ << "\n";
+		std::cerr << "ArbitraryReal_from_python::convertible\n";
 		// using long strings or mpmath.mpf(…) object is the only way to get higher precision numbers into C++
 		// The line below quickly accepts whatever python is able to convert into float, fortunately this also works for mpmath.mpf(…)
 		// this can not work with val=0.123123123123123123123333312312333333123123123, the extra digits are cut-off by python before it reaches this function
@@ -79,6 +82,7 @@ template <typename ArbitraryReal> struct ArbitraryReal_from_python {
 		// This quickly returns when argument wasn't a string.
 		if (PyErr_Occurred() == nullptr) return obj_ptr;
 		PyErr_Clear();
+		std::cerr << "ArbitraryReal_from_python::convertible (2nd try)\n";
 		// The quick way didn't work. There was an error, so let's clear it. And check if that is a string with a valid number inside.
 		// This is a little more expensive. But it is used very rarely - only when user writes a python line like val="0.123123123123123123123333312312333333123123123"
 		// otherwise only mpmath.mpf(NUMBER) objects are passed around inside python scripts which does not reach this line.
@@ -92,6 +96,8 @@ template <typename ArbitraryReal> struct ArbitraryReal_from_python {
 	//       and produces compilation error if someone tries to use it. This is because python handles 'double' type natively.
 	static typename ::boost::enable_if_c<not std::is_same<double, ArbitraryReal>::value, void>::type construct(PyObject* obj_ptr, boost::python::converter::rvalue_from_python_stage1_data* data)
 	{
+	//	std::cerr << __PRETTY_FUNCTION__ << "\n";
+		std::cerr << "ArbitraryReal_from_python::construct\n";
 		prepareMpmath<ArbitraryReal>::work();
 		std::istringstream ss { ::boost::python::call_method<std::string>(obj_ptr, "__str__") };
 
@@ -112,6 +118,7 @@ template <typename ArbitraryReal> struct ArbitraryReal_from_python {
 template <typename ArbitraryComplex> struct ArbitraryComplex_to_python {
 	static PyObject* convert(const ArbitraryComplex& val)
 	{
+		std::cerr << __PRETTY_FUNCTION__ << "\n";
 		std::stringstream ss_real {};
 		std::stringstream ss_imag {};
 		ss_real << ::yade::math::toStringHP<typename ArbitraryComplex::value_type>(val.real());
@@ -128,15 +135,20 @@ template <typename ArbitraryComplex> struct ArbitraryComplex_from_python {
 	ArbitraryComplex_from_python() { boost::python::converter::registry::push_back(&convertible, &construct, boost::python::type_id<ArbitraryComplex>()); }
 	static void* convertible(PyObject* obj_ptr)
 	{
+	//	std::cerr << __PRETTY_FUNCTION__ << "\n";
+		std::cerr << "ArbitraryComplex_from_python::convertible\n";
 		// only python complex or mpmath.mpc(…) objects are supoprted. Strings are not parsed.
 		// However a simple workaround is to write mpmath.mpc("1.211213123123123123123123123","-124234234.111")
 		PyComplex_AsCComplex(obj_ptr);
 		if (PyErr_Occurred() == nullptr) return obj_ptr;
+		std::cerr << "ArbitraryComplex_from_python::convertible (fail)\n";
 		PyErr_Clear();
 		return nullptr;
 	}
 	static void construct(PyObject* obj_ptr, boost::python::converter::rvalue_from_python_stage1_data* data)
 	{
+	//	std::cerr << __PRETTY_FUNCTION__ << "\n";
+		std::cerr << "ArbitraryComplex_from_python::construct\n";
 		prepareMpmath<typename ArbitraryComplex::value_type>::work();
 		std::istringstream ss_real { ::boost::python::call_method<std::string>(
 			::boost::python::expect_non_null(PyObject_GetAttrString(obj_ptr, "real")), "__str__") };
@@ -167,6 +179,7 @@ namespace math {
 
 		template <int N, template <int, bool> class RegisterHPClass> void registerInScope(bool createInternalScopeHP)
 		{
+		std::cerr << __PRETTY_FUNCTION__ << "\n";
 			boost::python::scope topScope;
 			if (createInternalScopeHP) {
 				// This creates internal python scope HP1 or HP2 or HP3 and so on. In each of them are the same math functions with respective precisions.
@@ -192,12 +205,15 @@ namespace math {
 		}
 
 		template <template <int, bool> class RegisterHPClass> struct WorkaroundClangCompiler {
-			template <typename N1> void operator()(N1) { registerInScope<N1::value, RegisterHPClass>(true); }
+			template <typename N1> void operator()(N1) { 
+		std::cerr << __PRETTY_FUNCTION__ << "\n";
+				registerInScope<N1::value, RegisterHPClass>(true); }
 		};
 
 		// this loop registers python functions from Range by calling the provided RegisterHPClass<int,bool>::work( , ); inside registerInScope above.
 		template <typename Range, template <int, bool> class RegisterHPClass> void registerLoopForHPn()
 		{
+		std::cerr << __PRETTY_FUNCTION__ << "\n";
 			registerInScope<1, RegisterHPClass>(false);
 			boost::mpl::for_each<Range>(WorkaroundClangCompiler<RegisterHPClass>());
 		}
@@ -215,6 +231,8 @@ namespace minieigenHP {
 	template <typename Rr, typename boost::disable_if_c<::yade::math::isComplex<Rr>, int>::type = 0, int Level = ::yade::math::levelOfRealHP<Rr>>
 	inline std::string numToStringHP(const Rr& num)
 	{
+	//	std::cerr << __PRETTY_FUNCTION__ << "\n";
+		std::cerr << "numToStringHP <Real>\n";
 		using R = typename std::decay<Rr>::type;
 		static_assert(std::is_same<R, ::yade::RealHP<Level>>::value, "RealHP problem here, please file a bug report.");
 		constexpr bool isPythonPrecisionEnough = std::is_same<double, R>::value or std::is_same<float, R>::value;
@@ -229,6 +247,8 @@ namespace minieigenHP {
 	template <typename Cc, typename boost::enable_if_c<::yade::math::isComplex<Cc>, int>::type = 0, int Level = ::yade::math::levelOfComplexHP<Cc>>
 	inline std::string numToStringHP(const Cc& num)
 	{
+	//	std::cerr << __PRETTY_FUNCTION__ << "\n";
+		std::cerr << "numToStringHP <Complex>\n";
 		using C = typename std::decay<Cc>::type;
 		using R = typename C::value_type;
 		static_assert(std::is_same<C, ::yade::ComplexHP<Level>>::value, "ComplexHP problem here, please file a bug report.");
@@ -258,7 +278,9 @@ namespace minieigenHP {
 		}
 	}
 
-	inline std::string numToStringHP(const int& num) { return ::boost::lexical_cast<::std::string>(num); } // ignore padding for now.
+	inline std::string numToStringHP(const int& num) {
+		std::cerr << __PRETTY_FUNCTION__ << "\n";
+		return ::boost::lexical_cast<::std::string>(num); } // ignore padding for now.
 
 } // namespace minieigenHP
 } // namespace yade
