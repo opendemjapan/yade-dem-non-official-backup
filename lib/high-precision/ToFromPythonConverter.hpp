@@ -24,6 +24,14 @@ struct ToFromPythonConverter {
 /*************************************************************************/
 /*************************       mpmath         **************************/
 /*************************************************************************/
+
+// The note at the end of http://mpmath.org/doc/current/basics.html#temporarily-changing-the-precision
+// indicates that having different mpmath variables with different precision is poorly supported.
+// So python conversions of RealHP<N> for different precisions is questionable.
+// Not a big problem, because N>=2 is supposed to be used only in critical C++ sections where better calculations are necessary.
+// And not much with python, only for debugging when necessary.
+// Also, we now uade directly Real and Complex types in YADE, not mpmath.mpf and mpmath.mpc anymore.
+// So the prepareMpmath below is only used by RealVisitor and ComplexVisitor to export to mpmath.
 template <typename Rr> struct prepareMpmath {
 	static inline ::boost::python::object work()
 	{
@@ -37,28 +45,6 @@ template <typename Rr> struct prepareMpmath {
 /*************************************************************************/
 /*************************        Real          **************************/
 /*************************************************************************/
-
-// The note at the end of http://mpmath.org/doc/current/basics.html#temporarily-changing-the-precision
-// indicates that having different mpmath variables with different precision is poorly supported.
-// So python conversions of RealHP<N> for different precisions is questionable.
-// Not a big problem, because N>=2 is supposed to be used only in critical C++ sections where better calculations are necessary. And not much with python, only for debugging when necessary.
-
-/* Not used anymore. We have RealVisitor now.
-template <typename ArbitraryReal> struct ArbitraryReal_to_python {
-	static PyObject* convert(const ArbitraryReal& val)
-	{
-		std::cerr << __PRETTY_FUNCTION__ << "\n";
-		::boost::python::object mpmath = prepareMpmath<ArbitraryReal>::work();
-		if (yade::math::isnan(val)) { // mpmath does not tolerate '-nan' values. So any NaN will be a "nan".
-			::boost::python::object result = mpmath.attr("mpf")("nan");
-			return boost::python::incref(result.ptr());
-		} else { // other numbers are normally converted
-			::boost::python::object result = mpmath.attr("mpf")(::yade::math::toStringHP<ArbitraryReal>(val));
-			return boost::python::incref(result.ptr());
-		}
-	}
-};
-*/
 
 // https://www.boost.org/doc/libs/1_71_0/libs/python/doc/html/faq/how_can_i_automatically_convert_.html
 //
@@ -114,22 +100,9 @@ template <typename ArbitraryReal> struct ArbitraryReal_from_python {
 /*************************       Complex        **************************/
 /*************************************************************************/
 
-/*
-template <typename ArbitraryComplex> struct ArbitraryComplex_to_python {
-	static PyObject* convert(const ArbitraryComplex& val)
-	{
-		std::cerr << __PRETTY_FUNCTION__ << "\n";
-		std::stringstream ss_real {};
-		std::stringstream ss_imag {};
-		ss_real << ::yade::math::toStringHP<typename ArbitraryComplex::value_type>(val.real());
-		ss_imag << ::yade::math::toStringHP<typename ArbitraryComplex::value_type>(val.imag());
-		::boost::python::object mpmath = prepareMpmath<typename ArbitraryComplex::value_type>::work();
-		::boost::python::object result = mpmath.attr("mpc")(ss_real.str(), ss_imag.str());
-		return boost::python::incref(result.ptr());
-	}
-};
-*/
-
+// TODO: the convertible(…) and construct(…) for Complex type below are in fact extremely slow, because they work on strings.
+//       If we ever need fast high precision Complex numbers in YADE, then these two functions should be rewritten
+//       to work in similar manner as ArbitraryReal_from_python::convertible(…) and construct(…)
 // https://www.boost.org/doc/libs/1_71_0/libs/python/doc/html/faq/how_can_i_automatically_convert_.html
 template <typename ArbitraryComplex> struct ArbitraryComplex_from_python {
 	ArbitraryComplex_from_python() { boost::python::converter::registry::push_back(&convertible, &construct, boost::python::type_id<ArbitraryComplex>()); }

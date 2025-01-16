@@ -39,10 +39,7 @@ template <int N> struct RegHelper<N, true> {
 	{
 		py::scope top(topScope);
 		ArbitraryComplex_from_python<ComplexHP<N>>();
-		//py::to_python_converter<ComplexHP<N>, ArbitraryComplex_to_python<ComplexHP<N>>>(); // do not use, we have RealVisitor now for this.
-
 		ArbitraryReal_from_python<RealHP<N>>();
-		//py::to_python_converter<RealHP<N>, ArbitraryReal_to_python<RealHP<N>>>(); // do not use, we have RealVisitor now for this.
 	};
 };
 
