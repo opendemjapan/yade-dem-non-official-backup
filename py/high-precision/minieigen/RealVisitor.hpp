@@ -26,64 +26,64 @@ public:
 		        .def_pickle(RealPickle())
 		        // operators
 		        .def(py::self            +  py::self)
-		        .def(py::self            +  py::other<int>()   )
+		        .def(py::self            +  py::other<long int>()   )
 		        .def(py::self            +  py::other<double>())
-		        .def(py::other<int>()    +  py::self)
+		        .def(py::other<long int>()    +  py::self)
 		        .def(py::other<double>() +  py::self)
 		        .def(py::self            += py::self)
-		        .def(py::self            += py::other<int>()   )
+		        .def(py::self            += py::other<long int>()   )
 		        .def(py::self            += py::other<double>())
 		        .def(py::self            -  py::self)
-		        .def(py::self            -  py::other<int>()   )
+		        .def(py::self            -  py::other<long int>()   )
 		        .def(py::self            -  py::other<double>())
-		        .def(py::other<int>()    -  py::self)
+		        .def(py::other<long int>()    -  py::self)
 		        .def(py::other<double>() -  py::self)
 		        .def(py::self            -= py::self)
-		        .def(py::self            -= py::other<int>()   )
+		        .def(py::self            -= py::other<long int>()   )
 		        .def(py::self            -= py::other<double>())
 		        .def(py::self            *  py::self)
-		        .def(py::self            *  py::other<int>()   )
+		        .def(py::self            *  py::other<long int>()   )
 		        .def(py::self            *  py::other<double>())
-		        .def(py::other<int>()    *  py::self)
+		        .def(py::other<long int>()    *  py::self)
 		        .def(py::other<double>() *  py::self)
 		        .def(py::self            *= py::self)
-		        .def(py::self            *= py::other<int>()   )
+		        .def(py::self            *= py::other<long int>()   )
 		        .def(py::self            *= py::other<double>())
 		        .def(py::self            /  py::self)
-		        .def(py::self            /  py::other<int>()   )
+		        .def(py::self            /  py::other<long int>()   )
 		        .def(py::self            /  py::other<double>())
-		        .def(py::other<int>()    /  py::self)
+		        .def(py::other<long int>()    /  py::self)
 		        .def(py::other<double>() /  py::self)
 		        .def(py::self            /= py::self)
-		        .def(py::self            /= py::other<int>()   )
+		        .def(py::self            /= py::other<long int>()   )
 		        .def(py::self            /= py::other<double>())
 		        .def(py::self            <  py::self)
-		        .def(py::self            <  py::other<int>()   )
+		        .def(py::self            <  py::other<long int>()   )
 		        .def(py::self            <  py::other<double>())
-		        .def(py::other<int>()    <  py::self)
+		        .def(py::other<long int>()    <  py::self)
 		        .def(py::other<double>() <  py::self)
 		        .def(py::self            >  py::self)
-		        .def(py::self            >  py::other<int>()   )
+		        .def(py::self            >  py::other<long int>()   )
 		        .def(py::self            >  py::other<double>())
-		        .def(py::other<int>()    >  py::self)
+		        .def(py::other<long int>()    >  py::self)
 		        .def(py::other<double>() >  py::self)
 		        .def(py::self            <= py::self)
-		        .def(py::self            <= py::other<int>()   )
+		        .def(py::self            <= py::other<long int>()   )
 		        .def(py::self            <= py::other<double>())
-		        .def(py::other<int>()    <= py::self)
+		        .def(py::other<long int>()    <= py::self)
 		        .def(py::other<double>() <= py::self)
 		        .def(py::self            >= py::self)
-		        .def(py::self            >= py::other<int>()   )
+		        .def(py::self            >= py::other<long int>()   )
 		        .def(py::self            >= py::other<double>())
-		        .def(py::other<int>()    >= py::self)
+		        .def(py::other<long int>()    >= py::self)
 		        .def(py::other<double>() >= py::self)
-		        .def(py::self            == py::other<int>()   )
+		        .def(py::self            == py::other<long int>()   )
 		        .def(py::self            == py::other<double>())
-		        .def(py::other<int>()    == py::self)
+		        .def(py::other<long int>()    == py::self)
 		        .def(py::other<double>() == py::self)
-		        .def(py::self            != py::other<int>()   )
+		        .def(py::self            != py::other<long int>()   )
 		        .def(py::self            != py::other<double>())
-		        .def(py::other<int>()    != py::self)
+		        .def(py::other<long int>()    != py::self)
 		        .def(py::other<double>() != py::self)
 		        .def("__eq__", &RealVisitor::__eq__)
 		        .def("__ne__", &RealVisitor::__ne__)
@@ -140,10 +140,10 @@ private:
 		//LOG_TIMED_4_INFO(1s, "Constructing Real from python float, got: " << fullStr(*ret));
 		return ret;
 	}
-	static RealT* fromInt(const int& i)
+	static RealT* fromInt(const long int& i)
 	{
 		RealT* ret = new RealT(i);
-		//LOG_TIMED_4_INFO(1s, "Constructing Real from python int, got: " << fullStr(*ret));
+		//LOG_TIMED_4_INFO(1s, "Constructing Real from python long int, got: " << fullStr(*ret));
 		return ret;
 	}
 
@@ -160,7 +160,7 @@ private:
 	{
 		return 0;
 	}
-	static RealT      __powInt__(const RealT& a, const int& i)
+	static RealT      __powInt__(const RealT& a, const long int& i)
 	{
 		return ::yade::math::pow(a, i);
 	}
@@ -204,7 +204,7 @@ private:
 	}
 	static long int      toInt(const RealT& a)
 	{
-		//LOG_TIMED_3_WARN(2s, "Converting " << fullStr(a) << " to python int and losing precision! Try to work with Real(…) instead.\n");
+		//LOG_TIMED_3_WARN(2s, "Converting " << fullStr(a) << " to python long int and losing precision! Try to work with Real(…) instead.\n");
 		return static_cast<long int>(a);
 	}
 

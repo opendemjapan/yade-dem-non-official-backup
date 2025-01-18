@@ -121,7 +121,7 @@ private:
 		//LOG_TIMED_4_INFO(1s, "Constructing Complex from python complex, got: " << ::yade::minieigenHP::numToStringHP(*ret));
 		return ret;
 	}
-	static ComplexT* fromInt(const int& i)
+	static ComplexT* fromInt(const long int& i)
 	{
 		ComplexT* ret = new ComplexT(i);
 		//LOG_TIMED_4_INFO(1s, "Constructing Complex from python int, got: " << ::yade::minieigenHP::numToStringHP(*ret));
@@ -153,10 +153,10 @@ private:
 		//LOG_TIMED_4_INFO(1s, "Constructing Complex from two python floats, got: " << ::yade::minieigenHP::numToStringHP(*ret));
 		return ret;
 	}
-	static ComplexT* from2Ints(const int& i, const int& j)
+	static ComplexT* from2Ints(const long int& i, const long int& j)
 	{
 		ComplexT* ret = new ComplexT(RealT(i), RealT(j));
-		//LOG_TIMED_4_INFO(1s, "Constructing Complex from two int arguments, got: " << ::yade::minieigenHP::numToStringHP(*ret));
+		//LOG_TIMED_4_INFO(1s, "Constructing Complex from two long int arguments, got: " << ::yade::minieigenHP::numToStringHP(*ret));
 		return ret;
 	}
 
