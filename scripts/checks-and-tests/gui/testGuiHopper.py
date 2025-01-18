@@ -5,7 +5,6 @@ from yade import qt
 from yade import pack, export, qt, geom
 import itertools
 from numpy import *
-yade.log.setLevel("Default", yade.log.ERROR)
 
 scr = TestGUIHelper("Hopper", True)
 guiIterPeriod = 4700
