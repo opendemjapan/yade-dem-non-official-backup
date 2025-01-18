@@ -294,23 +294,23 @@ class ExtendedMinieigenTests(unittest.TestCase):
 	def HPtestVector3na(self, N, HPn, prefix, MPn):
 		if ((HPn.vectorize == False) or (not hasattr(HPn, 'Vector3na'))):
 			return
-		a3a = HPn.Vector3na("2.1", "1.1", "4.3")
+		a3a = HPn.Vector3na(2.25, 1.5, 4.25)
 		b3a = HPn.Vector3na("3.1", "5.1", "5.2")
 		c3a = a3a + b3a
 		#self.assertEqual(c3a.eigenFlags(),352)
 		#self.assertEqual(c3a.eigenStorageOrder(),0)
 
 		self.assertEqual(MPn.mp.dps, self.digs1)
-		self.checkRelativeError(c3a[0], MPn.mpf("5.2"))
-		self.checkRelativeError(c3a[1], MPn.mpf("6.2"))
-		self.checkRelativeError(c3a[2], MPn.mpf("9.5"))
+		self.checkRelativeError(c3a[0], MPn.mpf("5.35"))
+		self.checkRelativeError(c3a[1], MPn.mpf("6.6"))
+		self.checkRelativeError(c3a[2], MPn.mpf("9.45"))
 
 		c3a *= 3
 
 		self.assertEqual(MPn.mp.dps, self.digs1)
-		self.checkRelativeError(c3a[0], MPn.mpf("15.6"))
-		self.checkRelativeError(c3a[1], MPn.mpf("18.6"))
-		self.checkRelativeError(c3a[2], MPn.mpf("28.5"))
+		self.checkRelativeError(c3a[0], MPn.mpf("16.05"))
+		self.checkRelativeError(c3a[1], MPn.mpf("19.8"))
+		self.checkRelativeError(c3a[2], MPn.mpf("28.35"))
 
 		self.checkRelativeError(c3a[0], eval(prefix + c3a.__str__())[0])
 		self.checkRelativeError(c3a[1], eval(prefix + c3a.__str__())[1])
