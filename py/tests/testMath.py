@@ -942,7 +942,7 @@ class SimpleTests(unittest.TestCase):
 
 	def thisTestsExceptionComplex4(self):
 		a = self.HPnHelper.Var()
-		a.cpl = "-1"
+		a.cpl = "-1wrong"
 
 	def thisTestsExceptionReal1r(self):
 		a = self.HPnHelper.Var()
