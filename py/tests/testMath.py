@@ -887,6 +887,9 @@ class SimpleTests(unittest.TestCase):
 		a.val = MPn.mpf(1)
 		a.val = MPn.mpf(1.)
 		a.val = MPn.mpf("1.")
+		a.val = HPn.Real(1)
+		a.val = HPn.Real(1.)
+		a.val = HPn.Real("1.")
 
 	def testBasicVariable(self):
 		for N in self.testLevelsHP:
