@@ -872,6 +872,22 @@ class SimpleTests(unittest.TestCase):
 	def testConstantsCppSide(self):
 		mth.testLoopRealHP()
 
+	def testRealConstructors(self):
+		for N in self.testLevelsHP:
+			self.runCheck(N, self.HPtestRealConstructors)
+
+	def HPtestRealConstructors(self, N, HPn, MPn):
+		a = HPn.Var()
+		a.val = 1
+		a.val = 1.
+		a.val = "1."
+		a.val = yade.math.Real(1)
+		a.val = yade.math.Real(1.)
+		a.val = yade.math.Real("1.")
+		a.val = MPn.mpf(1)
+		a.val = MPn.mpf(1.)
+		a.val = MPn.mpf("1.")
+
 	def testBasicVariable(self):
 		for N in self.testLevelsHP:
 			self.runCheck(N, self.HPtestBasicVariable)
