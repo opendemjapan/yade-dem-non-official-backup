@@ -124,9 +124,11 @@ template <typename ArbitraryReal> struct ArbitraryReal_from_python {
 			*val    = ::yade::math::fromStringRealHP<ArbitraryReal>(ss.str());
 			success = true;
 		}
+		/* Not needed in fact. Last string conversion covered all possible cases.
 		if (not success) {
 			throw std::runtime_error(__FILE__ " :  ArbitraryReal_from_python::construct failed to construct a Real type from given type.");
 		}
+		*/
 		data->convertible = storage;
 	}
 };
