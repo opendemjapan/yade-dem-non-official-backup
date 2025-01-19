@@ -55,21 +55,13 @@ template <typename ArbitraryReal> struct ArbitraryReal_from_python {
 	static void* convertible(PyObject* obj_ptr)
 	{
 		// read from python int
-		if(PyLong_CheckExact(obj_ptr) == 1) {
-			return obj_ptr;
-		}
+		if (PyLong_CheckExact(obj_ptr) == 1) { return obj_ptr; }
 		// read from python float
-		if(PyFloat_CheckExact(obj_ptr) == 1) {
-			return obj_ptr;
-		}
+		if (PyFloat_CheckExact(obj_ptr) == 1) { return obj_ptr; }
 		// read from all other precision RealHP<levelHP> levels.
-		if(PyObject_HasAttrString(obj_ptr, "levelRealHPMethod") == 1) {
-			return obj_ptr;
-		}
+		if (PyObject_HasAttrString(obj_ptr, "levelRealHPMethod") == 1) { return obj_ptr; }
 		// read from mpmath.mpf
-		if(PyObject_HasAttrString(obj_ptr, "_mpf_") == 1) {
-			return obj_ptr;
-		}
+		if (PyObject_HasAttrString(obj_ptr, "_mpf_") == 1) { return obj_ptr; }
 		// The quick way didn't work. So check if that is a string with a valid number inside.
 		// This is a little more expensive. But it is used very rarely - only when user writes a python line like val="0.123123123123123123123333312312333333123123123"
 		// Otherwise only Real type objects are passed around inside python scripts which does not reach this line.
@@ -209,8 +201,7 @@ namespace math {
 		}
 
 		template <template <int, bool> class RegisterHPClass> struct WorkaroundClangCompiler {
-			template <typename N1> void operator()(N1) { 
-				registerInScope<N1::value, RegisterHPClass>(true); }
+			template <typename N1> void operator()(N1) { registerInScope<N1::value, RegisterHPClass>(true); }
 		};
 
 		// this loop registers python functions from Range by calling the provided RegisterHPClass<int,bool>::work( , ); inside registerInScope above.
@@ -276,8 +267,7 @@ namespace minieigenHP {
 		}
 	}
 
-	inline std::string numToStringHP(const int& num) {
-		return ::boost::lexical_cast<::std::string>(num); } // ignore padding for now.
+	inline std::string numToStringHP(const int& num) { return ::boost::lexical_cast<::std::string>(num); } // ignore padding for now.
 
 } // namespace minieigenHP
 } // namespace yade

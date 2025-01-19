@@ -90,9 +90,7 @@ struct custom_OpenMPAccumulator_to_float {
 	static PyObject* convert(const OpenMPAccumulator<Real>& acc) { return boost::python::incref(PyFloat_FromDouble(acc.get())); }
 #else
 	// use RealVisitor here. Don't use slow python mpmath.
-	static PyObject* convert(const OpenMPAccumulator<Real>& acc) {
-		return boost::python::incref(boost::python::object(acc.get()).ptr());
-	}
+	static PyObject* convert(const OpenMPAccumulator<Real>& acc) { return boost::python::incref(boost::python::object(acc.get()).ptr()); }
 #endif
 };
 struct custom_OpenMPAccumulator_from_float {

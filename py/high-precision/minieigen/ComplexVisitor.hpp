@@ -6,14 +6,13 @@
 *************************************************************************/
 
 #pragma once
-#include <lib/high-precision/MathComplexFunctions.hpp>
 #include "common.hpp"
+#include <lib/high-precision/MathComplexFunctions.hpp>
 
 #include <lib/base/LoggingUtils.hpp>
 
-template <typename ComplexT, int Level = ::yade::math::levelOfComplexHP<ComplexT>>
-class ComplexVisitor : public py::def_visitor<ComplexVisitor<ComplexT>> {
-	typedef typename ComplexT::value_type             RealT;
+template <typename ComplexT, int Level = ::yade::math::levelOfComplexHP<ComplexT>> class ComplexVisitor : public py::def_visitor<ComplexVisitor<ComplexT>> {
+	typedef typename ComplexT::value_type RealT;
 
 public:
 	template <class PyClass> void visit(PyClass& cl) const
@@ -28,36 +27,38 @@ public:
 		        .def("__init__", py::make_constructor(&ComplexVisitor::fromDouble, py::default_call_policies(), (py::arg("d"))))
 		        .def("__init__", py::make_constructor(&ComplexVisitor::fromInt, py::default_call_policies(), (py::arg("i"))))
 		        .def("__init__", py::make_constructor(&ComplexVisitor::fromString, py::default_call_policies(), (py::arg("str"))))
-		// two arguments, re, im.
-		        .def("__init__", py::make_constructor(&ComplexVisitor::from2Objs, py::default_call_policies(), (py::arg("re"), py::arg("im")))) // mpmath support
+		        // two arguments, re, im.
+		        .def("__init__",
+		             py::make_constructor(&ComplexVisitor::from2Objs, py::default_call_policies(), (py::arg("re"), py::arg("im")))) // mpmath support
 #if (YADE_REAL_BIT >= 80)
-		        .def("__init__", py::make_constructor(&ComplexVisitor::from2RealT, py::default_call_policies(), (py::arg("re"), py::arg("im")))) // mpmath support
+		        .def("__init__",
+		             py::make_constructor(&ComplexVisitor::from2RealT, py::default_call_policies(), (py::arg("re"), py::arg("im")))) // mpmath support
 #endif
 		        .def("__init__", py::make_constructor(&ComplexVisitor::from2Doubles, py::default_call_policies(), (py::arg("a"), py::arg("b"))))
 		        .def("__init__", py::make_constructor(&ComplexVisitor::from2Ints, py::default_call_policies(), (py::arg("i"), py::arg("j"))))
 		        .def("__init__", py::make_constructor(&ComplexVisitor::from2Strings, py::default_call_policies(), (py::arg("str1"), py::arg("str2"))))
 		        .def_pickle(ComplexPickle())
 		        // operators
-		        .def(py::self            +  py::self)
-		        .def(py::self            +  py::other<RealT>()   )
-		        .def(py::other<RealT>()  +  py::self)
-		        .def(py::self            += py::self)
-		        .def(py::self            += py::other<RealT>()   )
-		        .def(py::self            -  py::self)
-		        .def(py::self            -  py::other<RealT>()   )
-		        .def(py::other<RealT>()  -  py::self)
-		        .def(py::self            -= py::self)
-		        .def(py::self            -= py::other<RealT>()   )
-		        .def(py::self            *  py::self)
-		        .def(py::self            *  py::other<RealT>()   )
-		        .def(py::other<RealT>()  *  py::self)
-		        .def(py::self            *= py::self)
-		        .def(py::self            *= py::other<RealT>()   )
-		        .def(py::self            /  py::self)
-		        .def(py::self            /  py::other<RealT>()   )
-		        .def(py::other<RealT>()  /  py::self)
-		        .def(py::self            /= py::self)
-		        .def(py::self            /= py::other<RealT>()   )
+		        .def(py::self + py::self)
+		        .def(py::self + py::other<RealT>())
+		        .def(py::other<RealT>() + py::self)
+		        .def(py::self += py::self)
+		        .def(py::self += py::other<RealT>())
+		        .def(py::self - py::self)
+		        .def(py::self - py::other<RealT>())
+		        .def(py::other<RealT>() - py::self)
+		        .def(py::self -= py::self)
+		        .def(py::self -= py::other<RealT>())
+		        .def(py::self * py::self)
+		        .def(py::self * py::other<RealT>())
+		        .def(py::other<RealT>() * py::self)
+		        .def(py::self *= py::self)
+		        .def(py::self *= py::other<RealT>())
+		        .def(py::self / py::self)
+		        .def(py::self / py::other<RealT>())
+		        .def(py::other<RealT>() / py::self)
+		        .def(py::self /= py::self)
+		        .def(py::self /= py::other<RealT>())
 		        .def("__eq__", &ComplexVisitor::__eq__)
 		        .def("__ne__", &ComplexVisitor::__ne__)
 		        // specials
@@ -68,21 +69,18 @@ public:
 		        .def("__pos__", &ComplexVisitor::__pos__)
 		        .def("__neg__", &ComplexVisitor::__neg__)
 		        .def("__abs__", &ComplexVisitor::__abs__)
-			.def("__complex__", &ComplexVisitor::toComplex)
+		        .def("__complex__", &ComplexVisitor::toComplex)
 		        .def("__str__", &ComplexVisitor::__str__)
 		        .def("__repr__", &ComplexVisitor::__repr__)
 		        .add_property("_mpc_", &ComplexVisitor::_mpc_);
 	}
 
 private:
-	static int        levelHP(const ComplexT&)
-	{
-		return Level;
-	}
+	static int       levelHP(const ComplexT&) { return Level; }
 	static ComplexT* fromObj(const py::object& obj) // mpmath support
 	{
-		RealT re      = ::yade::math::fromStringRealHP<RealT>(py::extract<std::string>(obj.attr("real").attr("__str__")()));
-		RealT im      = ::yade::math::fromStringRealHP<RealT>(py::extract<std::string>(obj.attr("imag").attr("__str__")()));
+		RealT     re  = ::yade::math::fromStringRealHP<RealT>(py::extract<std::string>(obj.attr("real").attr("__str__")()));
+		RealT     im  = ::yade::math::fromStringRealHP<RealT>(py::extract<std::string>(obj.attr("imag").attr("__str__")()));
 		ComplexT* ret = new ComplexT(re, im);
 		//LOG_TIMED_4_INFO(1s, "Constructing Complex from slow mpmath.mpc(…). Better to use " << ::yade::minieigenHP::numToStringHP(*ret) << " instead.");
 		return ret;
@@ -129,8 +127,8 @@ private:
 	}
 	static ComplexT* from2Objs(const py::object& re_obj, const py::object& im_obj) // mpmath support
 	{
-		RealT re      = ::yade::math::fromStringRealHP<RealT>(py::extract<std::string>(re_obj.attr("__str__")()));
-		RealT im      = ::yade::math::fromStringRealHP<RealT>(py::extract<std::string>(im_obj.attr("__str__")()));
+		RealT     re  = ::yade::math::fromStringRealHP<RealT>(py::extract<std::string>(re_obj.attr("__str__")()));
+		RealT     im  = ::yade::math::fromStringRealHP<RealT>(py::extract<std::string>(im_obj.attr("__str__")()));
 		ComplexT* ret = new ComplexT(re, im);
 		//LOG_TIMED_4_INFO(1s, "Constructing Complex from two slow mpmath arguments. Better to use " << ::yade::minieigenHP::numToStringHP(*ret) << " instead.");
 		return ret;
@@ -163,37 +161,19 @@ private:
 	struct ComplexPickle : py::pickle_suite {
 		static py::tuple getinitargs(const ComplexT& x) { return py::make_tuple(x.real(), x.imag()); }
 	};
-	static bool       __eq__(const ComplexT& u, const ComplexT& v) { return u == v; }
-	static bool       __ne__(const ComplexT& u, const ComplexT& v) { return !__eq__(u, v); }
-	static RealT      real(const ComplexT& a)
-	{
-		return a.real();
-	}
-	static RealT      imag(const ComplexT& a)
-	{
-		return a.imag();
-	}
-	static ComplexT      __pos__(const ComplexT& a)
-	{
-		return +a;
-	}
-	static ComplexT      __neg__(const ComplexT& a)
-	{
-		return -a;
-	}
-	static RealT      __abs__(const ComplexT& a)
-	{
-		return ::yade::math::abs(a);
-	}
-	static std::complex<double>      toComplex(const ComplexT& a)
-	{
-		return std::complex<double>(static_cast<double>(a.real()), static_cast<double>(a.imag()));
-	}
+	static bool                 __eq__(const ComplexT& u, const ComplexT& v) { return u == v; }
+	static bool                 __ne__(const ComplexT& u, const ComplexT& v) { return !__eq__(u, v); }
+	static RealT                real(const ComplexT& a) { return a.real(); }
+	static RealT                imag(const ComplexT& a) { return a.imag(); }
+	static ComplexT             __pos__(const ComplexT& a) { return +a; }
+	static ComplexT             __neg__(const ComplexT& a) { return -a; }
+	static RealT                __abs__(const ComplexT& a) { return ::yade::math::abs(a); }
+	static std::complex<double> toComplex(const ComplexT& a) { return std::complex<double>(static_cast<double>(a.real()), static_cast<double>(a.imag())); }
 
 	static std::string __str__(const py::object& obj)
 	{
 		const ComplexT self = py::extract<ComplexT>(obj)();
-		if(self.imag() >= 0) {
+		if (self.imag() >= 0) {
 			return "(" + ::yade::math::toStringHP(self.real()) + "+" + ::yade::math::toStringHP(self.imag()) + "j)";
 		} else {
 			return "(" + ::yade::math::toStringHP(self.real()) + "-" + ::yade::math::toStringHP(-self.imag()) + "j)";
@@ -202,7 +182,8 @@ private:
 	static std::string __repr__(const py::object& obj)
 	{
 		const ComplexT self = py::extract<ComplexT>(obj)();
-		return std::string(object_class_name(obj) + "(") + ::yade::minieigenHP::numToStringHP(self.real()) + "," + ::yade::minieigenHP::numToStringHP(self.imag()) + ")";
+		return std::string(object_class_name(obj) + "(") + ::yade::minieigenHP::numToStringHP(self.real()) + ","
+		        + ::yade::minieigenHP::numToStringHP(self.imag()) + ")";
 	}
 	static py::tuple _mpc_(const py::object& obj)
 	{
@@ -220,4 +201,3 @@ private:
 	}
 	DECLARE_LOGGER;
 };
-

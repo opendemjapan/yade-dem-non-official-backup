@@ -6,7 +6,6 @@
 *************************************************************************/
 
 
-
 #include <lib/high-precision/Real.hpp>
 #include <lib/high-precision/ToFromPythonConverter.hpp>
 using namespace ::yade::MathEigenTypes;
@@ -47,6 +46,6 @@ YADE_HP_PYTHON_REGISTER(expose_math_Real)
 //    yade.log.setLevel("RealVisitor.hpp", 4)
 // But uncomment all calls to LOG_* in RealVisitor.hpp first.
 #define YADE_HP_PY_REAL_LOGGER(r, name, levelHP) TEMPLATE_CREATE_LOGGER(name<RealHP<levelHP>>);
-#define YADE_HP_PYTHON_REAL_TEMPLATE_CREATE_LOGGER(name) BOOST_PP_SEQ_FOR_EACH(YADE_HP_PY_REAL_LOGGER, name, YADE_MINIEIGEN_HP) // instatinate templates for name<1>, name<2>, etc …
+#define YADE_HP_PYTHON_REAL_TEMPLATE_CREATE_LOGGER(name)                                                                                                       \
+	BOOST_PP_SEQ_FOR_EACH(YADE_HP_PY_REAL_LOGGER, name, YADE_MINIEIGEN_HP) // instatinate templates for name<1>, name<2>, etc …
 YADE_HP_PYTHON_REAL_TEMPLATE_CREATE_LOGGER(RealVisitor);
-
