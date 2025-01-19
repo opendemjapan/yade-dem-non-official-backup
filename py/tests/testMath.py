@@ -896,13 +896,69 @@ class SimpleTests(unittest.TestCase):
 			self.checkRelativeComplexError(a.cpl, 1 - 1j, 1e-15)
 			self.checkRelativeComplexError(a.cpl, MPn.mpc("1", "-1"))
 
-	def thisTestsExceptionReal(self):
+	def thisTestsExceptionReal1(self):
 		a = self.HPnHelper.Var()
 		a.val = "13123-123123*123"
 
-	def thisTestsExceptionComplex(self):
+	def thisTestsExceptionComplex1(self):
 		a = self.HPnHelper.Var()
 		a.cpl = "13123-123123*123-50j"
+
+	def thisTestsExceptionReal2(self):
+		a = self.HPnHelper.Var()
+		a.val = "wrong number"
+
+	def thisTestsExceptionComplex2(self):
+		a = self.HPnHelper.Var()
+		a.cpl = "wrong number"
+
+	def thisTestsExceptionReal3(self):
+		a = self.HPnHelper.Var()
+		a.val = "-1.0 wrong"
+
+	def thisTestsExceptionComplex3(self):
+		a = self.HPnHelper.Var()
+		a.cpl = "-1.0 wrong"
+
+	def thisTestsExceptionReal4(self):
+		a = self.HPnHelper.Var()
+		a.val = "-1wrong"
+
+	def thisTestsExceptionComplex4(self):
+		a = self.HPnHelper.Var()
+		a.cpl = "-1"
+
+	def thisTestsExceptionReal1r(self):
+		a = self.HPnHelper.Var()
+		a.val = self.HPnHelper.Real("13123-123123*123")
+
+	def thisTestsExceptionComplex1c(self):
+		a = self.HPnHelper.Var()
+		a.cpl = self.HPnHelper.Complex("13123-123123*123-50j")
+
+	def thisTestsExceptionReal2r(self):
+		a = self.HPnHelper.Var()
+		a.val = self.HPnHelper.Real("wrong number")
+
+	def thisTestsExceptionComplex2c(self):
+		a = self.HPnHelper.Var()
+		a.cpl = self.HPnHelper.Complex("wrong number")
+
+	def thisTestsExceptionReal3r(self):
+		a = self.HPnHelper.Var()
+		a.val = self.HPnHelper.Real("-1.0 wrong")
+
+	def thisTestsExceptionComplex3c(self):
+		a = self.HPnHelper.Var()
+		a.cpl = self.HPnHelper.Complex("-1.0 wrong")
+
+	def thisTestsExceptionReal4r(self):
+		a = self.HPnHelper.Var()
+		a.val = self.HPnHelper.Real("-1wrong")
+
+	def thisTestsExceptionComplex4c(self):
+		a = self.HPnHelper.Var()
+		a.cpl = self.HPnHelper.Complex("-1wrong")
 
 	def testWrongInput(self):
 		for N in self.testLevelsHP:
@@ -914,8 +970,25 @@ class SimpleTests(unittest.TestCase):
 			return
 		# depending on backed Real use it throws TypeError or RuntimeError
 		self.HPnHelper = HPn
-		self.assertRaises(Exception, self.thisTestsExceptionReal)
-		self.assertRaises(Exception, self.thisTestsExceptionComplex)
+		# TODO: this won't work. In ToFromPythonConverter.hpp the ArbitraryComplex_from_python has to be rewritten like ArbitraryReal_from_python was.
+		#a = self.HPnHelper.Var()
+		#a.cpl = "-1"
+		self.assertRaises(Exception, self.thisTestsExceptionReal1)
+		self.assertRaises(Exception, self.thisTestsExceptionComplex1)
+		self.assertRaises(Exception, self.thisTestsExceptionReal2)
+		self.assertRaises(Exception, self.thisTestsExceptionComplex2)
+		self.assertRaises(Exception, self.thisTestsExceptionReal3)
+		self.assertRaises(Exception, self.thisTestsExceptionComplex3)
+		self.assertRaises(Exception, self.thisTestsExceptionReal4)
+		self.assertRaises(Exception, self.thisTestsExceptionComplex4)
+		self.assertRaises(Exception, self.thisTestsExceptionReal1r)
+		self.assertRaises(Exception, self.thisTestsExceptionComplex1c)
+		self.assertRaises(Exception, self.thisTestsExceptionReal2r)
+		self.assertRaises(Exception, self.thisTestsExceptionComplex2c)
+		self.assertRaises(Exception, self.thisTestsExceptionReal3r)
+		self.assertRaises(Exception, self.thisTestsExceptionComplex3c)
+		self.assertRaises(Exception, self.thisTestsExceptionReal4r)
+		self.assertRaises(Exception, self.thisTestsExceptionComplex4c)
 
 	def testEigenCost(self):
 		for N in self.testLevelsHP:
