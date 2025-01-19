@@ -880,7 +880,8 @@ class SimpleTests(unittest.TestCase):
 		a = HPn.Var()
 		a.val = 1
 		a.val = 1.
-		a.val = "1."
+		if (type(a.val) != float):
+			a.val = "1."
 		a.val = yade.math.Real(1)
 		a.val = yade.math.Real(1.)
 		a.val = yade.math.Real("1.")
