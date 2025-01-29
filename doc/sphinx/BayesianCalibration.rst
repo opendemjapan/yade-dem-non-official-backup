@@ -235,7 +235,7 @@ in the following papers.
 
 - H. Cheng, T. Shuku, K. Thoeni, P. Tempone, S. Luding, V. Magnanimo, (2019) An iterative Bayesian filtering framework for fast and automated calibration of DEM models. *Computer Methods in Applied Mechanics and Engineering, 350*, pp. 268-294, `10.1016/j.cma.2019.01.027 <https://doi.org/10.1016/j.cma.2019.01.027>`_
 - P. Hartmann, H. Cheng, K. Thoeni, (2022) Performance study of iterative Bayesian filtering to develop an efficient calibration framework for DEM. *Computers and Geotechnics, 141*, 104491,  `10.1016/j.compgeo.2021.104491 <https://doi.org/10.1016/j.compgeo.2021.104491>`_
-- H. Cheng, L. Orozco, R. Lubbe, A. Jansen, P. Hartmann, K. Thoeni, (2024). GrainLearning: A Bayesian uncertainty quantification toolbox for discrete and continuum numerical models of granular materials. *Journal of Open Source Software, 9(97)*, 6338, `https://joss.theoj.org/papers/10.21105/joss.06338>`_
+- H. Cheng, L. Orozco, R. Lubbe, A. Jansen, P. Hartmann, K. Thoeni, (2024). GrainLearning: A Bayesian uncertainty quantification toolbox for discrete and continuum numerical models of granular materials. *Journal of Open Source Software, 9(97)*, 6338, `10.21105/joss.06338 <https://joss.theoj.org/papers/10.21105/joss.06338>`_
 
 Setting up a case
 =================
@@ -311,6 +311,22 @@ we only need the following line where an updated parameter data file is passed t
         """
         print("*** Running external software YADE ... ***\n")
         os.system(' '.join([executable, calib.system.param_data_file, yade_script]))
+
+Alternatively, you can run Yade from shell scripts through the `run_yade_from_shell` function of grainlearning.tools.
+The folder `/examples/Bayesian_calibration/platform_shells/` contains predefined shell scripts for various platforms,
+including :download:`desktop <../../examples/Bayesian_calibration/platform_shells/desktop/yadeDesktop.sh>`,
+:download:`HPC cluster <../../examples/Bayesian_calibration/platform_shells/rcg/yadeRCG.sh>`, and
+:download:`AWS cloud <../../examples/Bayesian_calibration/platform_shells/aws/yadeAWS.sh>`.
+
+.. code-block:: python
+
+    path_to_shell = 'platform_shells/desktop/'
+    def run_sim(calib):
+        """
+        Run the external executable and passes the parameter sample to generate the output file.
+        """
+        print("*** Running external software YADE ... ***\n")
+        run_yade_from_shell(calib.system.param_data_file, yade_script, path_to_shell, platform='desktop')
 
 Configure Bayesian calibration
 ``````````````````````````````
