@@ -501,7 +501,7 @@ def levelSetBody(
 	:param RegularGrid grid: the :yref:`grid carrying the distance field<LevelSet.lsGrid>`, when the latter is directly assigned through *distField*
 	:param Real smearCoeff: passed to :yref:`LevelSet.smearCoeff`
 	:param list surfNodes: the boundary nodes, given as a list with one tuple per node specifying the node coordinates (x,y,z), passed to :yref:`LevelSet.surfNodes`
-        :param int nSurfNodes: number of boundary nodes, passed to :yref:`LevelSet.nSurfNodes`
+    :param int nSurfNodes: number of boundary nodes, passed to :yref:`LevelSet.nSurfNodes`
 	:param int nodesPath: path for the boundary nodes, passed to :yref:`LevelSet.nodesPath`
 	:param Real nodesTol: tolerance while ray tracing boundary nodes, passed to :yref:`LevelSet.nodesTol`
 	:param Quaternion orientation: the initial orientation of the body
