@@ -72,6 +72,8 @@ Small Enhancements
 
  Fix ViscoElasticCapillar Contact model (recalculation of phys.R after O.load) + add the possibility to create distant liquid bridges (phys.dCreate) (!1083)
 
+ Fix ViscoElasticCapillar Contact model (recalculation of phys.R after O.load) + add the possibility to create distant liquid bridges (phys.dCreate) (!1083)
+
 Testing & Continuous Integration
 ********************************
 
