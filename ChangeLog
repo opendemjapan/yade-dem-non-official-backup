@@ -70,6 +70,8 @@ Small Enhancements
   Add ability to choose the fluid wall friction model in HydroForceEngine (!1085)
   float128 is also not available on riscv64 (!1110)
 
+ Fix ViscoElasticCapillar Contact model (recalculation of phys.R after O.load) + add the possibility to create distant liquid bridges (phys.dCreate) (!1083)
+
 Testing & Continuous Integration
 ********************************
 
