@@ -212,7 +212,7 @@ FUNCTION(PYTHON_VERSION_MATCHES version_number)
 	string(REGEX MATCH "([0-9]+)\\.([0-9]+)" _ ${version_number})
 	set(ver_major ${CMAKE_MATCH_1})
 	#set(ver_minor ${CMAKE_MATCH_2})
-	MESSAGE("Trying python version: " ${version_number} " parsed as " ${ver_major} " )
+	MESSAGE("Trying python version: " ${version_number} " parsed as " ${ver_major} )
 
 	IF(NOT (${PYTHON_VERSION_MAJOR} EQUAL ${ver_major}))
 		RETURN()
