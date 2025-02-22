@@ -328,14 +328,7 @@ ENDIF()
 
 
 #Find python
-IF(${PYTHON_VERSION} EQUAL 3)# FIND_PACKAGE has priority to search for Python 2. In older versions, 
-	set(PYTHON_VERSION 3.0) # set Python version to 3.0 to force FIND_PACKAGE searching for Python versions starting from 3.
-	FIND_PACKAGE(PythonInterp)
-	set(PYTHON_VERSION 3)# revert to 3, just in case it is required this way in other parts of the script
-ELSE()
-	FIND_PACKAGE(PythonInterp)
-ENDIF()
-
+FIND_PACKAGE(PythonInterp ${PYTHON_VERSION})
 IF(NOT PythonInterp_FOUND)
 	MESSAGE(FATAL_ERROR "No python version could be found in your system.")
 ENDIF()
