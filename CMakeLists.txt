@@ -328,7 +328,11 @@ ENDIF()
 
 
 #Find python
-FIND_PACKAGE(PythonInterp ${PYTHON_VERSION})
+IF(${PYTHON_VERSION} EQUAL -1) 
+	FIND_PACKAGE(PythonInterp)
+ELSE()
+	FIND_PACKAGE(PythonInterp ${PYTHON_VERSION})
+ENDIF()
 IF(NOT PythonInterp_FOUND)
 	MESSAGE(FATAL_ERROR "No python version could be found in your system.")
 ENDIF()
