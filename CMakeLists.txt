@@ -327,13 +327,6 @@ IF (DEFINED PYTHON_EXECUTABLE)
 ENDIF()
 
 
-IF(${PYTHON_VERSION} EQUAL 2)
-	MESSAGE(FATAL_ERROR "Specify both major and minor Python versions.")
-ELSEIF(${PYTHON_VERSION} EQUAL 3)
-	MESSAGE(FATAL_ERROR "Specify both major and minor Python versions.")
-ENDIF()
-
-
 #Find python
 FIND_PACKAGE(PythonInterp)
 IF(NOT PythonInterp_FOUND)
@@ -364,8 +357,6 @@ IF(${PYTHON_VERSION_MATCH})
 ELSE()
 	MESSAGE(FATAL_ERROR "Python version does not match specified.")
 ENDIF()
-
-
 #======================================
 #====== *** END PYTHON/BOOST *** ======
 #======================================

@@ -217,10 +217,12 @@ FUNCTION(PYTHON_VERSION_MATCHES version_number)
 	IF(NOT (${PYTHON_VERSION_MAJOR} EQUAL ${ver_major}))
 		RETURN()
 	ENDIF()
+	### only check for the major version
+	#IF(NOT(${PYTHON_VERSION_MINOR} EQUAL ${ver_minor}))
+	#	RETURN()
+	#ENDIF()
 
-	IF(NOT(${PYTHON_VERSION_MINOR} EQUAL ${ver_minor}))
-		RETURN()
-	ENDIF()
 	#if we are here we match major and minor
 	SET(PYTHON_VERSION_MATCH TRUE PARENT_SCOPE)
 ENDFUNCTION(PYTHON_VERSION_MATCHES version_number)
+
