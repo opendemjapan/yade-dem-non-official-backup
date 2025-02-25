@@ -53,6 +53,7 @@ public:
 	vector                              hydroTorque;
 	std::vector<int>                    cellIds;
 	std::vector<std::pair<int, double>> interpCellWeight;
+	std::vector<std::pair<int, double>> interpCellWeightNormal;
 	int                                 inProc;
 	label                               inCell;
 	int                                 indx;
@@ -72,7 +73,10 @@ public:
 	std::vector<double>                        particleDataBuff; // buff to recv particle info -> pos, vel, dia, etc.
 	std::vector<int>                           foundBuff;        // buff to send grid search results,
 	std::vector<double>                        hydroForceBuff;   // buff to send hydroforce and torque from each particle belonging to this proc.
-	std::vector<std::pair<int, double>>        pVolContrib;      // particle vol contribution from this yade proc.
+	std::vector<std::tuple<int, double, double>> pVolContrib; // particle vol contribution from this yade proc.
+      // std::vector<std::pair<int, double>> pVolContrib; 	// particle vol contribution from this yade proc.
+	std::vector<std::pair<int, double> > setWeight;
+	std::vector<std::pair<int, double> > globalParticleTotalSetWeight;
 	std::vector<std::pair<int, vector>>        uParticleContrib; // particle velocity contribution from this yade proc.
 	std::vector<std::shared_ptr<YadeParticle>> foundParticles;   // vector of found particles from this yadeProc.
 	int                                        numParticles;
@@ -97,7 +101,9 @@ protected:
 
 public:
 	std::vector<std::pair<int, int>>         cellCount;
-	std::map<int, std::pair<double, vector>> pVolcontrib;
+	std::map<int, double> setWeight;
+	std::map<int, double> globalParticleTotalSetWeight;
+	std::map<int, std::tuple<double, vector ,double> > pVolcontrib;
 	std::vector<int>                         sendRanks; // used in serial to identify the force sending proc
 	std::vector<MPI_Request>                 reqVec;
 	int                                      localRank, worldRank;
@@ -131,11 +137,11 @@ public:
 	scalar                                 interpRangeCu;
 	scalar                                 sigmaInterp;
 	scalar                                 sigmaPi;
+	scalar                                 sigma;
 	std::vector<YadeProc>                  yadeProcs;
 	std::vector<std::shared_ptr<YadeProc>> inCommProcs;
 	bool                                   fibreCpl = false; // flag for fiber coupling.
 	double                                 hydorTimeScale;
-	double                                 sigma;
 
 	FoamYade(
 	        const fvMesh&                        _mesh,
@@ -181,7 +187,9 @@ public:
 	void             locateAllParticles();
 	std::vector<int> locatePt(const vector&);
 	void             buildCellPartList(YadeProc*);
-	void             calcInterpWeightGaussian(std::vector<std::shared_ptr<YadeParticle>>&);
+	void             buildWeightPartList(YadeProc* );
+	void             calcInterpWeightGaussian(std::vector<std::shared_ptr<YadeParticle> >& );
+	void             calcInterpWeightGaussianNormal(std::vector<std::shared_ptr<YadeParticle> >&  );
 	void             setCellVolFraction();
 	void             updateSources(YadeProc*);
 	void             sendHydroForceYadeMPI();
@@ -211,7 +219,10 @@ public:
 	void finalizeRun();
 	int  getpIndx(const std::vector<std::shared_ptr<YadeParticle>>&, const int&);
 	void insertCellIds(const int& cellId);
-	void setPvolContrib(const int&, const double&, const vector&);
+// 	void setPvolContrib(const int&, const double&, const vector&);
+	void setPvolContrib(const int&, const  double&, const vector&, const double&);
+	void setWeightContr(const int&, const  double&);
+	void collectWeights();
 	void incrementCellCount(const int&);
 
 	virtual ~FoamYade() {};
