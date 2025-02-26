@@ -91,6 +91,8 @@ protected:
 	const int    TAG_YADE_DATA  = 1002;
 	const int    TAG_FORCE      = 1005;
 	const int    TAG_SEARCH_RES = 1004;
+	const int    TAG_OF_CHART   = 1009;
+	const int    TAG_BOOL_GAUSS = 1010;
 	const int    TAG_FLUID_DT   = 1050;
 	const int    TAG_YADE_DT    = 1060;
 	const int    TAG_SHARED_ID  = 1080;
@@ -98,6 +100,7 @@ protected:
 	const double small          = 1e-09;
 	MPI_Comm     parentComm;
 	MPI_Comm     interComm;
+
 
 public:
 	std::vector<std::pair<int, int>>         cellCount;
@@ -120,7 +123,6 @@ public:
 	scalar                                   rhoP;
 	scalar                                   nu;
 	scalar                                   rhoF;
-	bool                                     isGaussianInterp;
 	volScalarField&                          uCoeff;
 	volVectorField&                          uInterp;
 	volScalarField&                          uSourceDrag;
@@ -129,7 +131,8 @@ public:
 	volVectorField&                          uParticle;
 	void                                     updateSources();
 	bool                                     serialYade;
-
+	bool                                     isGaussianInterp;
+	std::string                              solverName;
 	meshTree                               mshTree;
 	double                                 yadeDT;
 	scalar                                 deltaT;
@@ -156,8 +159,7 @@ public:
 	        volVectorField&                      _uSource,
 	        volVectorField&                      _uParticle,
 	        volScalarField&                      _uCoeff,
-	        volVectorField&                      _uInterp,
-	        bool                                 gaussianInterp)
+	        volVectorField&                      _uInterp)
 	        : mesh(_mesh)
 	        , U(_U)
 	        , gradP(_gradP)
@@ -173,7 +175,7 @@ public:
 	        , uParticle(_uParticle)
 	        , mshTree(mesh.C())
 	{
-		isGaussianInterp = gaussianInterp;
+// 		isGaussianInterp = gaussianInterp;
 		InitializeCoupling();
 	}
 

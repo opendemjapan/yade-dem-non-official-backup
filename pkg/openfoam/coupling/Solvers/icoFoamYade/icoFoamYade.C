@@ -94,10 +94,7 @@ int main(int argc, char *argv[])
 
     Info<< "\nStarting time loop\n" << endl;
 
-    bool gaussianInterp = false;
-
-
-    FoamYade yadeCoupling(mesh,U, gradP, vGrad, divT,ddtU_f,g,uSourceDrag,alphac, uSource, uParticle, uCoeff,uInterp, gaussianInterp);
+    FoamYade yadeCoupling(mesh,U, gradP, vGrad, divT,ddtU_f,g,uSourceDrag,alphac, uSource, uParticle, uCoeff,uInterp);
 
     yadeCoupling.setScalarProperties(partDensity.value(), fluidDensity.value(), nu.value());
     std::cout << "done set of part properties" << std::endl;

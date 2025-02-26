@@ -100,6 +100,13 @@ void FoamCoupling::StartFoamSolver()
 		// const auto &collider = YADE_PTR_CAST<InsertionSortCollider>(scene->engineByName("InsertionSortCollider"));
 		// collider->action();
 	}
+
+	int sz = foamSolverName.size() + 1;
+	int boolToSend = isGaussianInterp ? 1 : 0;
+	for (int rnk = 0; rnk != foamCommSize; ++rnk) {
+			MPI_Send(foamSolverName.c_str(), sz, MPI_CHAR, rnk + stride, TAG_OF_CHART, INTRACOMM);
+			MPI_Send(&boolToSend, 1, MPI_INT,  rnk + stride, TAG_BOOL_GAUSS, INTRACOMM); // Sending to rank 0
+	}
 	std::cout << "got the fluid boxes and init done" << std::endl;
 	initDone = true;
 }

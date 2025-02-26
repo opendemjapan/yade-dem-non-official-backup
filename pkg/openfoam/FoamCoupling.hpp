@@ -42,6 +42,8 @@ private:
 	const int  TAG_SEARCH_RES = 1004;
 	const int  yadeMaster     = 0;
 	const int  TAG_SZ_BUFF    = 1003;
+	const int  TAG_OF_CHART   = 1009;
+	const int  TAG_BOOL_GAUSS = 1010;
 	const int  TAG_FLUID_DT   = 1050;
 	const int  TAG_YADE_DT    = 1060;
 	const int  TAG_SHARED_ID  = 1080;
