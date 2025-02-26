@@ -70,6 +70,23 @@ os.chdir(rootDir + '/FoamYade')
 os.system('wclean')
 os.system('wmake')
 
+# compile commYade
+print("Compiling communications module")
+os.chdir(rootDir + '/FoamYade_two_phase/commYadeTwoPhase')
+os.system('wclean')
+os.system('wmake')
+
+# mesh tree
+print("Compiling mesh tree module")
+os.chdir(rootDir + '/FoamYade_two_phase/meshtreeTwoPhase')
+os.system('wclean')
+os.system('wmake')
+
+# FoamYade coupling
+print("Compiling Yade-OpenFOAM coupling module")
+os.chdir(rootDir + '/FoamYade_two_phase')
+os.system('wclean')
+os.system('wmake')
 
 # # Solvers...
 print("Compiling icoFoamYade solver")
@@ -78,6 +95,11 @@ os.chdir(rootDir + '/Solvers/icoFoamYade')
 os.system('wclean')
 os.system('wmake')
 
+print("Compiling interFoamYade solver")
+os.system('wclean')
+os.chdir(rootDir + '/Solvers/interFoamYade')
+os.system('wclean')
+os.system('wmake')
 
 if versionNumber >= 2012:
     print("Compiling pimpleFoamYade solver")
