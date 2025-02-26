@@ -1,0 +1,31 @@
+
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      transportProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+rho.water         1000;
+partDensity       1500;
+
+phases          (water air);
+continuousPhaseName water;
+water
+{
+    transportModel  Newtonian;
+    nu              5e-04;
+    rho             1000;
+}
+
+air
+{
+    transportModel  Newtonian;
+    nu              1e-04;
+    rho             1000;
+}
+
+sigma           0.0;

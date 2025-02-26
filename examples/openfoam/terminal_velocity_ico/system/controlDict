@@ -9,7 +9,7 @@ FoamFile
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-application     pimpleFoamYade;
+application     icoFoamYade;
 
 startFrom       startTime;
 
@@ -38,5 +38,7 @@ timeFormat      general;
 timePrecision   7;
 
 runTimeModifiable yes;
+
+maxAlphaCo      0.1;
 
 // ************************************************************************* //

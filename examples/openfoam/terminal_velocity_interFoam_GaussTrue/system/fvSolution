@@ -11,7 +11,24 @@ FoamFile
 
 solvers
 {
-    "(p)"
+
+    "alpha.water.*"
+          {
+          nAlphaCorr      1;
+          nAlphaSubCycles 3;
+          cAlpha          1;
+
+          MULESCorr       yes;
+          nLimiterIter    5;
+
+          solver          smoothSolver;
+          smoother        symGaussSeidel;
+          tolerance       1e-8;
+          relTol          0;
+
+      }
+
+    "(p_rgh)"
     {
         solver          GAMG;
         tolerance       1e-06;
@@ -19,7 +36,7 @@ solvers
         smoother        GaussSeidel;
     }
 
-    "(p)Final"
+    "(p_rgh)Final"
     {
         solver          GAMG;
         tolerance       1e-09;
@@ -27,7 +44,23 @@ solvers
         smoother        GaussSeidel;
     }
 
-    "(U.fluid|k|omega)"
+        "pcorr.*"
+        {
+            solver          PCG;
+            preconditioner
+            {
+                preconditioner  GAMG;
+                tolerance       1e-05;
+                relTol          0;
+                smoother        DICGaussSeidel;
+                cacheAgglomeration no;
+            }
+
+            tolerance       1e-05;
+            relTol          0;
+            maxIter         100;
+        }
+    "(U.water|k|omega)"
     {
         solver          smoothSolver;
         smoother        symGaussSeidel;
@@ -35,7 +68,7 @@ solvers
         relTol          0.01;
     }
 
-    "(U.fluid|k|omega)Final"
+    "(U.water|k|omega)Final"
     {
         solver          smoothSolver;
         smoother        symGaussSeidel;
@@ -48,7 +81,7 @@ PIMPLE
 {
     nOuterCorrectors 2;
     nCorrectors     3;
-    momentumPredictor yes;
+    momentumPredictor no;
     nNonOrthogonalCorrectors 0;
     pRefCell        0;
     pRefValue       0;
