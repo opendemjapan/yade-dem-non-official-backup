@@ -20,7 +20,7 @@
 // This is the fix for the broken incremental build.
 // See https://gitlab.com/yade-dev/trunk/-/issues/368
 //
-// Without this define the header ../../MPI_api.h is included at it causes
+// Without this define the header ../../MPI_api.h is included and it causes
 // the incremental build to fail, thus each time some files will be recompiled
 // though they are not changed.
 //
