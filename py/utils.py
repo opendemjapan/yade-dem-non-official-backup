@@ -478,6 +478,7 @@ def levelSetBody(
         grid=None,
         distField=[],
         smearCoeff=1.5,
+        surfNodes=[],
         nSurfNodes=102,
         nodesPath=2,
         nodesTol=50,
@@ -499,7 +500,8 @@ def levelSetBody(
 	:param list distField: the :yref:`discrete distance field<LevelSet.distField>` on *grid* (if given) as a list (of list of list; use .tolist() if working initially with 3D numpy arrays), where distField[i][j][k] is the distance value at grid.gridPoint(i,j,k)
 	:param RegularGrid grid: the :yref:`grid carrying the distance field<LevelSet.lsGrid>`, when the latter is directly assigned through *distField*
 	:param Real smearCoeff: passed to :yref:`LevelSet.smearCoeff`
-	:param int nSurfNodes: number of boundary nodes, passed to :yref:`LevelSet.nSurfNodes`
+	:param list surfNodes: the boundary nodes, given as a list with one tuple per node specifying the node coordinates (x,y,z), passed to :yref:`LevelSet.surfNodes`
+    :param int nSurfNodes: number of boundary nodes, passed to :yref:`LevelSet.nSurfNodes`
 	:param int nodesPath: path for the boundary nodes, passed to :yref:`LevelSet.nodesPath`
 	:param Real nodesTol: tolerance while ray tracing boundary nodes, passed to :yref:`LevelSet.nodesTol`
 	:param Quaternion orientation: the initial orientation of the body
@@ -548,6 +550,7 @@ def levelSetBody(
 		]  # list with greatest points for each (Aabb of a) Clump member
 		maxExt = [max([memb[axis] for memb in maxMembers]) for axis in range(3)]  # maximum of the Clump Aabb
 		b.shape = lsSimpleShape(4, AlignedBox3(minExt, maxExt), step=spacing, clump=clump, smearCoeff=smearCoeff)
+	b.shape.surfNodes = surfNodes
 	b.shape.nSurfNodes = nSurfNodes  # this was not done in lsSimpleShape()
 	b.shape.nodesPath = nodesPath  # ditto
 	b.shape.nodesTol = nodesTol
