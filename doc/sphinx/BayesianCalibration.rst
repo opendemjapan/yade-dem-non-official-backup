@@ -64,9 +64,7 @@ from the output files of the software.
 
 	\begin{align}
 	\vec{x}_t & =\mathbb{F}(\vec{x}_{t-1})+\vec{\nu}_t
-	\label{eq:dynaModel},\\
 	\vec{y}_t & =\mathbb{H}(\vec{x}_t)+\vec{\omega}_t
-	\label{eq:obsModel}
 	\end{align}
 
 where :math:`\mathbb{F}` represents the **third-party software** model that
