@@ -840,10 +840,28 @@ void Foam::FoamYade::sendHydroTimeScale(YadeProc* yProc ){
 
 
 
-void Foam::FoamYade::finalizeRun(){
-	int value = -1;
-	MPI_Bcast(&value, 1, MPI_INT, 0, interComm);
-	if (value == 10) MPI_Finalize();
+// void Foam::FoamYade::finalizeRun(){
+// 	int value = -1;
+// 	std::cout <<
+// 	MPI_Bcast(&value, 1, MPI_INT, 0, interComm);
+
+// 	MPI_Finalize();
+// }
+
+void Foam::FoamYade::finalizeRun()
+{
+	int termValue = -1;
+	int flag = 0;
+
+	MPI_Status stat;
+	MPI_Recv(&termValue, 1, MPI_INT, 0, 1100, interComm, &stat);
+
+	MPI_Finalize();
+
+	// 	termValue = flag ? 10 : -1;
+	// }
+
+	// MPI_Bcast(&termValue, 1, MPI_INT, 0, PstreamGlobals::MPICommunicators_[0]);
 }
 
 

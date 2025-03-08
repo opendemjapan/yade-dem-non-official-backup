@@ -95,6 +95,7 @@ protected:
 	const int    TAG_YADE_DT    = 1060;
 	const int    TAG_SHARED_ID  = 1080;
 	const int    TAG_ID         = 1090;
+	const int    TAG_TERM 	 	= 1100;
 	const double small          = 1e-09;
 	MPI_Comm     parentComm;
 	MPI_Comm     interComm;
