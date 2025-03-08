@@ -187,11 +187,12 @@ int main(int argc, char *argv[])
         Info<< "ExecutionTime = " << runTime.elapsedCpuTime() << " s"
             << "  ClockTime = " << runTime.elapsedClockTime() << " s"
             << nl << endl;
-	yadeCoupling.setSourceZero();
+	    yadeCoupling.setSourceZero();
 
     }
 
     Info<< "End\n" << endl;
+    yadeCoupling.finalizeRun();
 
     return 0;
 }

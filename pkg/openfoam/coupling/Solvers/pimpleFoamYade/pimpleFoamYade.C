@@ -69,7 +69,7 @@ int main(int argc, char *argv[])
         continuousPhaseTransport.correct();
         muc = rhoc*continuousPhaseTransport.nu();
 
-	ddtU_f = fvc::ddt(Uc)+fvc::div(phic, Uc);
+	    ddtU_f = fvc::ddt(Uc)+fvc::div(phic, Uc);
         gradP = fvc::grad(p);
         divT = 2*nuValue.value()*fvc::laplacian(alphac, Uc);
         vGrad = fvc::grad(Uc);
@@ -105,7 +105,7 @@ int main(int argc, char *argv[])
 
         runTime.write();
 
-	yadeCoupling.setSourceZero();
+	    yadeCoupling.setSourceZero();
 
         Info<< "ExecutionTime = " << runTime.elapsedCpuTime() << " s"
             << "  ClockTime = " << runTime.elapsedClockTime() << " s"
@@ -113,6 +113,7 @@ int main(int argc, char *argv[])
     }
 
     Info<< "End\n" << endl;
+    yadeCoupling.finalizeRun();
 
     return 0;
 }

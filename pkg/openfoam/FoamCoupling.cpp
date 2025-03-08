@@ -48,7 +48,7 @@ void FoamCoupling::StartFoamSolver()
 {
 	assert(initDone == false && "Coupling has been initialized!");
 	assert(!foamSolverName.empty() && "OpenFOAM solver has not been set.");
-	if (foamSolverName.empty()) LOG_ERROR("OpenFoam environment not found. Is environment variable WM_PROJECT_DIR defined?")
+	if (foamSolverName.empty() and localRank == 0) LOG_ERROR("OpenFoam environment not found. Is environment variable WM_PROJECT_DIR defined?")
 	scene = Omega::instance().getScene().get();
 	// local rank and sizes
 	MPI_Comm_rank(selfComm(), &localRank);
@@ -57,7 +57,9 @@ void FoamCoupling::StartFoamSolver()
 	// spawn the openfoam process with the requested solver.
 	// char *solverName = const_cast<char*>(foamSolverName.data());
 
-	if (localRank == 0) std::cout << "Starting OpenFOAM solver --> " << foamSolverName << "  with number of processes = " << numFoamProcs << "\n";
+	if (localRank == 0)
+		std::cout << "Starting OpenFOAM solver --> " << foamSolverName << "  with number of processes = " << numFoamProcs << "\n";
+
 	std::string par = "-parallel";
 
 	char** argVs = new char*[2];
@@ -698,14 +700,38 @@ bool FoamCoupling::exchangeData() { return scene->iter % dataExchangeInterval ==
 
 void FoamCoupling::killMPI()
 {
-	//  int value = 1;  // Use the same value as in OpenFOAM
+	int value = localRank == 0 ? 10 : -1;
+
+	// std::cout << "in kill MPI" << "\n";
+
+	if (localRank == 0) {
+		for (int i = 1; i != worldCommSize; ++i) {
+			MPI_Send(&value, 1, MPI_INT, i, 1100, INTRACOMM);
+		}
+	} else {
+
+		MPI_Status stat;
+		MPI_Recv(&value, 1, MPI_INT, 0, 1100, INTRACOMM, &stat);
+
+	}
+
+	MPI_Finalize();
+
+	// for (int rnk = 0; rnk != foamCommSize; ++rnk) {
+	// 	// MPI_Status status;
+	// 	std::vector<double>& buff = minMaxBuff[rnk];
+	// 	MPI_Recv(&buff.front(), 6, MPI_DOUBLE, rnk + stride, TAG_GRID_BBOX, INTRACOMM, &status);
+	// }
+
+	// std::cout << "broadcasting terminate signal " << std::endl;
 	// MPI_Bcast(&value, 1, MPI_INT, 0, INTRACOMM);  // Broadcast from rank 0 in Yade
+	// MPI_Finalize();
 
 	// Now sync all processes
 
 	//MPI_Barrier(INTRACOMM);
 	// MPI_Finalize();  // Finalize MPI
-	MPI_Abort(INTRACOMM, -100);
+	// MPI_Abort(INTRACOMM, -100);
 }
 
 void FoamCoupling::checkFoamVersion()
@@ -723,3 +749,4 @@ void FoamCoupling::checkFoamVersion()
 } // namespace yade
 
 #endif
+

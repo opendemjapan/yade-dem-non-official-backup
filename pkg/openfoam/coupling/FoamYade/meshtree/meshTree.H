@@ -126,6 +126,7 @@ public:
 	int                                    nearestCell(const vector&);
 	std::vector<int>                       nnearestCellsRange(const vector& v, const double& range, const bool&);
 	kdNode*                                nnearest(kdNode*, const meshpt&, kdNode*, double&, int, pqueue&);
+	void rangeQuery(kdNode*, const meshpt&, const double& range, int, pqueue&);
 	const int                              ndim = 3;
 	typedef std::vector<meshpt>::size_type vec_sz;
 	void                                   get_median(std::vector<meshpt>&, const int&);
