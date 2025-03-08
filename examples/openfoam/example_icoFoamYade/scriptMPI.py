@@ -10,7 +10,7 @@ O.cell.setBox(0.1000005, 0.100005, 0.100005)
 numspheres = 1000
 young = 5e6
 density = 1000
-NSTEPS =  5000
+NSTEPS = 5000
 
 O.materials.append(FrictMat(young=young, poisson=0.5, frictionAngle=radians(15), density=density, label='spheremat'))
 O.materials.append(FrictMat(young=young * 100, poisson=0.5, frictionAngle=0, density=0, label='wallmat'))
