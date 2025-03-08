@@ -157,7 +157,8 @@ public:
 	        volVectorField&                      _uParticle,
 	        volScalarField&                      _uCoeff,
 	        volVectorField&                      _uInterp,
-	        bool                                 gaussianInterp)
+	        bool                                 gaussianInterp,
+			const scalar 						 endTime)
 	        : mesh(_mesh)
 	        , U(_U)
 	        , gradP(_gradP)
@@ -174,12 +175,12 @@ public:
 	        , mshTree(mesh.C())
 	{
 		isGaussianInterp = gaussianInterp;
-		InitializeCoupling();
+		InitializeCoupling(endTime);
 	}
 
 
 	void             allocArrays(int, const std::shared_ptr<YadeProc>&);
-	void             InitializeCoupling();
+	void             InitializeCoupling(const scalar /*endTime*/);
 	void             initFields();
 	void             setScalarProperties(scalar, scalar, scalar);
 	void             sendMeshBbox();
@@ -217,6 +218,9 @@ public:
 	void printMsg(const std::string&);
 	// terminate run
 	void finalizeRun();
+	// terminate run v2
+	void finalizeRunSig();
+	//
 	int  getpIndx(const std::vector<std::shared_ptr<YadeParticle>>&, const int&);
 	void insertCellIds(const int& cellId);
 // 	void setPvolContrib(const int&, const double&, const vector&);

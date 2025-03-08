@@ -51,7 +51,9 @@ int main(int argc, char *argv[])
     #include "initContinuityErrs.H"
 
     bool gaussianInterp = true;
-    FoamYade yadeCoupling(mesh,Uc, gradP, vGrad, divT,ddtU_f,g,uSourceDrag,alphac, uSource, uParticle, uCoeff,uInterp, gaussianInterp);
+    FoamYade yadeCoupling(mesh,Uc, gradP, vGrad, divT,ddtU_f,g,uSourceDrag,alphac, uSource, uParticle, uCoeff,uInterp, gaussianInterp,
+        runTime.endTime().value());
+
     yadeCoupling.setScalarProperties(partDensity.value(), rhocValue.value(), nuValue.value());
 
     Info<< "\nStarting time loop\n" << endl;
@@ -111,6 +113,7 @@ int main(int argc, char *argv[])
             << "  ClockTime = " << runTime.elapsedClockTime() << " s"
             << nl << endl;
     }
+    yadeCoupling.finalizeRunSig();
 
     Info<< "End\n" << endl;
 

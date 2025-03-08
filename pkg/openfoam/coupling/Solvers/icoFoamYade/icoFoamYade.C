@@ -97,11 +97,10 @@ int main(int argc, char *argv[])
     bool gaussianInterp = false;
 
 
-    FoamYade yadeCoupling(mesh,U, gradP, vGrad, divT,ddtU_f,g,uSourceDrag,alphac, uSource, uParticle, uCoeff,uInterp, gaussianInterp);
+    FoamYade yadeCoupling(mesh,U, gradP, vGrad, divT,ddtU_f,g,uSourceDrag,alphac, uSource, uParticle, uCoeff,uInterp, gaussianInterp,
+        runTime.endTime().value());
 
     yadeCoupling.setScalarProperties(partDensity.value(), fluidDensity.value(), nu.value());
-    std::cout << "done set of part properties" << std::endl;
-
 
     while (runTime.loop())
     {
@@ -187,9 +186,11 @@ int main(int argc, char *argv[])
         Info<< "ExecutionTime = " << runTime.elapsedCpuTime() << " s"
             << "  ClockTime = " << runTime.elapsedClockTime() << " s"
             << nl << endl;
-	yadeCoupling.setSourceZero();
+	    yadeCoupling.setSourceZero();
 
     }
+
+    yadeCoupling.finalizeRunSig();
 
     Info<< "End\n" << endl;
 

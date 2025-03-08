@@ -15,7 +15,7 @@ void Foam::FoamYade::printMsg(const std::string& msg){
 }
 
 
-void Foam::FoamYade::InitializeCoupling(){
+void Foam::FoamYade::InitializeCoupling(const scalar endTime){
 	if (!couplingIsInitialized)
 	{
 		std::cout << "FOAM: Starting intialization " << std::endl;
@@ -35,14 +35,13 @@ void Foam::FoamYade::InitializeCoupling(){
 		// diff in comm size
 		commSzDff = abs(worldCommSize - localCommSize);
 		couplingIsInitialized = true;
-
 		if (commSzDff == 1) {serialYade = true; }
 
 		mshTree.build_tree();  // build tree.
 
 		if (!serialYade){
 			// alloc vector of yadeProcs, yade Master does not have participate in communications.
-			yadeProcs.resize(commSzDff-1);
+			yadeProcs.resize(commSzDff - 1);
 			// we do not receive from yade Master,
 			for (unsigned int i=0; i != yadeProcs.size(); ++i) {
 				yadeProcs[i].yRank = (int)i+1;
@@ -57,6 +56,9 @@ void Foam::FoamYade::InitializeCoupling(){
 			std::fill(yadeProcs[0].numParticlesProc.begin(), yadeProcs[0].numParticlesProc.end(), -1);
 		}
 		sendMeshBbox();
+		if (localRank == 0) {
+			MPI_Send(&endTime, 1, MPI_DOUBLE, 0, 111, interComm);
+		}
 		initFields();
 	}
 }
@@ -93,7 +95,7 @@ void Foam::FoamYade::sendMeshBbox(){
 	point minBound(1e+50, 1e+50, 1e+50);
 	point maxBound(-1e+50, -1e+50, -1e+50);
 
-
+	// Is there a better/faster way to get the mesh bounding box?
 	for (const auto& pt : mesh.points()){
 		minBound.x() = Foam::min(pt.x(), minBound.x());
 		minBound.y() = Foam::min(pt.y(), minBound.y());
@@ -154,7 +156,6 @@ void Foam::FoamYade::recvYadeIntrs(){
 			inCommProcs.push_back(std::make_shared<YadeProc>(yProc));  // keep list of yadeProcs with intersection.
 		}
 	}
-
 
 	// get the data from intersecting procs.
 	for (auto& yProc : inCommProcs) {
@@ -232,7 +233,8 @@ void Foam::FoamYade::locateAllParticles(){
 	}
 
 	//recv info of 'shared particles'.
-	std::vector<int> sharedCount; std::vector<int> rnks;
+	std::vector<int> sharedCount;
+	std::vector<int> rnks;
 	sharedCount.resize(inCommProcs.size());
 
 	int n = 0;
@@ -335,10 +337,6 @@ std::vector<int> Foam::FoamYade::locatePt(const vector& pt){
 		return mshTree.nnearestCellsRange(pt, interpRange, true); }
 
 }
-
-
-
-
 
 void Foam::FoamYade::buildCellPartList(YadeProc* yProc) {
 //  build contribution from particles to the grid from a given yade Proc.
@@ -837,15 +835,11 @@ void Foam::FoamYade::sendHydroTimeScale(YadeProc* yProc ){
 	return;
 }
 
-
-
-
 void Foam::FoamYade::finalizeRun(){
 	int value = -1;
 	MPI_Bcast(&value, 1, MPI_INT, 0, interComm);
 	if (value == 10) MPI_Finalize();
 }
-
 
 /*main driver*/
 void Foam::FoamYade::setParticleAction(double dt) {
@@ -888,4 +882,14 @@ void Foam::FoamYade::setParticleAction(double dt) {
 
 	sendHydroForceYadeMPI();
 	exchangeDT();
+}
+
+void Foam::FoamYade::finalizeRunSig() {
+	if (localRank == 0)
+	{
+		std::cout << " !==== FOAM ====> sending termination signal to YADE " << "\n";
+		int sigTerm  = 999;
+		for (int yRank = 0; yRank != commSzDff - 1; ++yRank)
+			MPI_Send(&sigTerm, 1, MPI_INT, yRank, 9999, interComm);
+	} else { return; }
 }
