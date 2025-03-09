@@ -1,5 +1,5 @@
 import os
-# from yadeimport import *
+# TODO: demo use of mpi and serial (interactive) coupling with a single script.
 # from yade import mpy as mp --> make this optional.
 
 numProcOF=2
@@ -84,19 +84,7 @@ O.engines = [
         NewtonIntegrator(damping=0.0, label='newton', gravity=(0, 0.0, 0)),
         VTKRecorder(fileName='spheres/3d-vtk-', recorders=['all'], parallelMode=False, iterPeriod=1000)
 ]
-#O.stopAtTime = 1.0
-# collider.verletDist = 0.00075
-# mp.YADE_TIMING = False
-# mp.FLUID_COUPLING = True
-# mp.VERBOSE_OUTPUT = False
-# mp.USE_CPP_INTERS = False
-# mp.ERASE_REMOTE_MASTER = True
-# mp.REALLOC_FREQUENCY = 12
-# mp.fluidBodies = sphereIDs
-# mp.DOMAIN_DECOMPOSITION = True
-#O.run(NSTEPS)
-O.run()
+O.run(NSTEPS)
 print("run FINISH")
-#fluidCoupling.killMPI()
-#mp.mprint("RUN FINISH")
-#fluidCoupling.killMPI() # fails in serial mode.
+#fluidCoupling.killMPI() # fails in serial mode --> script immediately calls MPI_Finalize():
+# Throws: The MPI_Finalize() function was called before MPI_INIT was invoked.

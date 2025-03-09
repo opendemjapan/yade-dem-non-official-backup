@@ -46,13 +46,13 @@ void FoamCoupling::StartFoamSolver()
 {
 	assert(initDone == false && "Coupling has been initialized!");
 	assert(!foamSolverName.empty() && "OpenFOAM solver has not been set.");
-	if (foamSolverName.empty() && localRank == yadeMaster)
-		LOG_ERROR("OpenFoam environment not found. Is environment variable WM_PROJECT_DIR defined?")
-	scene = Omega::instance().getScene().get();
 	// local rank and sizes
 	MPI_Comm_rank(selfComm(), &localRank);
 	MPI_Comm_size(selfComm(), &localCommSize);
 
+	if (foamSolverName.empty() && localRank == yadeMaster)
+		LOG_ERROR("OpenFoam environment not found. Is environment variable WM_PROJECT_DIR defined?");
+	scene = Omega::instance().getScene().get();
 	// spawn the openfoam process with the requested solver.
 	// char *solverName = const_cast<char*>(foamSolverName.data());
 
@@ -747,7 +747,7 @@ void FoamCoupling::completeTerminationRequest() {
 	MPI_Wait(&termRequest, &stat);
 	std::cout << "Deactivating OpenFOAM coupling " << "\n";
 	couplingIsActive = false;
-	if (serialYade) MPI_Finalize();
+	if (serialYade) killMPI();
 }
 
 } // namespace yade
