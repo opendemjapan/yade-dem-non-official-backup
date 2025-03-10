@@ -889,7 +889,14 @@ void Foam::FoamYade::finalizeRunSig() {
 	{
 		std::cout << " !==== FOAM ====> sending termination signal to YADE " << "\n";
 		int sigTerm  = 999;
-		for (int yRank = 0; yRank != commSzDff - 1; ++yRank)
-			MPI_Send(&sigTerm, 1, MPI_INT, yRank, 9999, interComm);
+		if (!serialYade)
+		{
+			for (int yRank = 0; yRank != commSzDff - 1; ++yRank)
+				MPI_Send(&sigTerm, 1, MPI_INT, yRank, 9999, interComm);
+		}
+		else {
+			MPI_Send(&sigTerm, 1, MPI_INT, 0, 9999, interComm);
+		}
+
 	} else { return; }
 }

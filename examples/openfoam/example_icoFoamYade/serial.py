@@ -1,6 +1,6 @@
 import os
+# Running yade-Foam coupling interactively, with one process on Yade
 # TODO: demo use of mpi and serial (interactive) coupling with a single script.
-# from yade import mpy as mp --> make this optional.
 
 numProcOF=2
 O.periodic = True
@@ -58,15 +58,11 @@ sphereIDs = [b.id for b in O.bodies if type(b.shape) == Sphere]
 
 '''The yade specific (icoFoamYade, pimpleFoamYade) OpenFOAM solver can be found in $FOAM_USER_APPBIN, (
 # full path here, the scond argument, 2 is the number of FoamProcs. '''
-fluidCoupling.SetOpenFoamSolver(os.environ.get('FOAM_USER_APPBIN')+'/icoFoamYade', 2)
+#fluidCoupling.SetOpenFoamSolver(os.environ.get('FOAM_USER_APPBIN')+'/icoFoamYade', 2)
 # it also work without path after sourcing OFoam's bashrc
 fluidCoupling.SetOpenFoamSolver("icoFoamYade", numProcOF)
 #
 fluidCoupling.setIdList(sphereIDs)
-
-# Integrator
-# add small damping in case of stability issues.. ~ 0.1 max, also note : If gravity is needed, set it in constant/g dir.
-
 
 def printStep():
 	print("step = ", O.iter)
@@ -82,9 +78,8 @@ O.engines = [
         GlobalStiffnessTimeStepper(timestepSafetyCoefficient=0.7, timeStepUpdateInterval=200, parallelMode=False, label="ts"),
         fluidCoupling,  #to be called after timestepper
         NewtonIntegrator(damping=0.0, label='newton', gravity=(0, 0.0, 0)),
-        VTKRecorder(fileName='spheres/3d-vtk-', recorders=['all'], parallelMode=False, iterPeriod=1000)
+        #VTKRecorder(fileName='spheres/3d-vtk-', recorders=['all'], parallelMode=False, iterPeriod=1000)
 ]
-O.run(NSTEPS)
+O.run(NSTEPS, True)
 print("run FINISH")
-#fluidCoupling.killMPI() # fails in serial mode --> script immediately calls MPI_Finalize():
-# Throws: The MPI_Finalize() function was called before MPI_INIT was invoked.
+exit()

@@ -38,8 +38,11 @@ fi
 
 mpirun --allow-run-as-root -n 4 ../../../install/bin/yade-ci scriptMPI.py
 
-echo -e "******************************************\n*** icoFoamYade test finished ***\n******************************************\n"
+echo -e "******************************************\n*** icoFoamYade parallel test finished ***\n******************************************\n"
 
+../../../install/bin/yade-ci serial.py
+
+echo -e "******************************************\n*** icoFoamYade serial test finished ***\n******************************************\n"
 
 cd ../example_pimpleFoamYade
 echo `pwd`

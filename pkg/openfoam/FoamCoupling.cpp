@@ -709,6 +709,7 @@ void FoamCoupling::killMPI()
 
 	//MPI_Barrier(INTRACOMM);
 	MPI_Finalize();  // Finalize MPI
+
 	//MPI_Abort(INTRACOMM, -100);
 }
 
@@ -748,6 +749,7 @@ void FoamCoupling::completeTerminationRequest() {
 	std::cout << "Deactivating OpenFOAM coupling " << "\n";
 	couplingIsActive = false;
 	if (serialYade) killMPI();
+	// for the parllel case, let mpy deal with the termination.
 }
 
 } // namespace yade
