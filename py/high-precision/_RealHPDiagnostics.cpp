@@ -749,6 +749,10 @@ getRealHPErrors(const py::list& testLevelsHP, int testCount, Real minX, Real max
 
 void exposeRealHPDiagnostics()
 {
+	int θ = -1;
+	yade::Vector3r v⃗(1,2,3);
+	std::cerr << "Test UTF-8 symbol in variable name θ = " << θ << "! \n";
+	std::cerr << "Test UTF-8 symbol in vector variable name v⃗ = " << v⃗ << "! \n";
 	// this loop registers diagnostic functions for all HPn types.
 	::yade::math::detail::registerLoopForHPn<::yade::math::RealHPConfig::SupportedByMinieigen, ::yade::RegisterRealBitDebug>();
 
