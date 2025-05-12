@@ -26,9 +26,6 @@ blockMesh
 cp -r 0_org 0
 decomposePar
 mkdir spheres
-#Create a symbolic link to Yade
-# ln -s ../../../install/bin/yade-ci yadeimport.py
-
 
 if which icoFoamYade &> /dev/null; then
     echo 'Command exists.'
@@ -36,11 +33,11 @@ else
     echo 'Command does not exist.'
 fi
 
-mpirun --allow-run-as-root -n 4 ../../../install/bin/yade-ci scriptMPI.py
+mpirun --allow-run-as-root -n 4 ../../../install/bin/yade-ci -nx scriptMPI.py
 
 echo -e "******************************************\n*** icoFoamYade parallel test finished ***\n******************************************\n"
 
-../../../install/bin/yade-ci serial.py
+../../../install/bin/yade-ci -nx serial.py
 
 echo -e "******************************************\n*** icoFoamYade serial test finished ***\n******************************************\n"
 
@@ -50,8 +47,6 @@ blockMesh
 cp -r 0_org 0
 decomposePar
 mkdir spheres
-# #Create a symbolic link to Yade
-# ln -s ../../../install/bin/yade-ci yadeimport.py
 
 if which pimpleFoamYade&> /dev/null; then
     echo 'Command exists.'
@@ -59,6 +54,6 @@ else
     echo 'Command does not exist.'
 fi
 
-mpirun --allow-run-as-root -n 4 ../../../install/bin/yade-ci scriptMPI.py
+mpirun --allow-run-as-root -n 4 ../../../install/bin/yade-ci -nx scriptMPI.py
 
 echo -e "******************************************\n*** pimpleFoamYade test finished ***\n******************************************\n"
