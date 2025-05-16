@@ -55,11 +55,22 @@ void Foam::FoamYade::InitializeCoupling(const scalar endTime){
 			yadeProcs[0].numParticlesProc.resize(localCommSize);
 			std::fill(yadeProcs[0].numParticlesProc.begin(), yadeProcs[0].numParticlesProc.end(), -1);
 		}
+
 		sendMeshBbox();
+
+		// recieve range for gaussian interpolation.
+	    MPI_Status status;
+		MPI_Recv(&rangeCell, 1, MPI_DOUBLE, 0, TAG_RANGECELL, interComm, &status);
+
+	
 		if (localRank == 0) {
 			MPI_Send(&endTime, 1, MPI_DOUBLE, 0, 111, interComm);
 		}
 		initFields();
+
+    	// Receive interparticle Gauss range in terms of cell size
+
+
 	}
 }
 
@@ -78,7 +89,7 @@ void Foam::FoamYade::initFields(){
 
 	}
 	alpha = 1.0;
-	interpRange = 1.5*std::pow(mesh.V()[0], 1.0/3.0);
+	interpRange = rangeCell*std::pow(mesh.V()[0], 1.0/3.0);
 	//sigmaInterp = interpRange*0.42460; // interp_range/(2sqrt(2ln(2))) filter width half maximum;
 	//interpRangeCu = std::pow(interpRange, 3.0);
 	sigmaPi = 1.0/(std::pow(M_PI*interpRange*interpRange, 1.5));

@@ -104,6 +104,12 @@ void FoamCoupling::StartFoamSolver()
 	int fluidMaster = stride;
 	initDone = true;
 
+
+	//send the range cell size to all foam processes to set the range of the Gaussian interpolation.
+	for (int rnk = 0; rnk != foamCommSize; ++rnk) {
+			MPI_Send(&rangeCell, 1, MPI_DOUBLE,  rnk + fluidMaster, TAG_RANGECELL, INTRACOMM); 
+	}
+
 	// An attempt to set same simulation end time for both OpenFOAM and YADE, for the serial case (i.e without mpy,), this can
 	// be done by setting scene->stopAtTime = foamEndTime. Unfortunately, I haven't found a trivial solution to deal with mp.mpirun()
 	if (localRank == 0)
@@ -112,8 +118,13 @@ void FoamCoupling::StartFoamSolver()
 		MPI_Recv(&foamEndTime, 1, MPI_DOUBLE, fluidMaster, 111, INTRACOMM, &stat);
 	}
 	if (!serialYade) MPI_Bcast(&foamEndTime, 1, MPI_DOUBLE, 0, selfComm()); // bcast the end time to all yade procs if yade-MPI
+	
+
 
 	postRequestForFoamTerminationSignal();
+
+
+
 }
 
 

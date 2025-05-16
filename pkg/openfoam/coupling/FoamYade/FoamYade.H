@@ -91,6 +91,7 @@ protected:
 	const int    TAG_YADE_DATA  = 1002;
 	const int    TAG_FORCE      = 1005;
 	const int    TAG_SEARCH_RES = 1004;
+	const int    TAG_RANGECELL  = 1010;
 	const int    TAG_FLUID_DT   = 1050;
 	const int    TAG_YADE_DT    = 1060;
 	const int    TAG_SHARED_ID  = 1080;
@@ -129,7 +130,7 @@ public:
 	volVectorField&                          uParticle;
 	void                                     updateSources();
 	bool                                     serialYade;
-
+	double                                 rangeCell;
 	meshTree                               mshTree;
 	double                                 yadeDT;
 	scalar                                 deltaT;

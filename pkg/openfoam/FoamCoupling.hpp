@@ -42,6 +42,7 @@ struct MPI_Base
 	const int  TAG_SEARCH_RES = 1004;
 	const int  yadeMaster     = 0;
 	const int  TAG_SZ_BUFF    = 1003;
+	const int TAG_RANGECELL   = 1010;
 	const int  TAG_FLUID_DT   = 1050;
 	const int  TAG_YADE_DT    = 1060;
 	const int  TAG_SHARED_ID  = 1080;
@@ -156,7 +157,8 @@ public:
 
 		long int  dataExchangeInterval=1;
 		bool recvdFoamDeltaT;
-		bool isGaussianInterp;
+		bool isGaussianInterp;		
+		double rangeCell = 1.5;  // default value, used to set the range of the gaussian interpolation;
 		void getFluidDomainBbox();
 		void findIntersections();
 		bool ifDomainBodies(const shared_ptr<Body>& );
@@ -203,10 +205,10 @@ public:
     .def("getFluidDomainBbox", &FoamCoupling::getFluidDomainBbox, "get the fluid domain bounding boxes, called once during simulation initialization. ")
 	.def("SetOpenFoamSolver", &FoamCoupling::SetFoamSolver,(boost::python::arg("OpenFOAMSolverName"), boost::python::arg("numOpenFOAMProcesses")),"Starts the Yade coupled OpenFOAM solver with the requested number of processes")
 	.def("StartFoamSolver",&FoamCoupling::StartFoamSolver,"Starts the OpenFOAM solver")
-
     .def_readonly("foamDeltaT", &FoamCoupling::foamDeltaT, "timestep in openfoam solver from  :yref:`exchangeDeltaT <FoamCoupling::exchangeDeltaT>` ")
     .def_readonly("dataExchangeInterval", &FoamCoupling::dataExchangeInterval, "Number of iterations/substepping : for stability and to be in sync with fluid solver calculated in :yref:`exchangeDeltaT <FoamCoupling::exchangeDeltaT>`")
     .def_readwrite("isGaussianInterp", &FoamCoupling::isGaussianInterp, "switch for Gaussian interpolation of field varibles in openfoam. Uses  :yref:`sumHydroForce<FoamCoupling::sumHydroForce>` to obtain hydrodynamic force ")
+	.def_readwrite("rangeCell", &FoamCoupling::rangeCell, "range of the Gaussian interpolation cell size")
     .add_property("comm",&FoamCoupling::getMyComm,&FoamCoupling::setMyComm,"Communicator to be used for MPI (converts mpi4py comm <-> c++ comm)")
     )
 	// clang-format on
