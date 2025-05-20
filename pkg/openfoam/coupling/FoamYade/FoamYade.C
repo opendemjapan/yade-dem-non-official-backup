@@ -871,8 +871,11 @@ void Foam::FoamYade::setParticleAction(double dt) {
 				//updateSources(yProc.get());
  				//calcHydroTorque(yProc.get());
 			}
-			collectWeights();
+		}
 
+		collectWeights();
+
+		if (inCommProcs.size()){
 			for (const auto& yProc : inCommProcs) {
 				buildCellPartList(yProc.get());
 			}
