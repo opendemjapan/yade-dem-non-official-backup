@@ -57,6 +57,8 @@ O.bodies.append(box(center=yplus, extents=(maxval, minval, maxval), fixed=True))
 fluidCoupling = FoamCoupling()
 fluidCoupling.couplingModeParallel = True
 fluidCoupling.isGaussianInterp = True
+fluidCoupling.rangeCell = 3
+
 #use pimpleFoamYade for gaussianInterp (only in serial mode)
 sphereIDs = [b.id for b in O.bodies if type(b.shape) == Sphere]
 

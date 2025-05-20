@@ -35,6 +35,8 @@ print("Numer of particles:", len(O.bodies))
 fluidCoupling = FoamCoupling()
 fluidCoupling.couplingModeParallel = parallelYade
 fluidCoupling.isGaussianInterp = True
+fluidCoupling.rangeCell = 3
+
 #use pimpleFoamYade for gaussianInterp (only in serial mode)
 sphereIDs = [b.id for b in O.bodies if type(b.shape) == Sphere]
 '''The yade specific (icoFoamYade, pimpleFoamYade) OpenFOAM solver can be found in $FOAM_USER_APPBIN, (
