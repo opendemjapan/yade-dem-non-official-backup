@@ -12,10 +12,15 @@ FoamFile
 continuousPhaseName fluid;
 
 rho.fluid         1000;
-partDensity       1500;
+partDensity       2000;
 
 
 transportModel  Newtonian;
 nu              1e-04;
+
+
+
+
+
 
 // ************************************************************************* //

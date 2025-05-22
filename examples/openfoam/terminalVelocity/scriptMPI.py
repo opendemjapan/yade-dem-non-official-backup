@@ -1,9 +1,9 @@
 import os
-# from yadeimport import *
 from yade import mpy as mp
 
 ### example to test the hydrodynamic forces and correct OF-YADE coupling  ###
 
+<<<<<<< HEAD
 compFricCoef = 0.0  # initial contact friction during the confining phase
 finalFricCoef = 0.47  # contact friction during the deviatoric loading
 wallFricCoef = 0.19  # contact friction during the deviatoric loading
@@ -21,14 +21,39 @@ H = 0.02
 Radius = 0.0005
 porosity = 0.6
 restitCoef = 0.91
+=======
+compFricCoef = 0.0 # initial contact friction during the confining phase
+finalFricCoef = 0.47 # contact friction during the deviatoric loading
+wallFricCoef = 0.19 # contact friction during the deviatoric loading
+densitySpheres = 2000
+g = 9.81
 
-density = 1000
+parallelYade=False 
+numProcOF=6
+
+young=6.3e7
+poissonR=0.5
+L = 0.05
+H = 0.05
+Radius=0.0005
+porosity=0.6
+restitCoef=0.91
+>>>>>>> 5977c2793 (fixing the terminal velocity benchmark case. New boundary conditions and different setup is considered)
+
 NSTEPS = 10000000
+<<<<<<< HEAD
 saveVTK = 1000
 O.materials.append(ViscElMat(en=restitCoef, et=1., young=young, poisson=poissonR, density=densitySpheres, frictionAngle=compFricCoef, label='spheremat'))
 O.materials.append(ViscElMat(en=restitCoef, et=1., young=young, poisson=poissonR, density=0, frictionAngle=wallFricCoef, label='walls'))
 
 O.bodies.append(sphere((L / 2., H * 3 / 4., L / 2.), Radius, material='spheremat'))
+=======
+saveVTK=500
+O.materials.append(ViscElMat(en=restitCoef, et=1., young=young, poisson=poissonR, density=densitySpheres, frictionAngle=compFricCoef, label='spheremat'))
+
+O.bodies.append(sphere((L/2., L/2, 3.2*L/4),Radius, material='spheremat'))
+print ("Numer of particles:", len(O.bodies))
+>>>>>>> 5977c2793 (fixing the terminal velocity benchmark case. New boundary conditions and different setup is considered)
 
 print("Numer of particles:", len(O.bodies))
 
@@ -36,7 +61,6 @@ fluidCoupling = FoamCoupling()
 fluidCoupling.couplingModeParallel = parallelYade
 fluidCoupling.isGaussianInterp = True
 fluidCoupling.rangeCell = 3
-
 #use pimpleFoamYade for gaussianInterp (only in serial mode)
 sphereIDs = [b.id for b in O.bodies if type(b.shape) == Sphere]
 '''The yade specific (icoFoamYade, pimpleFoamYade) OpenFOAM solver can be found in $FOAM_USER_APPBIN, (
@@ -51,16 +75,26 @@ with open('data.txt', 'a') as f:
 
 
 def saveData():
+<<<<<<< HEAD
 	for b in O.bodies:
 		if type(b.shape) == Sphere:
 			with open('data.txt', 'a') as f:
 				f.write(str(O.time) + " " + str(b.state.vel[1]) + " " + str(b.state.pos[1]) + "\n")
 				f.close
 	return
+=======
+    for b in O.bodies:
+        if type(b.shape) == Sphere:
+                with open('data.txt', 'a') as f:
+                            f.write(str(O.time) + " "+ str(b.state.vel[2]) + " " +str(b.state.pos[2]) +  "\n")
+                            f.close
+    return
+>>>>>>> 5977c2793 (fixing the terminal velocity benchmark case. New boundary conditions and different setup is considered)
 
 
 newton = NewtonIntegrator(gravity=(-0, -g, 0), damping=0.4)
 
+<<<<<<< HEAD
 O.engines = [
         ForceResetter(),
         InsertionSortCollider([Bo1_Sphere_Aabb(), Bo1_Box_Aabb()], label='collider', allowBiggerThanPeriod=True),
@@ -72,6 +106,18 @@ O.engines = [
                 [Law2_ScGeom_ViscElPhys_Basic()],
                 label="InteractionLoop"
         ),
+=======
+newton=NewtonIntegrator(gravity=(-0,-0,-g),damping=0.0)
+
+O.engines=[
+ ForceResetter(),
+ InsertionSortCollider([Bo1_Sphere_Aabb(), Bo1_Box_Aabb()], label='collider', allowBiggerThanPeriod=True),
+ InteractionLoop(
+  [Ig2_Sphere_Sphere_ScGeom(),Ig2_Box_Sphere_ScGeom(), Ig2_Wall_Sphere_ScGeom()],
+  [Ip2_ViscElMat_ViscElMat_ViscElPhys()],
+  [Law2_ScGeom_ViscElPhys_Basic()],label="InteractionLoop"
+ ),
+>>>>>>> 5977c2793 (fixing the terminal velocity benchmark case. New boundary conditions and different setup is considered)
         GlobalStiffnessTimeStepper(timestepSafetyCoefficient=0.7, timeStepUpdateInterval=100, parallelMode=parallelYade, label="ts"),
         fluidCoupling,  #to be called after timestepper
         newton,
@@ -90,13 +136,14 @@ mp.fluidBodies = sphereIDs
 #mp.commSplit = True
 mp.DOMAIN_DECOMPOSITION = True
 
+<<<<<<< HEAD
 O.dt = 1e-5
-O.dynDt = False
+=======
 
-# dataFProfile.dead=0
+O.dt = 2e-5
+>>>>>>> 5977c2793 (fixing the terminal velocity benchmark case. New boundary conditions and different setup is considered)
+O.dynDt = False
 
 mp.mpirun(NSTEPS)
 mp.mprint("RUN FINISH")
-fluidCoupling.killMPI()
-
 exit()

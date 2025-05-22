@@ -1,4 +1,10 @@
-
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2406                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
 FoamFile
 {
     version     2.0;
@@ -14,35 +20,27 @@ internalField   uniform 0;
 
 boundaryField
 {
-    top
+    walls
     {
-        type            fixedValue;
-        value           uniform 0;
+        type            fixedFluxPressure;
+        phi             phi.fluid;
+        value           $internalField;
     }
-
 
     bottom
     {
-        type            zeroGradient;
+        type            fixedFluxPressure;
+        phi             phi.fluid;
+        value           $internalField;
     }
 
-    back
+    top
     {
-        type            zeroGradient;
+        type            fixedValue;
+        phi             phi.fluid;
+        value           $internalField;
     }
-    front
-    {
-        type            zeroGradient;
-    }
-    inlet
-    {
-        type            zeroGradient;
-    }
-    outlet
-    {
-        type            zeroGradient;
-    }
+
 
 }
-
 // ************************************************************************* //

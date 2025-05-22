@@ -29,7 +29,7 @@ boundaryField
     }
 
 
-    outlet 
+    walls 
     {
         type            calculated;
         value           uniform (0 0 0);
@@ -37,31 +37,8 @@ boundaryField
     }
 
 
-
-
-    inlet 
-    {
-        type            calculated;
-        value           uniform (0 0 0);
-    
     }
 
 
-    front 
-    {
-        type            calculated;
-        value           uniform (0 0 0);
-    
-    }
-
-
-    back
-    {
-        type            calculated;
-        value           uniform (0 0 0);
-    
-    }
-
-}
 
 // ************************************************************************* //

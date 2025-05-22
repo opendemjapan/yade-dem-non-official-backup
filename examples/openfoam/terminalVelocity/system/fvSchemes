@@ -1,4 +1,10 @@
-
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2406                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
 FoamFile
 {
     version     2.0;
@@ -21,10 +27,9 @@ gradSchemes
 divSchemes
 {
     default         none;
-
+    div(phi.fluid,U.fluid)    Gauss linear;
     div(alphaPhi.fluid,U.fluid)    Gauss linearUpwindV unlimited;
-    div(((alpha.fluid*nuEff.fluid)*dev2(T(grad(U.fluid))))) Gauss linear; 
-    div(phi.fluid,U.fluid) Gauss linearUpwindV unlimited; 
+    div(((alpha.fluid*nuEff.fluid)*dev2(T(grad(U.fluid))))) Gauss linear;
 }
 
 laplacianSchemes
