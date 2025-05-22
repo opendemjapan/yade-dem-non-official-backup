@@ -673,7 +673,7 @@ void Foam::FoamYade::archimedesForce(YadeParticle* prt) {
 		const int& cellId = prt->interpCellWeightNormal[i].first;
 		const double& wt = prt->interpCellWeightNormal[i].second;
 		pv +=  (prt->vol*wt);
-		divt = divt + (2.0*divT[cellId]*wt*rhoF);
+		divt = divt + (divT[cellId]*wt*rhoF);
 		pg   =  pg + (gradP[cellId]*rhoF*wt);
 	}
 
