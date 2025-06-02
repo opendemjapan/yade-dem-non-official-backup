@@ -98,10 +98,11 @@ plt.savefig("terminalVel.png")
 
 plt.figure(figsize=(10, 5))
 # Plot Time vs Position
-plt.plot(times, positions, marker='None', linestyle='--', color='b')
+plt.plot(times, positions, marker='None', linestyle='--', color='b',label='yade-OF')
 plt.ylabel('Position [m]')
 plt.xlabel('Time [s]')
 plt.plot(times, zAnalytical, linestyle='-', color='k', label='Analytical')
 plt.tight_layout()
+plt.legend()
 plt.savefig("terminalPos.png")
 plt.show()

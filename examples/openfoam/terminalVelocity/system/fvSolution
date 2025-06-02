@@ -27,7 +27,7 @@ solvers
     "(p)Final"
     {
         solver          GAMG;
-        tolerance       1e-06;
+        tolerance       1e-09;
         relTol          0;
         smoother        GaussSeidel;
     }
@@ -37,14 +37,14 @@ solvers
         solver          smoothSolver;
         smoother        symGaussSeidel;
         tolerance       1e-05;
-        relTol          0.1;
+        relTol          0.01;
     }
 
     "(U.fluid|k|omega)Final"
     {
         solver          smoothSolver;
         smoother        symGaussSeidel;
-        tolerance       1e-05;
+        tolerance       1e-10;
         relTol          0;
     }
 }
@@ -52,7 +52,7 @@ solvers
 PIMPLE
 {
     nOuterCorrectors 1;
-    nCorrectors     2;
+    nCorrectors     5;
     momentumPredictor yes;
     nNonOrthogonalCorrectors 0;
     pRefCell        0;

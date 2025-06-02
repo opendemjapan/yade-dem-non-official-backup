@@ -1,0 +1,26 @@
+
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      transportProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+continuousPhaseName fluid;
+
+rho.fluid         1000;
+partDensity       2000;
+
+
+transportModel  Newtonian;
+nu              1e-04;
+
+
+
+
+
+
+// ************************************************************************* //

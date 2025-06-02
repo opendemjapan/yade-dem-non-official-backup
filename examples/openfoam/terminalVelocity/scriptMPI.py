@@ -29,7 +29,7 @@ densitySpheres = 2000
 g = 9.81
 
 parallelYade=False 
-numProcOF=6
+numProcOF=4
 
 young=6.3e7
 poissonR=0.5
@@ -95,6 +95,7 @@ def saveData():
 newton = NewtonIntegrator(gravity=(-0, -g, 0), damping=0.4)
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 O.engines = [
         ForceResetter(),
         InsertionSortCollider([Bo1_Sphere_Aabb(), Bo1_Box_Aabb()], label='collider', allowBiggerThanPeriod=True),
@@ -108,6 +109,9 @@ O.engines = [
         ),
 =======
 newton=NewtonIntegrator(gravity=(-0,-0,-g),damping=0.0)
+=======
+newton=NewtonIntegrator(gravity=(-0,-0,-g),damping=0.)
+>>>>>>> 41c44c30c (adding tutorials to validate the model and help debugging)
 
 O.engines=[
  ForceResetter(),
