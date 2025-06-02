@@ -631,7 +631,9 @@ void Foam::FoamYade::hydroDragForce(YadeParticle*  prt){
 
 
 	vector hf = pv*coeff*urelvel*(1.0/alpha_p);
-	prt->hydroForce += hf;
+
+
+ 	prt->hydroForce += hf;
 
 	for (const auto& idwt : prt->interpCellWeightNormal){
 		const double& wt = idwt.second;
@@ -679,7 +681,6 @@ void Foam::FoamYade::archimedesForce(YadeParticle* prt) {
 
 
 	const vector& f = (prt->vol)*(-pg+divt);
-
 	prt->hydroForce += f;
 
 // 	for (unsigned i = 0; i != prt->interpCellWeight.size(); ++i){
@@ -724,9 +725,10 @@ void Foam::FoamYade::updateSources() {
 	for (const auto& iv : pVolcontrib) {
 		const int& cellId = iv.first;
 		const double alphaf = alpha[cellId]; const double alphap = 1-alpha[cellId];
-		uCoeff[cellId] = mag(U[cellId]) > small ? (U[cellId] & uInterp[cellId])/(mag(U[cellId])) : 0.0;
-		uSourceDrag[cellId] = uSourceDrag[cellId]/(alphap*alphaf);
-		uCoeff[cellId] = uCoeff[cellId]*uSourceDrag[cellId];
+		// uCoeff[cellId] = mag(U[cellId]) > small ? (U[cellId] & uInterp[cellId])/(mag(U[cellId])) : 0.0;
+		// uSourceDrag[cellId] = uSourceDrag[cellId]/(alphap*alphaf);
+		// uCoeff[cellId] = uCoeff[cellId]*uSourceDrag[cellId];
+		uCoeff[cellId] = uSourceDrag[cellId];
 	}
 /*
 	for (const auto& cellC : cellCount) {
