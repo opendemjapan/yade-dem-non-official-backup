@@ -35,7 +35,6 @@ class ViscElCapPhys : public ViscElPhys {
 
 public:
 	virtual ~ViscElCapPhys();
-	//Real R;
 	// clang-format off
 	YADE_CLASS_BASE_DOC_ATTRS_CTOR(ViscElCapPhys,ViscElPhys,"IPhys created from :yref:`ViscElCapMat`, for use with :yref:`Law2_ScGeom_ViscElCapPhys_Basic`.",
 		((bool,Capillar,false,,"True, if capillar forces need to be added."))

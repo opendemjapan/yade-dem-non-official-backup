@@ -113,7 +113,7 @@ bool Law2_ScGeom_ViscElCapPhys_Basic::go(shared_ptr<IGeom>& _geom, shared_ptr<IP
 
 	TIMING_DELTAS_CHECKPOINT("create_liq_bridge");
 
-	if (phys.Capillar and not(phys.liqBridgeCreated) and geom.penetrationDepth >= phys.dcreate) {
+	if (phys.Capillar and not(phys.liqBridgeCreated) and -geom.penetrationDepth >= phys.dcreate) {
 		phys.liqBridgeCreated = true;
 		phys.liqBridgeActive  = false;
 #ifdef YADE_LIQMIGRATION
