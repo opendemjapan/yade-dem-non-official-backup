@@ -370,29 +370,32 @@ void FoamCoupling::sendBodyData()
 		if (flbody) {
 			const shared_ptr<FluidDomainBbox> flbox = YADE_PTR_CAST<FluidDomainBbox>(flbody->shape);
 			if (flbox->hasIntersection) {
-				std::vector<double> prtData(10 * flbox->bIds.size(), 1e-50);
+				std::vector<double> prtData(11 * flbox->bIds.size(), 1e-50);
 				for (unsigned int i = 0; i != flbox->bIds.size(); ++i) {
 					const shared_ptr<Body>& b = (*scene->bodies)[flbox->bIds[i]];
 					if (isPeriodic) {
 						const Vector3r& pos = scene->cell->wrapPt(b->state->pos);
-						prtData[10 * i]     = pos[0];
-						prtData[10 * i + 1] = pos[1];
-						prtData[10 * i + 2] = pos[2];
+						prtData[11 * i]     = pos[0];
+						prtData[11 * i + 1] = pos[1];
+						prtData[11 * i + 2] = pos[2];
 
 					} else {
-						prtData[10 * i]     = b->state->pos[0];
-						prtData[10 * i + 1] = b->state->pos[1];
-						prtData[10 * i + 2] = b->state->pos[2];
+						prtData[11 * i]     = b->state->pos[0];
+						prtData[11 * i + 1] = b->state->pos[1];
+						prtData[11 * i + 2] = b->state->pos[2];
 					}
-					prtData[10 * i + 3] = b->state->vel[0];
-					prtData[10 * i + 4] = b->state->vel[1];
-					prtData[10 * i + 5] = b->state->vel[2];
-					prtData[10 * i + 6] = b->state->angVel[0];
-					prtData[10 * i + 7] = b->state->angVel[1];
-					prtData[10 * i + 8] = b->state->angVel[2];
+					prtData[11 * i + 3] = b->state->vel[0];
+					prtData[11 * i + 4] = b->state->vel[1];
+					prtData[11 * i + 5] = b->state->vel[2];
+
+					prtData[11 * i + 6] = b->state->angVel[0];
+					prtData[11 * i + 7] = b->state->angVel[1];
+					prtData[11 * i + 8] = b->state->angVel[2];
 
 					const shared_ptr<Sphere>& sph = YADE_PTR_CAST<Sphere>(b->shape);
-					prtData[10 * i + 9]           = sph->radius;
+					prtData[11 * i + 9]  = sph->radius;
+
+					prtData[11 * i + 10] = static_cast<double>(b->id);
 				}
 				int sz = prtData.size();
 				MPI_Send(&prtData.front(), sz, MPI_DOUBLE, flbox->domainRank, TAG_PRT_DATA, INTRACOMM);
@@ -524,13 +527,18 @@ void FoamCoupling::verifyParticleDetection()
 			if (indxMap.size() > 1) {
 				const auto& indx = findRankSharedIndxMap(indxMap, inCommunicationProc[ii].first);
 				if (indx >= 0) {
-					std::vector<int> buff;
-					buff.push_back(indx); // index of the id in the fluid proc's lst of particles
+					std::set<int> uniqueRanks;
 					for (const auto& val : indxMap) {
 						const auto& flbx = YADE_PTR_CAST<FluidDomainBbox>((*scene->bodies)[val.first]->shape);
-						if (inCommunicationProc[ii].first == flbx->domainRank) continue;
-						buff.push_back(val.first);
+						int otherRank = flbx->domainRank;
+						if (otherRank == inCommunicationProc[ii].first) continue;
+						uniqueRanks.insert(otherRank);
 					}
+
+					std::vector<int> buff;
+					// First push the **global ID** of the shared particle
+					buff.push_back(idPair.first);  // ← this is the fix: send globalId, not local index
+					buff.insert(buff.end(), uniqueRanks.begin(), uniqueRanks.end());
 					sharedBuff[ii].push_back(buff);
 				}
 			}

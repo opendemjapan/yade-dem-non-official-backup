@@ -153,10 +153,10 @@ void Foam::FoamYade::recvYadeIntrs(){
 		if (yProc.numParticlesProc[localRank] > 0 ){
 			yProc.numParticles = yProc.numParticlesProc[localRank];
 			if (!fibreCpl) {
-				yProc.particleDataBuff.resize(yProc.numParticles*10);
+				yProc.particleDataBuff.resize(yProc.numParticles*11);
 			}
 			else {
-				yProc.particleDataBuff.resize(yProc.numParticles*15);
+				yProc.particleDataBuff.resize(yProc.numParticles*16);
 			}
 
 			yProc.foundBuff.resize(yProc.numParticles); // allocate 'foundbuff' for mesh search result,
@@ -182,29 +182,36 @@ void Foam::FoamYade::recvYadeIntrs(){
 void Foam::FoamYade::allocArrays(int sz, const std::shared_ptr<YadeProc>& yProc){
 	yProc->particleDataBuff.clear(); yProc->hydroForceBuff.clear();
 	if (!fibreCpl) {
-		yProc->particleDataBuff.resize(sz*10);
+		yProc->particleDataBuff.resize(sz*11);
 	} else {
-		yProc->particleDataBuff.resize(sz*15);
+		yProc->particleDataBuff.resize(sz*16);
 	}
 	yProc->hydroForceBuff.resize(sz*6);
 	yProc->foundBuff.resize(sz);
 }
 
-
+// int Foam::FoamYade::getpIndx(const std::vector<std::shared_ptr<YadeParticle>>& particles, const int& pIndx) {
+// 	for (std::size_t i = 0; i < particles.size(); ++i) {
+// 		if (particles[i]->globalId == pIndx) {
+// 			return static_cast<int>(i);
+// 		}
+// 	}
+// 	return -1; 
+// }
 
 void Foam::FoamYade::locateAllParticles(){
 	for (const auto& yProc : inCommProcs){
 		for (int np = 0; np != yProc->numParticles; ++np) {
 			vector pos(0,0,0);
 			if (!fibreCpl){
-				pos.x() = yProc->particleDataBuff[np*10];
-				pos.y() = yProc->particleDataBuff[np*10+1];
-				pos.z() = yProc->particleDataBuff[np*10+2];
+				pos.x() = yProc->particleDataBuff[np*11];
+				pos.y() = yProc->particleDataBuff[np*11+1];
+				pos.z() = yProc->particleDataBuff[np*11+2];
 
 			} else {
-				pos.x() = yProc->particleDataBuff[np*15];
-				pos.y() = yProc->particleDataBuff[np*15+1];
-				pos.z() = yProc->particleDataBuff[np*15+2];
+				pos.x() = yProc->particleDataBuff[np*16];
+				pos.y() = yProc->particleDataBuff[np*16+1];
+				pos.z() = yProc->particleDataBuff[np*16+2];
 			}
 
 			std::vector<int> cellIds = locatePt(pos);
@@ -214,18 +221,20 @@ void Foam::FoamYade::locateAllParticles(){
 				yProc->inComm = true;
 				yParticle->pos = pos;
 				yParticle->cellIds = cellIds; yParticle->inCell = cellIds[0];
-				yParticle->indx = np; // keep track of 'found particle' index
+				//yParticle->isOwner = true; 
 
-				yParticle->linearVelocity.x() = yProc->particleDataBuff[np*10+3];
-				yParticle->linearVelocity.y() = yProc->particleDataBuff[np*10+4];
-				yParticle->linearVelocity.z() = yProc->particleDataBuff[np*10+5];
 
-				yParticle->rotationalVelocity.x() = yProc->particleDataBuff[np*10+6];
-				yParticle->rotationalVelocity.y() = yProc->particleDataBuff[np*10+7];
-				yParticle->rotationalVelocity.z() = yProc->particleDataBuff[np*10+8];
+				yParticle->linearVelocity.x() = yProc->particleDataBuff[np*11+3];
+				yParticle->linearVelocity.y() = yProc->particleDataBuff[np*11+4];
+				yParticle->linearVelocity.z() = yProc->particleDataBuff[np*11+5];
 
-				yParticle->dia = 2*yProc->particleDataBuff[np*10+9];
+				yParticle->rotationalVelocity.x() = yProc->particleDataBuff[np*11+6];
+				yParticle->rotationalVelocity.y() = yProc->particleDataBuff[np*11+7];
+				yParticle->rotationalVelocity.z() = yProc->particleDataBuff[np*11+8];
+
+				yParticle->dia = 2*yProc->particleDataBuff[np*11+9];
 				yParticle->calcPartVol();
+				yParticle->globalId = static_cast<int>(yProc->particleDataBuff[np*11 + 10]);
 				yParticle->indx = np;
 
 				yProc->foundBuff[np] = 1;
@@ -267,7 +276,6 @@ void Foam::FoamYade::locateAllParticles(){
 
 
 	if (rnks.size()) {
-
 		for (unsigned i = 0; i != rnks.size();  ++i) {
 			const int& sender  = inCommProcs[rnks[i]]->yRank;
 			const int& ncount  = sharedCount[rnks[i]];
@@ -283,24 +291,146 @@ void Foam::FoamYade::locateAllParticles(){
 				sharedBuff[rnks[i]][ii] = buff;
 			}
 		}
-// 		// keep indexes of 'shared particle' from each yade proc.
-// 		for (unsigned i =0; i != rnks.size(); ++i) {
-// 			const std::shared_ptr<YadeProc>& yPrc = inCommProcs[rnks[i]];
-// 			const int& ncount = sharedCount[rnks[i]];
-// 			for (int ii=0; ii != ncount; ++ii) {
-// 				const auto& buff = sharedBuff[rnks[i]][ii];
-// 				const int& pIndx = buff[0];
-// 				const int& shardIndx = getpIndx(yPrc->foundParticles, pIndx);
-// 				if (shardIndx >=  0 ) {
-// 					yPrc->foundParticles[shardIndx]->sharedParticle = true ;
-// 					yPrc->foundParticles[shardIndx]->commRanks.resize(buff.size()-1);
-// 					std::copy(buff.begin()+1, buff.end(), yPrc->foundParticles[shardIndx]->commRanks.begin());
-// 					yPrc->sharedPindxs.push_back(shardIndx);
-// 				}
-//
-//
-// 			}
-// 		}
+		// // keep indexes of 'shared particle' from each yade proc.
+		// for (unsigned i =0; i != rnks.size(); ++i) {
+		// 	const std::shared_ptr<YadeProc>& yPrc = inCommProcs[rnks[i]];
+		// 	const int& ncount = sharedCount[rnks[i]];
+		// 	for (int ii=0; ii != ncount; ++ii) {
+		// 		const auto& buff = sharedBuff[rnks[i]][ii];
+		// 		const int& pIndx = buff[0];
+		// 		const int& shardIndx = getpIndx(yPrc->foundParticles, pIndx);
+
+		// 		if (shardIndx >=  0 ) {
+		// 			yPrc->foundParticles[shardIndx]->sharedParticle = true ;
+		// 			yPrc->foundParticles[shardIndx]->commRanks.resize(buff.size()-1);
+		// 			std::copy(buff.begin()+1, buff.end(), yPrc->foundParticles[shardIndx]->commRanks.begin());
+		// 			yPrc->sharedPindxs.push_back(shardIndx);
+
+		// 		} 
+		// 	}
+		// }
+
+
+		// // define 'owner' for the shared particles
+		// for (const auto& yProc : inCommProcs) {
+		// 	for (const auto& inx : yProc->sharedPindxs) {
+		// 		const auto& prt = yProc->foundParticles[inx];
+		// 		int numCells = prt->cellIds.size();  // our cell count
+		// 		std::vector<int> otherCellSz(prt->commRanks.size());
+
+		// 		// send our cell count to other ranks
+		// 		std::vector<MPI_Request> reqs;
+		// 		for (const auto& rnk : prt->commRanks) {
+		// 			MPI_Request req;
+		// 			MPI_Isend(&numCells, 1, MPI_INT, rnk, TAG_ID, interComm, &req);
+		// 			reqs.push_back(req);
+		// 		}
+
+		// 		// receive theirs
+		// 		for (size_t n = 0; n < prt->commRanks.size(); ++n) {
+		// 			MPI_Status stat;
+		// 			MPI_Recv(&otherCellSz[n], 1, MPI_INT, prt->commRanks[n], TAG_ID, interComm, &stat);
+		// 		}
+
+		// 		// wait for our sends to complete
+		// 		for (auto& req : reqs) {
+		// 			MPI_Status stat;
+		// 			MPI_Wait(&req, &stat);
+
+		// 		}
+
+		// 		// determine if we are the owner - this part need to be REVIEWED
+		// 		bool isOwner = true;
+
+		// 		for (size_t i = 0; i < prt->commRanks.size(); ++i) {
+		// 			int otherSz = otherCellSz[i];
+		// 			int otherRank = prt->commRanks[i] - commSzDff;
+		// 			if (otherSz > numCells || (otherSz == numCells && otherRank < localRank)) {
+		// 				isOwner = false;
+		// 				break;
+		// 			}
+		// 		}
+		// 		prt->isOwner = isOwner;
+		// 	}
+		// }
+
+		
+
+// // Step 1: Each rank builds local ownership map
+// std::map<int, std::pair<int, int>> localOwnershipInfo; // particle index -> (numCells, localRank)
+
+// for (const auto& yProc : inCommProcs) {
+//     for (const auto& inx : yProc->sharedPindxs) {
+//         const auto& prt = yProc->foundParticles[inx];
+//         localOwnershipInfo[prt->globalId] = std::make_pair((int)prt->cellIds.size(), localRank); 
+//     }
+// }
+
+// // Step 2: Gather all ownership maps on rank 0
+// std::map<int, std::pair<int, int>> globalOwnership;
+
+// if (localRank == 0) {
+//     // Start by inserting own data
+//     globalOwnership = localOwnershipInfo;
+
+//     for (int rank = 1; rank < localCommSize; ++rank) {
+//         int recvSize;
+//         MPI_Recv(&recvSize, 1, MPI_INT, rank, 0, PstreamGlobals::MPICommunicators_[0], MPI_STATUS_IGNORE);
+
+//         std::vector<std::pair<int, std::pair<int, int>>> recvData(recvSize);
+//         MPI_Recv(recvData.data(), recvSize * sizeof(std::pair<int, std::pair<int, int>>), MPI_BYTE, rank, 1, PstreamGlobals::MPICommunicators_[0], MPI_STATUS_IGNORE);
+
+//         for (const auto& [idx, data] : recvData) {
+//             if (globalOwnership.find(idx) == globalOwnership.end() ||
+//                 data.first > globalOwnership[idx].first ||
+//                 (data.first == globalOwnership[idx].first && data.second < globalOwnership[idx].second)) {
+//                 globalOwnership[idx] = data;
+//             }
+//         }
+//     }
+// } else {
+//     // Send to rank 0
+//     int sendSize = localOwnershipInfo.size();
+//     std::vector<std::pair<int, std::pair<int, int>>> sendData(localOwnershipInfo.begin(), localOwnershipInfo.end());
+
+//     MPI_Send(&sendSize, 1, MPI_INT, 0, 0, PstreamGlobals::MPICommunicators_[0]);
+//     MPI_Send(sendData.data(), sendSize * sizeof(std::pair<int, std::pair<int, int>>), MPI_BYTE, 0, 1, PstreamGlobals::MPICommunicators_[0]);
+// }
+
+// // Step 3: Broadcast final owners to all ranks
+// std::map<int, int> finalOwner; // particle index -> ownerRank
+
+// if (localRank == 0) {
+//     for (const auto& [idx, data] : globalOwnership) {
+//         finalOwner[idx] = data.second;
+//     }
+//     int bcastSize = finalOwner.size();
+//     std::vector<std::pair<int, int>> bcastData(finalOwner.begin(), finalOwner.end());
+//     MPI_Bcast(&bcastSize, 1, MPI_INT, 0, PstreamGlobals::MPICommunicators_[0]);
+
+//     MPI_Bcast(bcastData.data(), bcastSize * sizeof(std::pair<int, int>), MPI_BYTE, 0, PstreamGlobals::MPICommunicators_[0]);
+
+// } else {
+//     int bcastSize;
+//     MPI_Bcast(&bcastSize, 1, MPI_INT, 0, PstreamGlobals::MPICommunicators_[0]);
+//     std::vector<std::pair<int, int>> bcastData(bcastSize);
+//     MPI_Bcast(bcastData.data(), bcastSize * sizeof(std::pair<int, int>), MPI_BYTE, 0, PstreamGlobals::MPICommunicators_[0]);
+
+//     for (const auto& [idx, rank] : bcastData) {
+//         finalOwner[idx] = rank;
+//     }
+// }
+
+// // Step 4: Set ownership locally
+// for (const auto& yProc : inCommProcs) {
+//     for (const auto& inx : yProc->sharedPindxs) {
+//         auto& prt = yProc->foundParticles[inx];
+//         prt->isOwner = (finalOwner[prt->globalId] == localRank);
+//     }
+// }
+
+
+
 //
 // // 		//define 'owner' for the shared particles.
 // 		for (const auto& yProc : inCommProcs) {
@@ -370,14 +500,12 @@ void Foam::FoamYade::buildWeightPartList(YadeProc* yProc) {
 		calcInterpWeightGaussian(yProc->foundParticles);
 		for (auto& prt : yProc->foundParticles) {
 			double  weigthValue=0;
-
-
 			for (unsigned int i =0 ; i != prt->interpCellWeight.size(); ++i){
 				const label& cellId = prt->interpCellWeight[i].first;
 				const double& weight = prt->interpCellWeight[i].second;
 				weigthValue += weight;
 			}
-			setWeightContr(prt->indx, weigthValue);
+			setWeightContr(prt->globalId, weigthValue);
 		}
 }
 
@@ -393,16 +521,15 @@ void Foam::FoamYade::setPvolContrib(const int& cellId, const double& pVol, const
 		pVolcontrib.insert({cellId, std::make_tuple(pVol, pVel, weight)});
 		cellCount.push_back(std::make_pair(cellId,1));
 	} else {
-
 		std::get<0>(it->second) += pVol;
 		std::get<1>(it->second) += pVel;
 		std::get<2>(it->second) += weight;
 		incrementCellCount(cellId);
-
 	}
 }
 
 void Foam::FoamYade::setWeightContr(const int& index, const double& weight) {
+
 	// if empty insert contribution,
 	if (! setWeight.size() ) {
 			setWeight.insert({index, weight});
@@ -413,7 +540,6 @@ void Foam::FoamYade::setWeightContr(const int& index, const double& weight) {
 	if ( it == setWeight.end()) {
 		setWeight.insert({index, weight});
 	} else {
-
 		// it->first += pVol;
 		it->second += weight;
 
@@ -440,7 +566,6 @@ void Foam::FoamYade::setCellVolFraction(){
 		uParticle[cellId] = pVel;
 
 	}
-
 }
 
 
@@ -453,7 +578,6 @@ void Foam::FoamYade::collectWeights() {
     }
 
     std::map<int, double> globalSetWeight;  // This will store averaged setWeights
-		// std::map<int, double> globalParticleTotalSetWeight;
 
 		if (localRank == 0) {
 				// Receive weights from all ranks
@@ -545,8 +669,8 @@ void Foam::FoamYade::calcInterpWeightGaussianNormal(std::vector<std::shared_ptr<
 		prt->interpCellWeightNormal.clear();
 		if (! prt->cellIds.size()) {return;  }
 
-		int particleIndex = prt->indx;  // Replace `index` with the correct member for particle ID if different
-		// Check if a totalSetWeight is available for this particle
+		int particleIndex = prt->globalId;
+		
 		auto it = globalParticleTotalSetWeight.find(particleIndex);
 		double totalSetWeight = it->second;
 
@@ -559,11 +683,9 @@ void Foam::FoamYade::calcInterpWeightGaussianNormal(std::vector<std::shared_ptr<
 			distsq = (ds1*ds1)+ (ds2*ds2) + (ds3*ds3);
 			double weight = exp(-distsq/(2*std::pow(sigma, 2)));
 			allwt += weight;
-
-
-
 			prt -> interpCellWeightNormal.push_back(std::make_pair(prt->cellIds[i], weight/totalSetWeight));
 		}
+
 		// for (auto& it : prt->interpCellWeight){
 		// 	it.second = it.second/allwt;
 		// }
@@ -596,7 +718,6 @@ void Foam::FoamYade::initParticleForce(YadeParticle* prt){
 
 void Foam::FoamYade::hydroDragForce(YadeParticle*  prt){
 
-
 	if (!prt->interpCellWeightNormal.size()){return; }
 	vector uf(0,0,0);
 	double alpha_p = 0.0;
@@ -605,12 +726,12 @@ void Foam::FoamYade::hydroDragForce(YadeParticle*  prt){
 	for (const auto& idwt : prt->interpCellWeightNormal){
 		const double& wt = idwt.second;
 		uf += (U[idwt.first]*wt);
-		alpha_p += (1-alpha[idwt.first]);
+		alpha_p += (1-alpha[idwt.first])*wt;
 		pv += (prt->vol)*wt;
 	}
 
-	double alpha_f = 1-alpha_p;
 
+	double alpha_f = 1-alpha_p;
 	const vector urelvel = (uf-prt->linearVelocity);
 	const double magUR = mag(urelvel);
 	const double Re =  ((magUR*prt->dia)/nu);
@@ -624,14 +745,12 @@ void Foam::FoamYade::hydroDragForce(YadeParticle*  prt){
 		const double& mu_f = nu*rhoF;
 		const double& alpha_pSq = std::pow(alpha_p, 2);
 		const double& dpSq = std::pow(prt->dia, 2);
-		double cf1 = 150*mu_f*(alpha_pSq)*(1/(alpha_f*dpSq));
-		double cf2 = 1.75*alpha_p*rhoF*(1/(prt->dia*alpha_f))*magUR;
+		const double alphaF_clamp = std::max(alpha_f, 1e-8);
+		double cf1 = 150*mu_f*(alpha_pSq)*(1/(alphaF_clamp*dpSq));
+		double cf2 = 1.75*alpha_p*rhoF*(1/(prt->dia*alphaF_clamp))*magUR;
 		coeff = cf1+cf2;
 	}
-
-
 	vector hf = pv*coeff*urelvel*(1.0/alpha_p);
-
 
  	prt->hydroForce += hf;
 
@@ -646,6 +765,7 @@ void Foam::FoamYade::hydroDragForce(YadeParticle*  prt){
 
 
 void Foam::FoamYade::addedMassForce(YadeParticle* prt){
+	//if (!prt->isOwner) {return; }
 
 	vector ddtUf(0,0,0); double pv = 0.0;
 
@@ -669,6 +789,8 @@ void Foam::FoamYade::addedMassForce(YadeParticle* prt){
 }
 
 void Foam::FoamYade::archimedesForce(YadeParticle* prt) {
+	//if (!prt->isOwner) {return; }
+
 	vector divt(0,0,0); vector pg(0,0,0); double pv = 0.0;
 
 	for (unsigned i =0 ; i != prt->interpCellWeightNormal.size(); ++i) {
@@ -709,7 +831,7 @@ void Foam::FoamYade::stokesDragTorque(YadeParticle* prt) {
 	prt->hydroTorque = M_PI*(pow(prt->dia, 3))*(wfluid-prt->rotationalVelocity)*nu*rhoF;
 }
 
-// void Foam::FoamYade::updateSources(YadeProc* yProc) {
+// void Foam::FoamYade::(YadeProc* yProc) {
 //
 // 	for (unsigned i =0; i != yProc->pVolContrib.size(); ++i) {
 // 		const label& cellId = yProc->pVolContrib[i].first;

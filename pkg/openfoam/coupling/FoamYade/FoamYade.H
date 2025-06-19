@@ -57,6 +57,10 @@ public:
 	int                                 inProc;
 	label                               inCell;
 	int                                 indx;
+	int                                 globalId;
+	bool								isOwner = true;
+    bool								sharedParticle = false;
+    std::vector<int>					commRanks;
 	void                                calcPartVol()
 	{
 		if (!isFib) vol = M_PI * std::pow(dia, 3.0) / 6.0;
@@ -77,8 +81,10 @@ public:
       // std::vector<std::pair<int, double>> pVolContrib; 	// particle vol contribution from this yade proc.
 	std::vector<std::pair<int, double> > setWeight;
 	std::vector<std::pair<int, double> > globalParticleTotalSetWeight;
+std::vector<std::pair<int, int> > sharedParticleOwner;
 	std::vector<std::pair<int, vector>>        uParticleContrib; // particle velocity contribution from this yade proc.
 	std::vector<std::shared_ptr<YadeParticle>> foundParticles;   // vector of found particles from this yadeProc.
+    std::vector<int> 						   sharedPindxs;
 	int                                        numParticles;
 	~YadeProc() {};
 };
@@ -104,6 +110,7 @@ public:
 	std::vector<std::pair<int, int>>         cellCount;
 	std::map<int, double> setWeight;
 	std::map<int, double> globalParticleTotalSetWeight;
+	std::map<int, int> sharedParticleOwner;
 	std::map<int, std::tuple<double, vector ,double> > pVolcontrib;
 	std::vector<int>                         sendRanks; // used in serial to identify the force sending proc
 	std::vector<MPI_Request>                 reqVec;
@@ -222,7 +229,7 @@ public:
 	// terminate run v2
 	void finalizeRunSig();
 	//
-	int  getpIndx(const std::vector<std::shared_ptr<YadeParticle>>&, const int&);
+	//int  getpIndx(const std::vector<std::shared_ptr<YadeParticle>>&, const int&);
 	void insertCellIds(const int& cellId);
 // 	void setPvolContrib(const int&, const double&, const vector&);
 	void setPvolContrib(const int&, const  double&, const vector&, const double&);
