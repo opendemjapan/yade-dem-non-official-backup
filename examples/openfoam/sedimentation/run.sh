@@ -3,8 +3,6 @@ blockMesh
 cp -r 0_org 0
 decomposePar
 mkdir spheres
-
-/path/to/yade/install/bin/yade-exec scriptMPI.py > log&
-
-#In yade parallel
-#mpirun --allow-run-as-root -n 6 /path/to/yade/install/bin/yade-exec scriptMPI.py >log&
+touch terminalV.foam
+/path/to/yade/install/bin/yade-execscriptMPI.py > log&
+ 

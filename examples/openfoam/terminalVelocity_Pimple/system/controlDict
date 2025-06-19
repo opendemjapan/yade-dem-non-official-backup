@@ -10,66 +10,39 @@ FoamFile
     version     2.0;
     format      ascii;
     class       dictionary;
-    object      blockMeshDict;
+    object      controlDict;
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-scale   0.001;
+application     pimpleFoamYade;
 
-vertices
-(
-    (-0 -0   0)
-    ( 50 -0   0)
-    ( 50  50   0)
-    (-0  50   0)
-    (-0 -0 50)
-    ( 50 -0 50)
-    ( 50  50 50)
-    (-0  50 50)
-);
+startFrom       latestTime;
 
-blocks
-(
-    hex (0 1 2 3 4 5 6 7) (15 15 15) simpleGrading (1 1 1)
-);
+startTime       0.0;
 
-edges
-(
-);
+stopAt          endTime;
 
-boundary
-(
-    top
-    {
-        type wall;
-        faces
-        (
-            (4 5 6 7)
-        );
-    }
+endTime         3;
 
-    bottom
-    {
-        type wall;
-        faces
-        (
-            (0 1 2 3)
-        );
-    }
+deltaT          4e-5;
 
-    walls
-    {
-        type wall;
-        faces
-        (
-            (0 1 5 4)
-            (2 3 7 6)
-            (1 2 6 5)
-            (3 0 4 7)
+writeControl    runTime;
 
-        );
-    }
+writeInterval   0.01;
 
-);
+purgeWrite      0;
+
+writeFormat     binary;
+
+writePrecision  6;
+
+writeCompression off;
+
+timeFormat      general;
+
+timePrecision   6;
+
+runTimeModifiable yes;
+
 
 // ************************************************************************* //

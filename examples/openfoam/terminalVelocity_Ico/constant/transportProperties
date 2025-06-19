@@ -8,19 +8,11 @@ FoamFile
     object      transportProperties;
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+/* transportModel Newtonian; */ 
 
-continuousPhaseName fluid;
-
-rho.fluid         1000;
-partDensity       2000;
-
-
-transportModel  Newtonian;
-nu              1e-04;
-
-
-
-
+nu              [0 2 -1 0 0 0 0] 1e-04;
+partDensity     [1 -3 0 0 0 0 0] 1500; 
+fluidDensity    [1 -3 0 0 0 0 0] 1000; 
 
 
 // ************************************************************************* //
