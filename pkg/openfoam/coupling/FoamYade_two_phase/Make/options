@@ -5,7 +5,7 @@ EXE_INC = \
     -I$(LIB_SRC)/meshTools/lnInclude  \
     -I$(LIB_SRC)/Pstream/mpi/lnInclude  \
     -IcommYade/lnInclude \
-    -Imeshtree/lnInclude  \
+    -I../FoamYade/meshtree/lnInclude \
     $(PFLAGS) $(PINC) \
     -Wno-old-style-cast \
     -DfoamVersion=$(shell echo $(WM_PROJECT_VERSION) | sed 's/v//g')
@@ -15,6 +15,7 @@ LIB_LIBS = \
     -lfiniteVolume \
     -lmeshTools \
     -L$(FOAM_USER_LIBBIN) \
+    -L../FoamYade/meshtree \
     -lMeshTree  \
     -L$(FOAM_LIBBIN)/$(FOAM_MPI)/lPstream \
     $(PLIBS)

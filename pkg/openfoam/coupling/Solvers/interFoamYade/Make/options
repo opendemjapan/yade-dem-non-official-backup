@@ -17,7 +17,7 @@ EXE_INC = \
     -I$(LIB_SRC)/TurbulenceModels/phaseIncompressible/lnInclude \
     -I$(LIB_SRC)/transportModels/immiscibleIncompressibleTwoPhaseMixture/lnInclude \
     -I../../FoamYade_two_phase/lnInclude    \
-    -I../../FoamYade_two_phase/meshtree       \
+    -I../../FoamYade/meshtree       \
     -I$(LIB_SRC)/Pstream/mpi/lnInclude  \
     $(PFLAGS) $(PINC) -std=gnu++0x
     
