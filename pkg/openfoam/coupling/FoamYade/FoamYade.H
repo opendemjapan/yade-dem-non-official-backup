@@ -81,7 +81,7 @@ public:
       // std::vector<std::pair<int, double>> pVolContrib; 	// particle vol contribution from this yade proc.
 	std::vector<std::pair<int, double> > setWeight;
 	std::vector<std::pair<int, double> > globalParticleTotalSetWeight;
-std::vector<std::pair<int, int> > sharedParticleOwner;
+	std::vector<std::pair<int, int> > sharedParticleOwner;
 	std::vector<std::pair<int, vector>>        uParticleContrib; // particle velocity contribution from this yade proc.
 	std::vector<std::shared_ptr<YadeParticle>> foundParticles;   // vector of found particles from this yadeProc.
     std::vector<int> 						   sharedPindxs;

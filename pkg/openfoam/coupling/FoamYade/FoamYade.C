@@ -61,16 +61,11 @@ void Foam::FoamYade::InitializeCoupling(const scalar endTime){
 		// recieve range for gaussian interpolation.
 	    MPI_Status status;
 		MPI_Recv(&rangeCell, 1, MPI_DOUBLE, 0, TAG_RANGECELL, interComm, &status);
-
 	
 		if (localRank == 0) {
 			MPI_Send(&endTime, 1, MPI_DOUBLE, 0, 111, interComm);
 		}
 		initFields();
-
-    	// Receive interparticle Gauss range in terms of cell size
-
-
 	}
 }
 
