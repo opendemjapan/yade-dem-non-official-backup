@@ -170,6 +170,8 @@ def addAutoData():
 	A simple simulation with plot can be written in the following way; note how the energy plot is specified.
 
 	>>> from yade import plot, utils
+	>>> from yade.minieigenHP import *  # not needed in actual yade session, but needed for doctests
+	>>> from yade.wrapper import * # not needed in actual yade session, but needed for doctests
 	>>> plot.plots={'i=O.iter':(O.energy,None,'total energy=O.energy.total()')}
 	>>> # we create a simple simulation with one ball falling down
 	>>> plot.resetData()
@@ -251,6 +253,7 @@ def addData(*d_in, **kw):
 	This way, equal length of all data is assured so that they can be plotted one against any other.
 
 	>>> from yade import plot
+	>>> from yade.minieigenHP import *  # not needed in actual yade session, but needed for doctests
 	>>> from pprint import pprint
 	>>> plot.resetData()
 	>>> plot.addData(a=1)
