@@ -42,7 +42,7 @@ import yade.runtime
 if not yade.runtime.hasDisplay:
 	matplotlib.use('Agg')
 
-from yade.minieigenHP import *
+import yade.minieigenHP as ME
 
 #matplotlib.use('TkAgg')
 #matplotlib.use('GTKAgg')
@@ -87,16 +87,16 @@ scatterMarkerKw = dict(marker=[(0., 0.), (-30., 10.), (-25, 0), (-30., -10.)])
 
 componentSeparator = '_'
 componentSuffixes = {
-        Vector2: {
+        ME.Vector2: {
                 0: 'x',
                 1: 'y'
         },
-        Vector3: {
+        ME.Vector3: {
                 0: 'x',
                 1: 'y',
                 2: 'z'
         },
-        Matrix3: {
+        ME.Matrix3: {
                 (0, 0): 'xx',
                 (1, 1): 'yy',
                 (2, 2): 'zz',
@@ -124,9 +124,6 @@ def resetData():
 	"Reset all plot data; keep plots and labels intact."
 	global data
 	data = {}
-
-
-from yade.wrapper import *
 
 
 def splitData():
