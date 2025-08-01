@@ -59,6 +59,8 @@ void Ip2_ViscElCapMat_ViscElCapMat_ViscElCapPhys::go(const shared_ptr<Material>&
 			throw runtime_error("Theta should be equal for both particles!.");
 		}
 
+		phys->dcreate = math::min(mat2->dcreate, mat1->dcreate);
+
 		if (mat1->CapillarType == mat2->CapillarType and mat2->CapillarType != "") {
 			if (mat1->CapillarType == "Willett_numeric") {
 				phys->CapillarType = Willett_numeric;
@@ -111,7 +113,7 @@ bool Law2_ScGeom_ViscElCapPhys_Basic::go(shared_ptr<IGeom>& _geom, shared_ptr<IP
 
 	TIMING_DELTAS_CHECKPOINT("create_liq_bridge");
 
-	if (phys.Capillar and not(phys.liqBridgeCreated) and geom.penetrationDepth >= 0) {
+	if (phys.Capillar and not(phys.liqBridgeCreated) and -geom.penetrationDepth >= phys.dcreate) {
 		phys.liqBridgeCreated = true;
 		phys.liqBridgeActive  = false;
 #ifdef YADE_LIQMIGRATION
