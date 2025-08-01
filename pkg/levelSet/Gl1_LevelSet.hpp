@@ -6,6 +6,10 @@
 *************************************************************************/
 #pragma once
 #ifdef YADE_LS_DEM
+#ifdef YADE_OPENGL
+
+#include <lib/opengl/GLUtils.hpp>
+#include <lib/opengl/OpenGLWrapper.hpp>
 #include <pkg/common/GLDrawFunctors.hpp>
 #include <pkg/common/PeriodicEngines.hpp>
 #include <pkg/levelSet/LevelSet.hpp>
@@ -14,7 +18,6 @@
 
 namespace yade { // Cannot have #include directive inside.
 
-#ifdef YADE_OPENGL
 class Gl1_LevelSet : public GlShapeFunctor {
 public:
 	void go(const shared_ptr<Shape>&, const shared_ptr<State>&, bool, const GLViewInfo&) override;
@@ -22,13 +25,15 @@ public:
 	// clang-format off
 		YADE_CLASS_BASE_DOC_STATICATTRS(Gl1_LevelSet,GlShapeFunctor,"Renders :yref:`LevelSet` object",
 			((bool,recompute,false,,"Whether to recompute the triangulation every time it is rendered."))
-			((bool,wire,false,,"Only show wireframe"))
+			((bool,wire,false,,"Only show wireframe."))
+			((bool,surfNodes,false,,"Render :yref:`surface nodes<LevelSet.surfNodes>`."))
+			((bool,surface,true,,"Render particle surface as a zero contour of the :yref:`distance field<LevelSet.distField>` using the Marching Cubes algorithm."))
 		);
 	// clang-format on
 	RENDERS(LevelSet);
 };
 REGISTER_SERIALIZABLE(Gl1_LevelSet);
-#endif // YADE_OPENGL
-
 } // namespace yade
+
+#endif // YADE_OPENGL
 #endif //YADE_LS_DEM
