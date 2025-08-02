@@ -168,14 +168,17 @@ void ThermalEngine::setInitialValues()
 {
 	if (not checkThermal()) makeThermal();
 	//     scene = Omega::instance().getScene().get(); //already assigned in checkThermal()
+	std::atomic<bool> hasExpansion = false;
 	YADE_PARALLEL_FOREACH_BODY_BEGIN(const shared_ptr<Body>& b, scene->bodies)
 	{
 		if (b->shape->getClassIndex() != Sphere::getClassIndexStatic() || !b) continue;
 		auto* state  = static_cast<ThermalState*>(b->state.get());
-		state->temp  = particleT0;
-		state->k     = particleK;
-		state->Cp    = particleCp;
-		state->alpha = particleAlpha;
+		if (!math::isnan(particleT0))    state->temp  = particleT0;
+		if (!math::isnan(particleK))     state->k     = particleK;
+		if (!math::isnan(particleCp))    state->Cp    = particleCp;
+		if (!math::isnan(particleAlpha)) state->alpha = particleAlpha;
+
+		if (state->alpha != 0.0) hasExpansion.store(true, std::memory_order_relaxed);
 		if (advection) state->isCavity = true; // easiest to start by assuming cavity and flip if touching non-cavity
 
 		// Set particle thermal mass, which can be different from mechanical mass when particleDensity is used
@@ -184,6 +187,7 @@ void ThermalEngine::setInitialValues()
 		state->thermalMass = (particleDensity > 0 ? particleDensity * vol : state->mass);
 	}
 	YADE_PARALLEL_FOREACH_BODY_END();
+	particleExpansion = hasExpansion;
 }
 
 void ThermalEngine::timeStepEstimate()
@@ -636,7 +640,7 @@ void ThermalEngine::computeNewParticleTemperatures()
 void ThermalEngine::thermalExpansion()
 {
 	// adjust particle size
-	if (particleAlpha > 0) {
+	if (particleExpansion) {
 		YADE_PARALLEL_FOREACH_BODY_BEGIN(const shared_ptr<Body>& b, scene->bodies)
 		{
 			if (b->shape->getClassIndex() != Sphere::getClassIndexStatic() || !b) continue;
@@ -675,10 +679,10 @@ void ThermalEngine::thermalExpansion()
 				if (cell->info().isFictious || cell->info().blocked) continue;
 				cell->info().dv() = 0; // reset dv so we can start adding to it
 				if (cell->info().isCavity) cavityVolume += 1. / cell->info().invVoidVolume();
-			if (solidThermoMech && particleAlpha > 0) computeCellVolumeChangeFromSolidVolumeChange(cell);
+				if (solidThermoMech && particleExpansion) computeCellVolumeChangeFromSolidVolumeChange(cell);
 				if (fluidThermoMech) computeCellVolumeChangeFromDeltaTemp(cell, cavDens);
 			}
-		if (solidThermoMech && particleAlpha > 0 && flow->controlCavityPressure) accountForCavitySolidVolumeChange();
+			if (solidThermoMech && particleExpansion && flow->controlCavityPressure) accountForCavitySolidVolumeChange();
 		}
 		if (fluidThermoMech && flow->controlCavityVolumeChange) accountForCavityThermalVolumeChange();
 	}

@@ -61,6 +61,7 @@ public:
 	Real         elapsedTime;
 	bool         first;
 	bool         runConduction;
+	bool         particleExpansion;
 	Real         maxTimeStep;
 	Real         Pr;
 	Real         Nu;
