@@ -1,10 +1,9 @@
 """
 Check test for ThermalEngine.
-The test involves the compression of a periodic assembly of particles,
-considering the following thermal effects:
+The test involves the a periodic assembly of particles considering the following:
+- Particles with different initial temperatures.
 - Thermal conduction between particles.
 - Thermal expansion of particles.
-- Heat generation by energy dissipation during particle interactions.
 """
 from yade import pack, ymport, plot, utils, export, timing
 import numpy as np
