@@ -450,7 +450,7 @@ void ThermalEngine::computeSolidSolidFluxes()
 			const Real T2   = thState2->temp;
 			const Real d    = r1 + r2 - pd;
 			const Real E1   = mat1->young;
-			const Real E2   = mat1->young;
+			const Real E2   = mat2->young;
 			const Real nu1  = mat1->poisson;
 			const Real nu2  = mat2->poisson;
 			const Real F    = phys->normalForce.squaredNorm();
