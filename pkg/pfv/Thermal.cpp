@@ -482,9 +482,12 @@ void ThermalEngine::computeSolidSolidFluxes()
 			if (useKernMethod) {
 				const Real numerator = pow((-d + r - R) * (-d - r + R) * (-d + r + R) * (d + r + R), 0.5);
 				const Real rc        = numerator / (2. * d);
-				//thermalResist = 4.*rc / (1./k1 + 1./k2);
 				thermalResist = 2. * (k1 + k2) * rc * rc / (r1 + r2 - pd);
 			} //thermalResist = ((k1+k2)/2.)*area/(r1+r2-pd);}
+			else if (useBoBMethod) {
+				const Real rc = pow((-d + r - R) * (-d - r + R) * (-d + r + R) * (d + r + R), 0.5) / (2.0 * d);
+				thermalResist = 4.0 * rc / (1.0/k1 + 1.0/k2);
+			}
 			else if (useHertzMethod) {
 				const Real re    = 1. / r1 + 1. / r2;
 				const Real Eavg  = (E1 + E2) / 2.;
@@ -492,7 +495,8 @@ void ThermalEngine::computeSolidSolidFluxes()
 				const Real Estar = Eavg / (1. - pow(Nuavg, 2));
 				const Real a     = pow(3. * F * re / (4. * Estar), 1. / 3.);
 				thermalResist    = ((k1 + k2) / 2.) / (r1 + r2) * M_PI * pow(a, 2);
-			} else {
+			}
+			else {
 				thermalResist = 2. * (k1 + k2) * r1 * r2 / (r1 + r2 - pd);
 			}
 			const Real fluxij = thermalResist * (T1 - T2);
