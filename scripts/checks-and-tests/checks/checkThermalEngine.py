@@ -33,7 +33,7 @@ if ('THERMAL' in features):
     limit_steps     = 10000
     global_damping  = 0.0
     global_gravity  = (0,0,0)
-    temp_ref        = 302.38313967161963
+    temp_ref        = 302.5224844337515
     tolerance       = 1e-5
 
     # Thermo-mechanical settings
