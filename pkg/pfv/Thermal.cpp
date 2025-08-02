@@ -177,6 +177,11 @@ void ThermalEngine::setInitialValues()
 		state->Cp    = particleCp;
 		state->alpha = particleAlpha;
 		if (advection) state->isCavity = true; // easiest to start by assuming cavity and flip if touching non-cavity
+
+		// Set particle thermal mass, which can be different from mechanical mass when particleDensity is used
+		Sphere* sphere = static_cast<Sphere*>(b->shape.get());
+		const Real vol = (4.0/3.0) * M_PI * pow(sphere->radius, 3);
+		state->thermalMass = (particleDensity > 0 ? particleDensity * vol : state->mass);
 	}
 	YADE_PARALLEL_FOREACH_BODY_END();
 }
@@ -187,9 +192,7 @@ void ThermalEngine::timeStepEstimate()
 	for (const auto& b : *scene->bodies) {
 		if (b->shape->getClassIndex() != Sphere::getClassIndexStatic() || !b) continue;
 		auto*      thState            = static_cast<ThermalState*>(b->state.get());
-		Sphere*    sphere             = static_cast<Sphere*>(b->shape.get());
-		const Real mass               = (particleDensity > 0 ? particleDensity * M_PI * pow(sphere->radius, 2) : thState->mass);
-		const Real bodyTimeStep       = mass * thState->Cp / thState->stabilityCoefficient;
+		const Real bodyTimeStep = thState->thermalMass * thState->Cp / thState->stabilityCoefficient;
 		thState->stabilityCoefficient = 0; // reset the stability coefficient
 		if (!maxTimeStep) maxTimeStep = bodyTimeStep;
 		if (bodyTimeStep < maxTimeStep) maxTimeStep = bodyTimeStep;
@@ -621,12 +624,9 @@ void ThermalEngine::computeNewParticleTemperatures()
 		if (b->shape->getClassIndex() != Sphere::getClassIndexStatic() || !b) continue;
 		auto* thState = static_cast<ThermalState*>(b->state.get());
 		if (!first && thState->isCavity) continue;
-		Sphere*    sphere  = static_cast<Sphere*>(b->shape.get());
-		const Real density = (particleDensity > 0 ? particleDensity : b->material->density);
-		const Real volume  = 4. / 3. * M_PI * pow(sphere->radius, 3); // - thState->capVol;
 		if (thState->Tcondition) continue;
 		thState->oldTemp  = thState->temp;
-		thState->temp     = thState->stepFlux * thermalDT / (thState->Cp * density * volume) + thState->oldTemp; // first order forward difference
+		thState->temp     = thState->stepFlux * thermalDT / (thState->Cp * thState->thermalMass) + thState->oldTemp; // first order forward difference
 		thState->stepFlux = 0;
 	}
 	YADE_PARALLEL_FOREACH_BODY_END();
@@ -643,11 +643,17 @@ void ThermalEngine::thermalExpansion()
 			Sphere* sphere  = static_cast<Sphere*>(b->shape.get());
 			auto*   thState = static_cast<ThermalState*>(b->state.get());
 			if (!first && thState->isCavity) continue;
-			if (!thState->Tcondition) {
+			if (!thState->Tcondition && thState->temp != thState->oldTemp) {
+				// Update radius
 				thState->delRadius = thState->alpha * sphere->radius * (thState->temp - thState->oldTemp);
 				sphere->radius += thState->delRadius;
+
+				// Update inertia for momentum conservation
+				thState->inertia = (2.0/5.0) * thState->mass * pow(sphere->radius, 2) * Vector3r::Ones();
+
+				// ATTENTION:
+				// Material density is not updated, so density should not be used anywhere to calculate particle mass in order to respect mass conservation.
 			}
-			//}
 		}
 		YADE_PARALLEL_FOREACH_BODY_END();
 	}
