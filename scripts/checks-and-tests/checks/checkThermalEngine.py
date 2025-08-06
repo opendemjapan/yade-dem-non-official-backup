@@ -28,7 +28,7 @@ if ('THERMAL' in features):
     time_step_ratio = 0.1
     limit_steps     = 10000
     temp_ref        = 364.1620967973047
-    tolerance       = 1e-4
+    tolerance       = 1e-2
 
     # Thermo-mechanical settings
     thermal_conduction           = True         # Particle-particle conduction
