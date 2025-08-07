@@ -57,6 +57,21 @@ volScalarField p
     mesh
 );
 
+Info<< "Reading field p_rgh\n" << endl;
+volScalarField p_rgh
+(
+    IOobject
+    (
+        "p_rgh",
+        runTime.timeName(),
+        mesh,
+        IOobject::NO_READ,
+        IOobject::AUTO_WRITE
+    ),
+    mesh,
+    dimensionedScalar("p_rgh", dimPressure, 0.0)
+);
+
 dimensionedScalar partDensity (
     "partDensity",
      dimDensity,
