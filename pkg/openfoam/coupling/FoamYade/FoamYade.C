@@ -128,48 +128,57 @@ void Foam::FoamYade::sendMeshBbox(){
 
 	reqVec.clear();
 }
+void Foam::FoamYade::recvYadeIntrs()
+{
+    // 1) Get the per‐rank particle counts (TAG_SZ_BUFF)
+    for (auto& yProc : yadeProcs) {
+        MPI_Status status;
+        MPI_Recv(
+            yProc.numParticlesProc.data(),
+            localCommSize,
+            MPI_INT,
+            yProc.yRank,
+            TAG_SZ_BUFF,
+            interComm,
+            &status
+        );
+    }
 
+    // 2) Build the list of procs to communicate with, and size their buffers
+    inCommProcs.clear();
+    for (auto& yProc : yadeProcs) {
+        int nP = yProc.numParticlesProc[localRank];
+        if (nP > 0) {
+            yProc.numParticles      = nP;
+            int dims                = fibreCpl ? 16 : 11;
+            yProc.particleDataBuff.resize(nP * dims);
+            yProc.hydroForceBuff.resize(nP * 6);
+            yProc.foundBuff.resize(nP, -1);
+            inCommProcs.push_back(std::make_shared<YadeProc>(yProc));
+        }
+    }
 
-void Foam::FoamYade::recvYadeIntrs(){
+    // 3) Post all non-blocking receives for the real data (TAG_YADE_DATA)
+    std::vector<MPI_Request> reqs;
+    reqs.reserve(inCommProcs.size());
 
+    for (auto& yPptr : inCommProcs) {
+        int count = yPptr->numParticles * (fibreCpl ? 16 : 11);
+        MPI_Request req;
+        MPI_Irecv(
+            yPptr->particleDataBuff.data(),
+            count,
+            MPI_DOUBLE,
+            yPptr->yRank,
+            TAG_YADE_DATA,
+            interComm,
+            &req
+        );
+        reqs.push_back(req);
+    }
 
-// 	for (int rnk = 0; rnk != commSzDff-1; ++rnk){
-// 		MPI_Status status;
-// 		MPI_Recv(&yadeProcs[rnk].numParticlesProc.front(), localCommSize, MPI_INT, rnk+1, TAG_SZ_BUFF, interComm, &status);
-// 	}
-
-	for (auto& yProc : yadeProcs){
-		MPI_Status status;
-		MPI_Recv(&yProc.numParticlesProc.front(), localCommSize, MPI_INT, yProc.yRank, TAG_SZ_BUFF, interComm, &status);
-	}
-
-	// those yade procs intersecting current grid.
-	for (auto& yProc : yadeProcs) {
-		if (yProc.numParticlesProc[localRank] > 0 ){
-			yProc.numParticles = yProc.numParticlesProc[localRank];
-			if (!fibreCpl) {
-				yProc.particleDataBuff.resize(yProc.numParticles*11);
-			}
-			else {
-				yProc.particleDataBuff.resize(yProc.numParticles*16);
-			}
-
-			yProc.foundBuff.resize(yProc.numParticles); // allocate 'foundbuff' for mesh search result,
-			yProc.hydroForceBuff.resize(6*yProc.numParticles);
-
-			std::fill(yProc.foundBuff.begin(),yProc.foundBuff.end(), -1);
-			std::fill(yProc.hydroForceBuff.begin(), yProc.hydroForceBuff.end(), 0.0); // init zero force here.
-			inCommProcs.push_back(std::make_shared<YadeProc>(yProc));  // keep list of yadeProcs with intersection.
-		}
-	}
-
-	// get the data from intersecting procs.
-	for (auto& yProc : inCommProcs) {
-		MPI_Status status;
-		std::vector<double>& dBuff = yProc->particleDataBuff;
-		MPI_Recv(&dBuff.front(), (int) dBuff.size(), MPI_DOUBLE, yProc->yRank, TAG_YADE_DATA, interComm, &status);
-	}
-
+    // 4) Wait for all of them to come in
+    MPI_Waitall(int(reqs.size()), reqs.data(), MPI_STATUSES_IGNORE);
 }
 
 
@@ -627,65 +636,99 @@ void Foam::FoamYade::collectWeights() {
 		}
 }
 
-void Foam::FoamYade::calcInterpWeightGaussian(std::vector<std::shared_ptr<YadeParticle> >& yParticles ){
+void Foam::FoamYade::calcInterpWeightGaussian(
+    std::vector<std::shared_ptr<YadeParticle>>& yParticles
+) {
+    // Precompute 1/(2σ²) once
+    const double inv2Sigma2 = 1.0/(2.0 * sigma * sigma);
+    const auto& centers     = mesh.C();        // direct reference to cell‑centers
+    const size_t P          = yParticles.size();
+    if (P == 0) return;
 
-	// get a list of particles and calculate the gaussian weight
-	if (! yParticles.size()) {return; }
-	for (auto & prt : yParticles ){
+    for (size_t p = 0; p < P; ++p) {
+        auto& prt = yParticles[p];
+        auto& ids = prt->cellIds;
+        const size_t N = ids.size();
+        if (N == 0) continue;
 
-		prt->interpCellWeight.clear();
-		if (! prt->cellIds.size()) {return;  }
-		double allwt = 0.0;
-		for (unsigned  i = 0; i !=  prt->cellIds.size(); ++ i){
-			double distsq = 0.0;
-			const double& ds1 = mesh.C()[prt->cellIds[i]].x() - prt-> pos.x();
-			const double& ds2 = mesh.C()[prt->cellIds[i]].y() - prt-> pos.y();
-			const double& ds3 = mesh.C()[prt->cellIds[i]].z() - prt-> pos.z();
-			distsq = (ds1*ds1)+ (ds2*ds2) + (ds3*ds3);
+        auto& wList = prt->interpCellWeight;
+        wList.clear();
+        wList.reserve(N);
 
-			double weight = exp(-distsq/(2*std::pow(sigma, 2)));
+        // Cache the particle’s position once
+        const double px = prt->pos.x();
+        const double py = prt->pos.y();
+        const double pz = prt->pos.z();
 
-			allwt += weight;
-			prt -> interpCellWeight.push_back(std::make_pair(prt->cellIds[i], weight));
-		}
-// 		for (auto& it : prt->interpCellWeight){
-// 			it.second = it.second/allwt;
-// 		}
-	}
+        double allwt = 0.0;
+
+        for (size_t i = 0; i < N; ++i) {
+            int cid = ids[i];
+            const auto& C = centers[cid];
+
+            // squared distance
+            const double dx = C.x() - px;
+            const double dy = C.y() - py;
+            const double dz = C.z() - pz;
+            const double d2 = dx*dx + dy*dy + dz*dz;
+
+            // single exp call, no pow
+            const double w = std::exp(-d2 * inv2Sigma2);
+            allwt += w;
+            wList.emplace_back(cid, w);
+        }
+
+        // If you need normalized weights, uncomment:
+        // for (auto& cw : wList) { cw.second /= allwt; }
+    }
 }
 
 
-void Foam::FoamYade::calcInterpWeightGaussianNormal(std::vector<std::shared_ptr<YadeParticle> >& yParticles ){
 
-	// get a list of particles and calculate the gaussian weight
-	if (! yParticles.size()) {return; }
-	for (auto & prt : yParticles ){
+void Foam::FoamYade::calcInterpWeightGaussianNormal(
+    std::vector<std::shared_ptr<YadeParticle>>& yParticles
+) {
+    // Precompute once
+    const double inv2Sigma2 = 1.0/(2.0 * sigma * sigma);
+    const auto& centers     = mesh.C();            // contiguous array of cell‑centers
+    const size_t P          = yParticles.size();
+    if (P == 0) return;
 
-		prt->interpCellWeightNormal.clear();
-		if (! prt->cellIds.size()) {return;  }
+    for (size_t p = 0; p < P; ++p) {
+        auto& prt     = yParticles[p];
+        auto& ids     = prt->cellIds;
+        const size_t N = ids.size();
+        if (N == 0) continue;
 
-		int particleIndex = prt->globalId;
-		
-		auto it = globalParticleTotalSetWeight.find(particleIndex);
-		double totalSetWeight = it->second;
+        // Look up total weight once
+        const double totalSet = globalParticleTotalSetWeight[prt->globalId];
 
-		double allwt = 0.0;
-		for (unsigned  i = 0; i !=  prt->cellIds.size(); ++ i){
-			double distsq = 0.0;
-			const double& ds1 = mesh.C()[prt->cellIds[i]].x() - prt-> pos.x();
-			const double& ds2 = mesh.C()[prt->cellIds[i]].y() - prt-> pos.y();
-			const double& ds3 = mesh.C()[prt->cellIds[i]].z() - prt-> pos.z();
-			distsq = (ds1*ds1)+ (ds2*ds2) + (ds3*ds3);
-			double weight = exp(-distsq/(2*std::pow(sigma, 2)));
-			allwt += weight;
-			prt -> interpCellWeightNormal.push_back(std::make_pair(prt->cellIds[i], weight/totalSetWeight));
-		}
+        auto& normList = prt->interpCellWeightNormal;
+        normList.clear();
+        normList.reserve(N);
 
-		// for (auto& it : prt->interpCellWeight){
-		// 	it.second = it.second/allwt;
-		// }
-	}
+        // Cache the particle position
+        const auto px = prt->pos.x();
+        const auto py = prt->pos.y();
+        const auto pz = prt->pos.z();
+
+        for (size_t i = 0; i < N; ++i) {
+            int   cid = ids[i];
+            const auto& C = centers[cid];
+
+            // squared distance
+            const double dx = C.x() - px;
+            const double dy = C.y() - py;
+            const double dz = C.z() - pz;
+            const double d2 = dx*dx + dy*dy + dz*dz;
+
+            // one exp + one divide
+            const double w = std::exp(-d2 * inv2Sigma2) / totalSet;
+            normList.emplace_back(cid, w);
+        }
+    }
 }
+
 
 void Foam::FoamYade::calcHydroForce(YadeProc* yProc){
 	// calculate hydrodyamic forces, source terms from each yade proc.
@@ -751,10 +794,10 @@ void Foam::FoamYade::hydroDragForce(YadeParticle*  prt){
 
 	for (const auto& idwt : prt->interpCellWeightNormal){
 		const double& wt = idwt.second;
-		double ooCellVol = pv/(rhoF*mesh.V()[idwt.first]);
+		double ooCellVol = pv/(rhoF*mesh.V()[idwt.first]); 
 		uInterp[idwt.first] +=  (U[idwt.first]*wt);
 		uSourceDrag[idwt.first] += (-coeff*wt*ooCellVol);
-	}
+}
 
 }
 
@@ -975,9 +1018,8 @@ void Foam::FoamYade::finalizeRun(){
 void Foam::FoamYade::setParticleAction(double dt) {
 
 	deltaT = dt;
-	//if (!couplingIsInitialized) {InitializeCoupling();}
-	recvYadeIntrs();
-	locateAllParticles();
+    recvYadeIntrs();
+    locateAllParticles();
 
 	if (isGaussianInterp){
 
@@ -1012,7 +1054,6 @@ void Foam::FoamYade::setParticleAction(double dt) {
 			}
 		}
 	}
-
 	sendHydroForceYadeMPI();
 	exchangeDT();
 }
