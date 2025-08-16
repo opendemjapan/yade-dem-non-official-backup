@@ -168,7 +168,7 @@ void ThermalEngine::setInitialValues()
 {
 	if (not checkThermal()) makeThermal();
 	//     scene = Omega::instance().getScene().get(); //already assigned in checkThermal()
-	std::atomic<bool> hasExpansion = false;
+	std::atomic<bool> hasExpansion(false);
 	YADE_PARALLEL_FOREACH_BODY_BEGIN(const shared_ptr<Body>& b, scene->bodies)
 	{
 		if (b->shape->getClassIndex() != Sphere::getClassIndexStatic() || !b) continue;
@@ -187,7 +187,7 @@ void ThermalEngine::setInitialValues()
 		state->thermalMass = (particleDensity > 0 ? particleDensity * vol : state->mass);
 	}
 	YADE_PARALLEL_FOREACH_BODY_END();
-	particleExpansion = hasExpansion;
+	particleExpansion = hasExpansion.load(std::memory_order_relaxed);
 }
 
 void ThermalEngine::timeStepEstimate()

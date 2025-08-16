@@ -25,6 +25,7 @@ Documentation & Comments
   Precising the definition of State.ori (!1112)
   Fix sphinx issue with plot module
   Add new literature (!1116)
+  Mention the YADE_CLASS_BASE_DOC_ATTRS_DEPREC_INIT_CTOR_PY macro in the docs
 
 Examples
 ********
@@ -55,6 +56,7 @@ LevelSet & Volume-interacting LevelSet
   LSnodeGeom-based faster contact treatment of LevelSet (and better LevelSet.getSurface) (!1108)
   New rendering options to display LevelSet surface nodes and surface (!1117)
   Uncoupling Ig2*MultiScGeom from Ip2 operations for easier inclusion of new Multi*Phys (!1118)
+  Introduce MultiViscElPhys, Ip2_ViscElMat_ViscElMat_MultiViscElPhys, and Law2_MultiScGeom_MultiViscElPhys_Basic
 
 Polyhedra / Facets
 ------------------
@@ -78,6 +80,8 @@ Small Enhancements
 ******************
   Add ability to choose the fluid wall friction model in HydroForceEngine (!1085)
   float128 is also not available on riscv64 (!1110)
+  MatchMaker minor update for a log message and doc (!1120)
+  New flag for pure thermal analysis, fix mass conservation during thermal expansion, allow individual thermal properties, new conduction formula, and update test for ThermalEngine (!1123!)
 
 Testing & Continuous Integration
 ********************************
