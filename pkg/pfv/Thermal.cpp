@@ -165,7 +165,23 @@ void ThermalEngine::setReynoldsNumbers()
 void ThermalEngine::setInitialValues()
 {
 	if (not checkThermal()) makeThermal();
-	//     scene = Omega::instance().getScene().get(); //already assigned in checkThermal()
+	// scene = Omega::instance().getScene().get(); //already assigned in checkThermal()
+
+	// Check for periodic boundary conditions
+	if (scene->isPeriodic) {
+		if (advection)
+			throw std::runtime_error("ThermalEngine with periodic conditions does not yet support advection, please set thermal.advection=False.");
+		else if (!boundarySet || !flowTempBoundarySet)
+			throw std::runtime_error("ThermalEngine with periodic conditions does not yet support imposing boundary conditions, please set thermal.boundarySet=true and thermal.flowTempBoundarySet=true.");
+		else if (fluidBeta != 0.0)
+			throw std::runtime_error("ThermalEngine with periodic conditions does not yet support fluid thermal expansion, please set thermal.fluidBeta=0.");
+		else { // Adjust other flags to enable using a non-triangulated periodic domain
+			letThermalRunFlowForceUpdates = false;
+			flow->updateTriangulation = false;
+		}
+	}
+
+	// Set particle properties
 	std::atomic<bool> hasExpansion(false);
 	YADE_PARALLEL_FOREACH_BODY_BEGIN(const shared_ptr<Body>& b, scene->bodies)
 	{
@@ -646,14 +662,12 @@ void ThermalEngine::thermalExpansion()
 			if (!first && thState->isCavity) continue;
 			if (!thState->Tcondition && thState->temp != thState->oldTemp) {
 				// Update radius
+				// ATTENTION: Material density is not updated, so density should not be used anywhere to calculate particle mass in order to respect mass conservation.
 				thState->delRadius = thState->alpha * sphere->radius * (thState->temp - thState->oldTemp);
 				sphere->radius += thState->delRadius;
 
 				// Update inertia for momentum conservation
 				thState->inertia = (2.0/5.0) * thState->mass * pow(sphere->radius, 2) * Vector3r::Ones();
-
-				// ATTENTION:
-				// Material density is not updated, so density should not be used anywhere to calculate particle mass in order to respect mass conservation.
 			}
 		}
 		YADE_PARALLEL_FOREACH_BODY_END();
