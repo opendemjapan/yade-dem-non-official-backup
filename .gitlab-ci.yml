@@ -10,6 +10,8 @@
 # image: registry.gitlab.com/yade-dev/docker-yade:ubuntu24.04
 # image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
 # image: registry.gitlab.com/yade-dev/docker-yade:debian-bookworm
+# image: registry.gitlab.com/yade-dev/docker-yade:debian-trixie
+# image: registry.gitlab.com/yade-dev/docker-yade:debian-forky
 # image: registry.gitlab.com/yade-dev/docker-yade:suse15
 # image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye-mips64el # crashes, as predicted by warnings -Wcast-align
 # image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye-ppc64el
@@ -273,6 +275,11 @@ make_trixie:
   <<: *make_definition
   <<: *artifacts_definition
   image: registry.gitlab.com/yade-dev/docker-yade:debian-trixie
+
+make_forky:
+  <<: *make_definition
+  <<: *artifacts_definition
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-forky
 
 make_archlinux:
   <<: *make_definition
@@ -595,6 +602,13 @@ test_trixie:
     - make_trixie
   needs: ["make_trixie"]
 
+test_forky:
+  <<: *test_definition
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-forky
+  dependencies:
+    - make_forky
+  needs: ["make_forky"]
+
 test_archlinux:
   <<: *test_definition
   image: registry.gitlab.com/yade-dev/docker-yade:archlinux-current
@@ -741,7 +755,7 @@ test_SSE:
   dependencies:
     - make_SSE
   needs: ["make_SSE"]
-  
+
 ## 3.1.2 Yade-OFoam sub-section (for clarity) - there is room for template magic in the "script" part
 
 test_22_foam2312:
@@ -884,8 +898,8 @@ test_22_foam10:
     - export OMPI_MCA_btl_vader_single_copy_mechanism=none
     - pwd
     - source /opt/openfoam10/etc/bashrc && scripts/checks-and-tests/testOpenFoam.sh
-  
-  
+
+
 
 
 # 3.2. check stage
@@ -962,6 +976,14 @@ check_trixie:
   dependencies:
     - make_trixie
   needs: ["make_trixie"]
+
+check_forky:
+  <<: *check_definition
+  before_script:
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-forky
+  dependencies:
+    - make_forky
+  needs: ["make_forky"]
 
 check_archlinux:
   <<: *check_definition
@@ -1256,6 +1278,30 @@ deb_trixie_mpfr150:
     - rm -rf ./deb
     - export PREC_NAME="-mpfr150"
     - ./scripts/ppa_ci/builddeb.py -d "trixie" -p "mpfr150"
+  timeout: 9 hours
+
+deb_forky:
+  <<: *deb_definition
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-forky
+  before_script:
+    - rm -rf ./deb
+    - ./scripts/ppa_ci/builddeb.py -d "forky"
+
+deb_forky_float128:
+  <<: *deb_definition
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-forky
+  before_script:
+    - rm -rf ./deb
+    - export PREC_NAME="-float128"
+    - ./scripts/ppa_ci/builddeb.py -d "forky" -p "float128"
+
+deb_forky_mpfr150:
+  <<: *deb_definition
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-forky
+  before_script:
+    - rm -rf ./deb
+    - export PREC_NAME="-mpfr150"
+    - ./scripts/ppa_ci/builddeb.py -d "forky" -p "mpfr150"
   timeout: 9 hours
 
 deb_bionic:
