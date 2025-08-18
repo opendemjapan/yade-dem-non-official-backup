@@ -1,7 +1,7 @@
 from yade import pack, ymport, plot, utils, export, timing
 import numpy as np
 """
-Check test for ThermalEngine and FlowEngine.
+Check test for ThermalEngine
 
 """
 
@@ -130,8 +130,8 @@ if ('THERMAL' in features):
 	ftarget = 45
 	btarget = 25
 	if abs(ftemp - ftarget) / ftarget > ftolerance:
-		raise YadeCheckError('ThermalFlowEngine checktest: fluid temp incorrect')
+		raise YadeCheckError('ThermalEngine checktest: fluid temp incorrect')
 	if abs(btemp - btarget) / btarget > btolerance:
-		raise YadeCheckError('ThermalFlowEngine checktest: body temp incorrect')
+		raise YadeCheckError('ThermalEngine checktest: body temp incorrect')
 else:
-	print("This checkThermalFlowEngine.py cannot be executed because ENABLE_THERMAL is disabled")
+	print("This checkThermalEngine.py cannot be executed because ENABLE_THERMAL is disabled")
