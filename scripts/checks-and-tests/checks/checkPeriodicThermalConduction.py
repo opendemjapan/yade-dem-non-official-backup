@@ -1,6 +1,5 @@
 """
-Check test for ThermalEngine.
-The test involves the a periodic assembly of particles considering the following:
+Check test for ThermalEngine with periodic conditions, considering the following:
 - Particles with different initial temperatures.
 - Thermal conduction between particles.
 - Thermal expansion of particles.
