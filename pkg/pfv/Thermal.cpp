@@ -177,7 +177,7 @@ void ThermalEngine::setInitialValues()
 			throw std::runtime_error("ThermalEngine with periodic conditions does not yet support fluid thermal expansion, please set thermal.fluidBeta=0.");
 		else { // Adjust other flags to enable using a non-triangulated periodic domain
 			letThermalRunFlowForceUpdates = false;
-			flow->updateTriangulation = false;
+			if (flow) flow->updateTriangulation = false;
 		}
 	}
 
