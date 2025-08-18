@@ -29,15 +29,6 @@ if ('THERMAL' in features):
     temp_ref        = 364.1620967973047
     tolerance       = 1e-2
 
-    # Thermo-mechanical settings
-    thermal_conduction           = True         # Particle-particle conduction
-    thermal_useBoBMethod         = True         # BoB model for particle-particle conduction
-    thermal_thermoMech           = True         # Allow thermal expansion
-    thermal_particleT0           = float('nan') # Initial temperature of all particles (if NaN, set individually for each particle)
-    thermal_bndCondIsTemperature = [False,False,False,False,False,False]  # Switch between temperature (True) and no-flux (False) boundary conditions
-    thermal_thermalBndCondValue  = [0,0,0,0,0,0]  # Values of temperature boundary conditions
-    thermal_thermalBndFlux       = [0,0,0,0,0,0]  # Values of flux boundary conditions
-
 # EXECUTION ===============================================================================
     # Create materials
     mat_particles = FrictMat(young=mat_young, poisson=mat_poisson, density=mat_density, frictionAngle=mat_friction)
@@ -65,26 +56,20 @@ if ('THERMAL' in features):
             [Ip2_FrictMat_FrictMat_FrictPhys()],
             [Law2_ScGeom_FrictPhys_CundallStrack()]
         ),
+        FlowEngine(label='engineFlow', dead=True, updateTriangulation=False),
         ThermalEngine(label = 'engineThermal', dead = False,
-            advection            = False,
-            bndCondIsTemperature = thermal_bndCondIsTemperature,
-            conduction           = thermal_conduction,
-            flowEngine           = False,
-            fluidConduction      = False,
-            fluidK               = 0.0,
-            fluidThermoMech      = False,
-            fluidBeta            = 0.0,
-            particleAlpha        = float('nan'), # If NaN, set individually for each particle
-            particleCp           = float('nan'), # If NaN, set individually for each particle
-            particleDensity      = 0.0,
-            particleK            = float('nan'), # If NaN, set individually for each particle
-            particleT0           = float('nan'), # If NaN, set individually for each particle
-            solidThermoMech      = False,
-            thermalBndCondValue  = thermal_thermalBndCondValue,
-            thermalBndFlux       = thermal_thermalBndFlux,
-            thermoMech           = thermal_thermoMech,
-            tsSafetyFactor       = 0.0,
-            useBoBMethod         = thermal_useBoBMethod
+            particleT0          = float('nan'), # If NaN, set individually for each particle
+            particleCp          = float('nan'), # If NaN, set individually for each particle
+            particleK           = float('nan'), # If NaN, set individually for each particle
+            particleAlpha       = float('nan'), # If NaN, set individually for each particle
+            tsSafetyFactor      = 0.0,
+            conduction          = True,
+            useBoBMethod        = True,
+            thermoMech          = True,
+            advection           = False,
+            fluidBeta           = 0.0,
+            boundarySet         = True,
+            flowTempBoundarySet = True,
         ),
         NewtonIntegrator(label='engineNI', dead=False,
             gravity = (0,0,0),
@@ -95,10 +80,10 @@ if ('THERMAL' in features):
     # Set particle thermal properties individually
     for b in O.bodies:
         if isinstance(b.shape, Sphere):
+            b.state.temp  = 400.0 if 0.0 < b.state.pos[0] < 0.5 * cell_size else 300.0
             b.state.Cp    = mat_heat_capacity
             b.state.k     = mat_conductivity
             b.state.alpha = mat_expansion_coeff
-            b.state.temp = 400.0 if 0.0 < b.state.pos[0] < 0.5 * cell_size else 300.0
 
     # Run simulation
     O.run(limit_steps, wait=True)
