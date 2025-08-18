@@ -280,6 +280,11 @@ make_forky:
   <<: *make_definition
   <<: *artifacts_definition
   image: registry.gitlab.com/yade-dev/docker-yade:debian-forky
+  artifacts:
+    paths:
+      - install
+      - build
+    expire_in: 2 weeks
 
 make_archlinux:
   <<: *make_definition
@@ -1136,18 +1141,18 @@ check_SSE:
 
 # 4. doc stage
 
-doc_24_04:
+doc_forky:
   <<: *doc_definition
   <<: *skip_WIP
   <<: *gitlab_runner_retry_definition
-  image: registry.gitlab.com/yade-dev/docker-yade:ubuntu24.04
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-forky
   dependencies:
-    - make_24_04
-  needs: ["make_24_04"]
+    - make_forky
+  needs: ["make_forky"]
 
 # 5. pages stage; uploads documentation to the website
 pages:
-  image: registry.gitlab.com/yade-dev/docker-yade:ubuntu24.04
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-forky
   stage: pages
   <<: *gitlab_runner_retry_definition
   only:
@@ -1157,8 +1162,8 @@ pages:
     - mv install/share/doc/yade-ci/Yade.pdf public
     - mv install/share/doc/yade-ci/Yade.epub public
   dependencies:
-    - doc_24_04
-  needs: ["doc_24_04"]
+    - doc_forky
+  needs: ["doc_forky"]
   artifacts:
     paths:
       - public
