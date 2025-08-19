@@ -169,8 +169,12 @@ variables:
     - export LINK_GOLD=$(case    $CI_PIPELINE_SOURCE in "merge_request_event") echo "20" ;; *) echo "10";; esac)
     - export LINK_REGULAR=$(case $CI_PIPELINE_SOURCE in "merge_request_event") echo "10" ;; *) echo "20";; esac)
     - ld --version
-    - if grep -q "Arch Linux" /etc/lsb-release; then echo "skip ld setting"; else update-alternatives --install "/usr/bin/ld" "ld" "/usr/bin/ld.gold" $LINK_GOLD   ; fi
-    - if grep -q "Arch Linux" /etc/lsb-release; then echo "skip ld setting"; else update-alternatives --install "/usr/bin/ld" "ld" "/usr/bin/ld.bfd" $LINK_REGULAR ; fi
+    - if grep -q "Arch Linux" /etc/lsb-release 2>/dev/null; then echo "skip ld setting (Arch Linux)"; \
+      elif [ -x /usr/bin/ld.gold ]; then update-alternatives --install "/usr/bin/ld" "ld" "/usr/bin/ld.gold" $LINK_GOLD; \
+      else echo "ld.gold not available, skipping gold linker alternative"; fi
+    - if grep -q "Arch Linux" /etc/lsb-release 2>/dev/null; then echo "skip ld setting (Arch Linux)"; \
+      elif [ -x /usr/bin/ld.bfd ]; then update-alternatives --install "/usr/bin/ld" "ld" "/usr/bin/ld.bfd" $LINK_REGULAR; \
+      else echo "ld.bfd not found?! keeping existing /usr/bin/ld"; fi
     - ld --version
     # 4pak has 64cores 256GB RAM, and has concurrent = 5 ← amount of simultaneous gitlab jobs
     # 6pak has 48cores 128GB RAM, and has concurrent = 3 , but 6pak must have a little smaller load than the maximum
