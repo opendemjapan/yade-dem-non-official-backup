@@ -169,8 +169,12 @@ variables:
     - export LINK_GOLD=$(case    $CI_PIPELINE_SOURCE in "merge_request_event") echo "20" ;; *) echo "10";; esac)
     - export LINK_REGULAR=$(case $CI_PIPELINE_SOURCE in "merge_request_event") echo "10" ;; *) echo "20";; esac)
     - ld --version
-    - if grep -q "Arch Linux" /etc/lsb-release; then echo "skip ld setting"; else update-alternatives --install "/usr/bin/ld" "ld" "/usr/bin/ld.gold" $LINK_GOLD   ; fi
-    - if grep -q "Arch Linux" /etc/lsb-release; then echo "skip ld setting"; else update-alternatives --install "/usr/bin/ld" "ld" "/usr/bin/ld.bfd" $LINK_REGULAR ; fi
+    - |
+      if [ -r /etc/os-release ]; then . /etc/os-release; fi; DISTRO=${NAME:-unknown};
+      case "$DISTRO" in *Arch*|*arch*) echo "skip ld setting (Arch)" ;;
+        *) if [ -x /usr/bin/ld.gold ]; then update-alternatives --install /usr/bin/ld ld /usr/bin/ld.gold $LINK_GOLD; else echo "ld.gold not present"; fi;
+           if [ -x /usr/bin/ld.bfd ]; then update-alternatives --install /usr/bin/ld ld /usr/bin/ld.bfd $LINK_REGULAR; else echo "ld.bfd missing?!"; fi; ;;
+      esac
     - ld --version
     # 4pak has 64cores 256GB RAM, and has concurrent = 5 ← amount of simultaneous gitlab jobs
     # 6pak has 48cores 128GB RAM, and has concurrent = 3 , but 6pak must have a little smaller load than the maximum
@@ -211,7 +215,9 @@ variables:
     - if [[ ${TESTS_AFTER_MAKE} == "TESTS_AFTER_MAKE" ]] ; then xvfb-run -a -s "-screen 0 1600x1200x24" scripts/checks-and-tests/gui/testGui.sh; fi
     - if [[ ${TESTS_AFTER_MAKE} == "TESTS_AFTER_MAKE" ]] ; then install/bin/yade-ci --quickperformance -j8; fi
     - cat /etc/os-release
-    - if grep -q "Arch Linux" /etc/lsb-release; then /usr/sbin/uname -m; else  /usr/bin/dpkg --print-architecture ; fi
+    - |
+      if [ -r /etc/os-release ]; then . /etc/os-release; fi; DISTRO=${NAME:-unknown};
+      case "$DISTRO" in *Arch*|*arch*) /usr/sbin/uname -m ;; * ) /usr/bin/dpkg --print-architecture ;; esac
     - echo -e "\n\e[93m===\n(make_minimal only) scripts/clang-formatter.sh and scripts/python-formatter.sh report CHANGED_LINES = "$CHANGED_LINES"\n===\e[0m\n";
     - echo -e "\n\e[93m===\n(make_minimal only) ChangeLog diff had CHANGELOG_LINES = "$CHANGELOG_LINES" lines added in this merge request\n===\e[0m\n";
   tags:
