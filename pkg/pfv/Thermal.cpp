@@ -82,7 +82,7 @@ void ThermalEngine::action()
 	if (debug) cout << "advection done" << endl;
 	if (conduction) {
 		if (runConduction || heatGenerationRatio > 0.0) computeSolidSolidFluxes();
-		if (flowEngine && runConduction && advection) computeSolidFluidFluxes();
+		if (runConduction && advection) computeSolidFluidFluxes();
 	}
 	if (unboundCavityBodies) unboundCavityParticles();
 	if (advection && fluidConduction) { // need to avoid duplicating energy, so reinitializing pore energy before conduction
@@ -216,7 +216,7 @@ void ThermalEngine::timeStepEstimate()
 			if (!maxTimeStep) maxTimeStep = bodyTimeStep;
 			if (bodyTimeStep < maxTimeStep) maxTimeStep = bodyTimeStep;
 		}
-		if (flowEngine && advection && fluidConduction) {
+		if (advection && fluidConduction) {
 			Tesselation& Tes = flow->solver->T[flow->solver->currentTes];
 			//	#ifdef YADE_OPENMP
 			const long sizeCells = Tes.cellHandles.size();
