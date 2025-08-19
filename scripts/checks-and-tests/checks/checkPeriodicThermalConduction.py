@@ -91,6 +91,7 @@ if ('THERMAL' in features):
 
     # Set particle thermal properties individually
     spheres = [b for b in O.bodies if isinstance(b.shape, Sphere)]
+    np.random.seed(1)
     temps = np.random.normal(loc=temperature_avg, scale=temperature_dev, size=len(spheres))
     for b, temp in zip(spheres, temps):
         b.state.temp  = temp
