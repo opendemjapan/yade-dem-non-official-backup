@@ -171,11 +171,11 @@ void ThermalEngine::setInitialValues()
 	if (scene->isPeriodic) {
 		if (advection)
 			throw std::runtime_error("ThermalEngine with periodic conditions does not yet support advection, please set thermal.advection=False.");
-		else if (!boundarySet || !flowTempBoundarySet)
-			throw std::runtime_error("ThermalEngine with periodic conditions does not yet support imposing boundary conditions, please set thermal.boundarySet=true and thermal.flowTempBoundarySet=true.");
 		else if (fluidBeta != 0.0)
 			throw std::runtime_error("ThermalEngine with periodic conditions does not yet support fluid thermal expansion, please set thermal.fluidBeta=0.");
 		else { // Adjust other flags to enable using a non-triangulated periodic domain
+			boundarySet = true;
+			flowTempBoundarySet = true;
 			letThermalRunFlowForceUpdates = false;
 			if (flow) flow->updateTriangulation = false;
 		}
