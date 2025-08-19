@@ -1,136 +1,137 @@
-"""
-Check test for ThermalEngine.
-The test involves the compression of a periodic assembly of particles,
-considering the following thermal effects:
-- Thermal conduction between particles.
-- Thermal expansion of particles.
-- Heat generation by energy dissipation during particle interactions.
-"""
 from yade import pack, ymport, plot, utils, export, timing
 import numpy as np
+"""
+Check test for ThermalEngine
+
+"""
 
 if ('THERMAL' in features):
-# PARAMETERS ==============================================================================
-    # Material properties
-    mat_young           = 1e6
-    mat_poisson         = 0.3
-    mat_friction        = 0.1
-    mat_density         = 1.0
-    mat_heat_capacity   = 10.0
-    mat_conductivity    = 1000.0
-    mat_expansion_coeff = 1e-4
+	young = 5e6
 
-    # Particle properties
-    radius_avg = 0.08
-    radius_var = 0.30
+	mn, mx = Vector3(0, 0, 0), Vector3(0.05, 0.05, 0.05)
 
-    # Boundary properties
-    cell_size = 1.0
+	O.materials.append(FrictMat(young=young * 100, poisson=0.5, frictionAngle=0, density=2600e20, label='walls'))
+	O.materials.append(FrictMat(young=young, poisson=0.5, frictionAngle=radians(30), density=2600e20, label='spheres'))
 
-    # Analysis settings
-    time_step_ratio = 0.1
-    strain_rate     = -0.1
-    limit_steps     = 10000
-    global_damping  = 0.0
-    global_gravity  = (0,0,0)
-    temp_ref        = 302.5224844337515
-    tolerance       = 1e-5
+	walls = aabbWalls([mn, mx], thickness=0, material='walls')
+	wallIds = O.bodies.append(walls)
 
-    # Thermo-mechanical settings
-    thermal_frequency            = 5            # Frequency of steps for thermal solution wrt mechanical solution
-    thermal_tsSafetyFactor       = 0            # Thermal sub-stepping factor (if <= 0, thermal timestep is equal to DEM unless thermalFreq is set)
-    thermal_conduction           = True         # Particle-particle conduction
-    thermal_useBoBMethod         = True         # BoB model for particle-particle conduction
-    thermal_thermoMech           = True         # Allow thermal expansion
-    thermal_heatGenerationRatio  = 10.0          # Heat generation (if > 0, heat generation is computed as a ratio of frictional energy dissipation)
-    thermal_particleT0           = 300          # Initial temperature of all particles (if NaN, it can be set individually by the user)
-    thermal_particleDensity      = 0            # Thermal density of all particles (if > 0, it overrides material density for thermal calculations) - Cannot be used with thermal expansion
-    thermal_bndCondIsTemperature = [False,False,False,False,False,False]  # Switch between temperature (True) and no-flux (False) boundary conditions
-    thermal_thermalBndCondValue  = [0,0,0,0,0,0]  # Values of temperature boundary conditions
-    thermal_thermalBndFlux       = [0,0,0,0,0,0]  # Values of flux boundary conditions
+	sp = pack.SpherePack()
+	O.bodies.append(pack.regularHexa(pack.inAlignedBox(mn, mx), radius=0.005, gap=0))
 
-# EXECUTION ===============================================================================
-    # Create materials
-    mat_particles = FrictMat(young=mat_young, poisson=mat_poisson, density=mat_density, frictionAngle=mat_friction)
-    O.materials.append(mat_particles)
+	triax = TriaxialStressController(
+	        maxMultiplier=1. + 2e4 / young,
+	        finalMaxMultiplier=1. + 2e3 / young,
+	        thickness=0,
+	        stressMask=7,
+	        internalCompaction=True,
+	)
 
-    # Set boundary properties
-    O.periodic = True
-    O.cell.velGrad = Matrix3(strain_rate,strain_rate,0,0,strain_rate,0,0,0,strain_rate)
+	O.engines = [
+	        ForceResetter(),
+	        InsertionSortCollider([Bo1_Sphere_Aabb(aabbEnlargeFactor=1, label='is2aabb'),
+	                               Bo1_Box_Aabb()]),
+	        InteractionLoop(
+	                [Ig2_Sphere_Sphere_ScGeom(interactionDetectionFactor=1, label='ss2sc'),
+	                 Ig2_Box_Sphere_ScGeom()], [Ip2_FrictMat_FrictMat_FrictPhys()], [Law2_ScGeom_FrictPhys_CundallStrack()],
+	                label="iloop"
+	        ),
+	        GlobalStiffnessTimeStepper(active=1, timeStepUpdateInterval=100, timestepSafetyCoefficient=0.5), triax,
+	        FlowEngine(dead=1, label="flow", multithread=False),
+	        ThermalEngine(dead=1, label='thermal'),
+	        NewtonIntegrator(damping=0.5)
+	]
 
-    # Create particles
-    sp = pack.randomPeriPack(initSize=Vector3(cell_size,cell_size,cell_size), radius=radius_avg, rRelFuzz=radius_var, seed=1)
-    sp.toSimulation(material=mat_particles)
+	O.step()
+	ss2sc.interactionDetectionFactor = -1
+	is2aabb.aabbEnlargeFactor = -1
 
-    # Set analysis parameters
-    timing.reset()
-    O.dt = time_step_ratio * PWaveTimeStep()
-    O.dynDt = False
-    O.trackEnergy = True
+	tri_pressure = 10000
+	triax.goal1 = triax.goal2 = triax.goal3 = -tri_pressure
+	triax.stressMask = 7
+	while 1:
+		O.run(100, True)
+		unb = unbalancedForce()
+		#print('unbalanced force:',unb,' mean stress: ',triax.meanStress)
+		if unb < 0.1 and abs(-tri_pressure - triax.meanStress) / tri_pressure < 0.001:
+			break
 
-    # Set engines
-    O.engines = [
-        ForceResetter(),
-        InsertionSortCollider(
-            [Bo1_Sphere_Aabb()]
-        ),
-        InteractionLoop(
-            [Ig2_Sphere_Sphere_ScGeom()],
-            [Ip2_FrictMat_FrictMat_FrictPhys()],
-            [Law2_ScGeom_FrictPhys_CundallStrack()]
-        ),
-        ThermalEngine(label = 'engineThermal', dead = False,
-            advection            = False,
-            bndCondIsTemperature = thermal_bndCondIsTemperature,
-            conduction           = thermal_conduction,
-            flowEngine           = False,
-            fluidConduction      = False,
-            fluidK               = 0.0,
-            fluidThermoMech      = False,
-            fluidBeta            = 0.0,
-            heatGenerationRatio  = thermal_heatGenerationRatio,
-            particleAlpha        = float('nan'), # Set individually for each particle
-            particleCp           = float('nan'), # Set individually for each particle
-            particleDensity      = thermal_particleDensity,
-            particleK            = float('nan'), # Set individually for each particle
-            particleT0           = float('nan'), # Set individually for each particle
-            solidThermoMech      = False,
-            thermalBndCondValue  = thermal_thermalBndCondValue,
-            thermalBndFlux       = thermal_thermalBndFlux,
-            thermalFreq          = thermal_frequency,
-            thermoMech           = thermal_thermoMech,
-            tsSafetyFactor       = thermal_tsSafetyFactor,
-            useBoBMethod         = thermal_useBoBMethod
-        ),
-        NewtonIntegrator(label='engineNI', dead=False,
-            gravity = global_gravity,
-            damping = global_damping
-        )
-    ]
+	triax.internalCompaction = False
 
-    # Set particle thermal properties individually
-    for b in O.bodies:
-        if isinstance(b.shape, Sphere):
-            b.state.Cp    = mat_heat_capacity
-            b.state.k     = mat_conductivity
-            b.state.alpha = mat_expansion_coeff
-            b.state.temp  = thermal_particleT0
+	flow.debug = False
+	# add flow
+	flow.permeabilityMap = False
+	flow.pZero = 10
+	flow.meshUpdateInterval = 2
+	flow.fluidBulkModulus = 2.2e9
+	flow.useSolver = 4
+	flow.permeabilityFactor = -1e-5
+	flow.viscosity = 0.001
+	flow.decoupleForces = False
+	flow.bndCondIsPressure = [0, 0, 0, 0, 1, 1]
+	flow.bndCondValue = [0, 0, 0, 0, 10, 10]
 
-    # Run simulation
-    O.run(limit_steps, wait=True)
+	## Thermal Stuff
+	flow.bndCondIsTemperature = [0, 0, 0, 0, 1, 0]
+	flow.thermalEngine = True
+	flow.thermalBndCondValue = [0, 0, 0, 0, 45, 0]
+	flow.tZero = 45
 
-    # Get average temperature
-    mass_list, temp_list = [], []
-    for b in O.bodies:
-        if isinstance(b.shape, Sphere):
-            mass_list.append(b.state.mass)
-            temp_list.append(b.state.temp)
-    temp_avg = np.average(temp_list, weights=mass_list)
-    print('Average temperature = ', temp_avg)
+	flow.dead = 0
+	thermal.dead = 1
 
-    # Compare current and reference results
-    if abs(temp_avg-temp_ref)/temp_ref > tolerance:
-        raise YadeCheckError('ThermalEngine checktest: average temperature incorrect')
+	thermal.conduction = True
+	thermal.fluidConduction = True
+	thermal.debug = 0
+	thermal.thermoMech = True
+	thermal.solidThermoMech = True
+	thermal.fluidThermoMech = True
+	thermal.advection = True
+	thermal.useKernMethod = False
+	thermal.bndCondIsTemperature = [0, 0, 0, 0, 0, 1]
+	thermal.thermalBndCondValue = [0, 0, 0, 0, 0, 25]
+	thermal.fluidK = 0.650
+	thermal.fluidBeta = 2e-5  # 0.0002
+	thermal.particleT0 = 25
+	thermal.particleK = 2.0
+	thermal.particleCp = 710
+	thermal.particleAlpha = 3.0e-5
+	thermal.particleDensity = 2700
+	thermal.tsSafetyFactor = 0  #0.01
+	thermal.uniformReynolds = 10
+	thermal.minimumThermalCondDist = 0
 
+	timing.reset()
+	O.dt = 1e-7
+	O.dynDt = False
+	thermal.dead = 0
+	flow.emulateAction()
+
+	def bodyByPos(x, y, z):
+		cBody = O.bodies[1]
+		cDist = Vector3(100, 100, 100)
+		for b in O.bodies:
+			if isinstance(b.shape, Sphere):
+				dist = b.state.pos - Vector3(x, y, z)
+				if np.linalg.norm(dist) < np.linalg.norm(cDist):
+					cDist = dist
+					cBody = b
+		return cBody
+
+	bodyOfInterest = bodyByPos(0.025, 0.025, 0.025)
+
+	O.run(2000, 1)
+	ftemp = flow.getPoreTemperature((0.025, 0.025, 0.025))
+	btemp = O.bodies[bodyOfInterest.id].state.temp
+
+	print('ftemp', ftemp, 'btemp', btemp)
+	ftolerance = 0.02
+	btolerance = 0.02
+	ftarget = 45
+	btarget = 25
+	if abs(ftemp - ftarget) / ftarget > ftolerance:
+		raise YadeCheckError('ThermalEngine checktest: fluid temp incorrect')
+	if abs(btemp - btarget) / btarget > btolerance:
+		raise YadeCheckError('ThermalEngine checktest: body temp incorrect')
 else:
-    print("This checkThermalEngine.py cannot be executed because ENABLE_THERMAL is disabled")
+	print("This checkThermalEngine.py cannot be executed because ENABLE_THERMAL is disabled")

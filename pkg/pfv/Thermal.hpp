@@ -107,7 +107,6 @@ public:
 	// clang-format off
 		YADE_CLASS_BASE_DOC_ATTRS_INIT_CTOR_PY(ThermalEngine,PartialEngine,"An engine typically used in combination with FlowEngine to simulate thermal-hydraulic-mechanical processes. Framework description and demonstration presented within the following paper [Caulk2019a]_ :Caulk, R.A. and Chareyre, B. (2019) An open framework for the simulation of thermal-hydraulic-mechanical processes in discrete element systems. Thermal Process Engineering: Proceedings of DEM8 International Conference for Discrete Element Methods, Enschede Netherlands, July 2019.",
 		/*attributes*/
-		((bool,flowEngine,true,,"Activates flow engine. If false, none of the fluid-related operations will be performed, including triangulation. Usefull for purely thermal problems with periodic boundaries."))
 		((bool,advection,true,,"Activates advection"))
 		((bool,fluidConduction,true,,"Activates conduction within fluid"))
 		((bool,debug,false,,"debugging flags"))

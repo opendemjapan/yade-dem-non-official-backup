@@ -43,7 +43,7 @@ void ThermalEngine::action()
 	if (debug) cout << "set initial values" << endl;
 	if (first) setInitialValues();
 	if (debug) cout << "initial values set" << endl;
-	if (flowEngine && not flow)
+	if (not flow)
 		for (const auto& e : Omega::instance().getScene()->engines) {
 			if (e->getClassName() == "FlowEngine") { flow = dynamic_cast<FlowEngineT*>(e.get()); }
 		}
@@ -55,7 +55,7 @@ void ThermalEngine::action()
 		if (first) thermalDT = scene->dt;
 		else
 			thermalDT = elapsedTime;
-		if (flowEngine && advection && first) {
+		if (advection && first) {
 			Pr = flow->fluidCp * flow->viscosity / fluidK;
 			setReynoldsNumbers();
 		}
@@ -63,21 +63,19 @@ void ThermalEngine::action()
 	} else if (tsSafetyFactor <= 0 && thermalFreq <= 1) {
 		thermalDT = scene->dt;
 	}
-	if (flowEngine) {
-		if (flow->updateTriangulation) {
-			setReynoldsNumbers();
-			flow->updateTriangulation = false; // thermalFlipping this back for FlowEngine
-		}
-		if (thermoMech && letThermalRunFlowForceUpdates) flow->decoupleForces = true; // let thermal engine handle force estimates
+	if (flow->updateTriangulation) {
+		setReynoldsNumbers();
+		flow->updateTriangulation = false; // thermalFlipping this back for FlowEngine
 	}
+	if (thermoMech && letThermalRunFlowForceUpdates) flow->decoupleForces = true; // let thermal engine handle force estimates
 	//	if ((elapsedIters == conductionIterPeriod) && tsSafetyFactor>0) flow->decoupleForces=true; // don't let flow handle forces during next step, since thermal will be adjusting pressures and handling forces // CURRENTLY NOT USEFUL
 	resetBoundaryFluxSums();
 	//resetStepFluxSums();
-	if (flowEngine && !boundarySet) setConductionBoundary();
-	if (flowEngine && !flowTempBoundarySet) resetFlowBoundaryTemps();
+	if (!boundarySet) setConductionBoundary();
+	if (!flowTempBoundarySet) resetFlowBoundaryTemps();
 	if (debug) cout << "boundaries set" << endl;
 	if (!conduction) thermoMech = false; //don't allow thermoMech if conduction is not activated
-	if (flowEngine && advection) {
+	if (advection) {
 		flow->solver->initializeInternalEnergy(); // internal energy of cells
 		flow->solver->augmentConductivityMatrix(scene->dt);
 	}
@@ -87,20 +85,20 @@ void ThermalEngine::action()
 		if (flowEngine && runConduction && advection) computeSolidFluidFluxes();
 	}
 	if (unboundCavityBodies) unboundCavityParticles();
-	if (flowEngine && advection && fluidConduction) { // need to avoid duplicating energy, so reinitializing pore energy before conduction
+	if (advection && fluidConduction) { // need to avoid duplicating energy, so reinitializing pore energy before conduction
 		flow->solver->setNewCellTemps(false);
 		flow->solver->initializeInternalEnergy();
 		computeFluidFluidConduction();
 	}
 	if (debug) cout << "conduction done" << endl;
 	if (conduction && runConduction) computeNewParticleTemperatures();
-	if (flowEngine && advection) flow->solver->setNewCellTemps(fluidConduction); // in case of fluid conduction, the delta temps are added to, not replaced
+	if (advection) flow->solver->setNewCellTemps(fluidConduction); // in case of fluid conduction, the delta temps are added to, not replaced
 	if (debug) cout << "temps set" << endl;
 	if (delT > 0 && runConduction) applyTempDeltaToSolids(delT);
 	if (thermoMech && runConduction) {
 		thermalExpansion();
 		//		if (tsSafetyFactor>0){
-		if (flowEngine && letThermalRunFlowForceUpdates)
+		if (letThermalRunFlowForceUpdates)
 			updateForces(); // currently not working. thermal must be run each step to see delp reflected
 			                //			flow->decoupleForces=false;  // let flow take control back of forces
 	}
@@ -167,7 +165,23 @@ void ThermalEngine::setReynoldsNumbers()
 void ThermalEngine::setInitialValues()
 {
 	if (not checkThermal()) makeThermal();
-	//     scene = Omega::instance().getScene().get(); //already assigned in checkThermal()
+	// scene = Omega::instance().getScene().get(); //already assigned in checkThermal()
+
+	// Check for periodic boundary conditions
+	if (scene->isPeriodic) {
+		if (advection)
+			throw std::runtime_error("ThermalEngine with periodic conditions does not yet support advection, please set thermal.advection=False.");
+		else if (fluidBeta != 0.0)
+			throw std::runtime_error("ThermalEngine with periodic conditions does not yet support fluid thermal expansion, please set thermal.fluidBeta=0.");
+		else { // Adjust other flags to enable using a non-triangulated periodic domain
+			boundarySet = true;
+			flowTempBoundarySet = true;
+			letThermalRunFlowForceUpdates = false;
+			if (flow) flow->updateTriangulation = false;
+		}
+	}
+
+	// Set particle properties
 	std::atomic<bool> hasExpansion(false);
 	YADE_PARALLEL_FOREACH_BODY_BEGIN(const shared_ptr<Body>& b, scene->bodies)
 	{
@@ -708,43 +722,39 @@ void ThermalEngine::thermalExpansion()
 			if (!first && thState->isCavity) continue;
 			if (!thState->Tcondition && thState->temp != thState->oldTemp) {
 				// Update radius
+				// ATTENTION: Material density is not updated, so density should not be used anywhere to calculate particle mass in order to respect mass conservation.
 				thState->delRadius = thState->alpha * sphere->radius * (thState->temp - thState->oldTemp);
 				sphere->radius += thState->delRadius;
 
 				// Update inertia for momentum conservation
 				thState->inertia = (2.0/5.0) * thState->mass * pow(sphere->radius, 2) * Vector3r::Ones();
-
-				// ATTENTION:
-				// Material density is not updated, so density should not be used anywhere to calculate particle mass in order to respect mass conservation.
 			}
 		}
 		YADE_PARALLEL_FOREACH_BODY_END();
 	}
 	// adjust cell pressure
-	if (flowEngine) {
-		if (fluidBeta > 0) {
-			cavitySolidVolumeChange = 0;
-			cavityVolume            = 0;
-			cavityDtemp             = 0;
-			flow->solver->cavityDV  = 0; //setting cavity rate of volume change to 0 here, will be added to in adjustCavityVolumeChange
-			Tesselation& Tes        = flow->solver->T[flow->solver->currentTes];
-			Real         cavDens    = flow->solver->cavityFluidDensity;
-			//	#ifdef YADE_OPENMP
-			const long sizeCells = Tes.cellHandles.size();
+	if (fluidBeta > 0) {
+		cavitySolidVolumeChange = 0;
+		cavityVolume            = 0;
+		cavityDtemp             = 0;
+		flow->solver->cavityDV  = 0; //setting cavity rate of volume change to 0 here, will be added to in adjustCavityVolumeChange
+		Tesselation& Tes        = flow->solver->T[flow->solver->currentTes];
+		Real         cavDens    = flow->solver->cavityFluidDensity;
+		//	#ifdef YADE_OPENMP
+		const long sizeCells = Tes.cellHandles.size();
 #pragma omp parallel for
-			for (long i = 0; i < sizeCells; i++) {
-				CellHandle& cell = Tes.cellHandles[i];
-				//	#else
-				if (cell->info().isFictious || cell->info().blocked) continue;
-				cell->info().dv() = 0; // reset dv so we can start adding to it
-				if (cell->info().isCavity) cavityVolume += 1. / cell->info().invVoidVolume();
-				if (solidThermoMech && particleExpansion) computeCellVolumeChangeFromSolidVolumeChange(cell);
-				if (fluidThermoMech) computeCellVolumeChangeFromDeltaTemp(cell, cavDens);
-			}
-			if (solidThermoMech && particleExpansion && flow->controlCavityPressure) accountForCavitySolidVolumeChange();
+		for (long i = 0; i < sizeCells; i++) {
+			CellHandle& cell = Tes.cellHandles[i];
+			//	#else
+			if (cell->info().isFictious || cell->info().blocked) continue;
+			cell->info().dv() = 0; // reset dv so we can start adding to it
+			if (cell->info().isCavity) cavityVolume += 1. / cell->info().invVoidVolume();
+			if (solidThermoMech && particleExpansion) computeCellVolumeChangeFromSolidVolumeChange(cell);
+			if (fluidThermoMech) computeCellVolumeChangeFromDeltaTemp(cell, cavDens);
 		}
-		if (fluidThermoMech && flow->controlCavityVolumeChange) accountForCavityThermalVolumeChange();
+		if (solidThermoMech && particleExpansion && flow->controlCavityPressure) accountForCavitySolidVolumeChange();
 	}
+	if (fluidThermoMech && flow->controlCavityVolumeChange) accountForCavityThermalVolumeChange();
 }
 
 void ThermalEngine::accountForCavityThermalVolumeChange() { flow->solver->cavityDV += -cavityVolume * fluidBeta * cavityDtemp / thermalDT; }
