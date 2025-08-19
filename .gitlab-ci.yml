@@ -473,8 +473,8 @@ make_clang:
   <<: *artifacts_definition
   <<: *skip_WIP
   before_script:
-    - export CC="/usr/bin/clang-11"
-    - export CXX="/usr/bin/clang++-11"
+    - export CC="/usr/bin/clang"
+    - export CXX="/usr/bin/clang++"
     # We should escape disabling features for the clang-build. Clang should work exactly like gcc.
     - export EXTRA_CMAKE_ARGS="-DENABLE_USEFUL_ERRORS=0 $EXTRA_CMAKE_ARGS"
   image: registry.gitlab.com/yade-dev/docker-yade:debian-forky
