@@ -27,13 +27,13 @@ if ('THERMAL' in features):
 
     # Analysis settings
     time_step_ratio       = 0.1
-    thermal_frequency     = 5
+    thermal_frequency     = 2
     temperature_avg       = 300.0
     temperature_dev       = 10.0
     heat_generation_ratio = 10.0
     strain_rate           = -0.1
     limit_steps           = 10000
-    temp_ref              = 300.0
+    temp_ref              = 312.266344077152
     tolerance             = 1e-2
 
 # EXECUTION ===============================================================================
