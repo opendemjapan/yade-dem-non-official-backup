@@ -117,7 +117,7 @@ else
 		if [[ ${CI_JOB_NAME} == test_trixie ]]; then
 		python3 ${GUI_TESTS_PATH}/helper/compareScreenshotsParts.py ${REFERENCE_SCREENSHOTS}/trixie ${CREATE_NEW_SCREENSHOTS}  5 || { sleep 1 ; exit 1; }
 		else
-		if [[ ${CI_JOB_NAME} == test_forky ]]; then
+		if [[ ${CI_JOB_NAME} == test_forky || ${CI_JOB_NAME} == make_asan || ${CI_JOB_NAME} == make_asan_HP ]]; then
 		python3 ${GUI_TESTS_PATH}/helper/compareScreenshotsParts.py ${REFERENCE_SCREENSHOTS}/forky ${CREATE_NEW_SCREENSHOTS}  5 || { sleep 1 ; exit 1; }
 		else
 		# Smallest xterm tolerance is 5, enough for different session cookie and some small variation in messages.
