@@ -715,7 +715,7 @@ test_18_04_nogui:
 test_clang:
   <<: *test_definition
   <<: *skip_WIP
-  image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-forky
   dependencies:
     - make_clang
   needs: ["make_clang"]
@@ -1081,7 +1081,7 @@ check_suse15:
 check_clang:
   <<: *check_definition
   <<: *skip_WIP
-  image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
+  image: registry.gitlab.com/yade-dev/docker-yade:debian-forky
   dependencies:
     - make_clang
   needs: ["make_clang"]
