@@ -796,6 +796,8 @@ test_22_foam2306:
     - make_22_04
   needs: ["make_22_04"]
   timeout: 4 hours
+  # sometimes downloading openfoam fails, and it's not a problem with yade.
+  allow_failure: true
   script:
     - export PYTHONUNBUFFERED=1
     - cat /etc/os-release
@@ -836,6 +838,8 @@ test_22_foam2112:
     - make_22_04
   needs: ["make_22_04"]
   timeout: 25 minutes
+  # sometimes downloading openfoam fails, and it's not a problem with yade.
+  allow_failure: true
   before_script:
     - export NO_GUI="NO_GUI"
     - apt-get update && apt-get install -y openfoam2112-default
@@ -856,6 +860,8 @@ test_22_foam2006:
     - make_22_04
   needs: ["make_22_04"]
   timeout: 25 minutes
+  # sometimes downloading openfoam fails, and it's not a problem with yade.
+  allow_failure: true
   before_script:
     - export NO_GUI="NO_GUI"
     - apt-get update && apt-get install -y openfoam2006-default
@@ -876,6 +882,8 @@ test_22_foam11:
     - make_22_04
   needs: ["make_22_04"]
   timeout: 25 minutes
+  # sometimes downloading openfoam fails, and it's not a problem with yade.
+  allow_failure: true
   before_script:
     - export NO_GUI="NO_GUI"
     - sh -c "wget -O - https://dl.openfoam.org/gpg.key > /etc/apt/trusted.gpg.d/openfoam.asc"
@@ -898,6 +906,8 @@ test_22_foam10:
     - make_22_04
   needs: ["make_22_04"]
   timeout: 4 hours
+  # sometimes downloading openfoam fails, and it's not a problem with yade.
+  allow_failure: true
   before_script:
     - export NO_GUI="NO_GUI"
     - sh -c "wget -O - https://dl.openfoam.org/gpg.key > /etc/apt/trusted.gpg.d/openfoam.asc"
