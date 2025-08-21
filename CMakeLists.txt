@@ -726,6 +726,14 @@ ELSE()
   SET(MARK_FLOAT128_AVAILABLE "ON")
 ENDIF()
 
+IF(REAL_DECIMAL_PLACES EQUAL 18)
+  MESSAGE(STATUS "Disabling CGAL (long double) because it does not work well with long double, it even fails to compile with CGAL 6.0.1. Comment out this line to start debugging CGAL + long double")
+  # With CGAL 6.0.1 a compilation error is in /usr/include/CGAL/convex_hull_3.h:337 where CGAL tries to downconvert from long double to double and ThinRealWrapper does not allow this. But allowing this causes thousands of compilation errors in other places. This problem started to appear in August 2025. At the same time float128 (33 decimal places) and MPFR (150 decimal places) work well. CGAL only started (at ver 6.0.1) to have problem with ThinRealWrapper<long double>. I don't know why.
+  # But even before ver 6.0.1 CGAL worked unreliably with long double (I think since 2023). We had Polyhedra yade --check failures. So this bug is a bit deeper than at first sight.
+  # I opened an issue to track progress with this problem: https://gitlab.com/yade-dev/trunk/-/issues/382 , but I think the bug is in CGAL library.
+  SET(ENABLE_CGAL OFF)
+ENDIF()
+
 MESSAGE(STATUS "Will use ${Esc}[93m${REAL_PREC_NAME}${Esc}[0m as Real type with ${Esc}[36m${REAL_DECIMAL_PLACES}${Esc}[0m decimal places precision and use ${Esc}[36m${REAL_PRECISION_BITS}${Esc}[0m bits of storage.")
 #======================================
 #====== * Unsupported features * ======
