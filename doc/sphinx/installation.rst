@@ -253,7 +253,6 @@ If you maintain your own dependency list for trixie/forky replace ``python3-pyqt
 
 	python3-pyqt5.qtwebengine
 
-Only one web backend is required; having both is harmless.
 
 Note: on Ubuntu 22.04 and newer, the VTK library should be ``libvtk9-dev`` instead of ``libvtk6-dev``.
 
