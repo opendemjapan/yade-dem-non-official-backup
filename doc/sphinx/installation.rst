@@ -245,15 +245,9 @@ They can be installed from the command line of your Linux distribution, assuming
 .. note:: Qt Web component package name changes on newer Debian releases.
 
 	* On Debian 12 (bookworm) and earlier, Ubuntu LTS up to 24.04: the GUI help/web view uses the legacy ``python3-pyqt5.qtwebkit`` package if available (falling back to WebEngine if only that is installed).
-	* On Debian 13 (trixie) and Debian 14 (forky) the ``qtwebkit`` binary packages are removed from the archive. Install ``python3-pyside2.qtwebenginewidgets`` (or distribution equivalent) to provide the web view backend. Yade will automatically switch to ``QtWebEngineWidgets`` when ``QtWebKit`` imports fail.
+	* On Debian 13 (trixie) and Debian 14 (forky) the ``qtwebkit`` binary packages are removed from the archive. Install ``python3-pyqt5.qtwebengine`` to provide the WebEngine backend. Yade will automatically switch to ``QtWebEngineWidgets`` when ``QtWebKit`` imports fail.
 
 If you maintain your own dependency list for trixie/forky replace ``python3-pyqt5.qtwebkit`` with:
-
-::
-
-	python3-pyside2.qtwebenginewidgets
-
-or (if PyQt5 WebEngine is packaged in your derivative):
 
 ::
 
