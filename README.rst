@@ -25,7 +25,7 @@ post‑processing and debugging.
 
   - https://gitlab.com/yade-dev/trunk/tags
   - Repository snapshot on GitLab: https://gitlab.com/yade-dev/trunk/-/archive/master/trunk-master.tar.gz
-  - Debian packaging repository: http://git.debian.org/?p=debian-science/packages/yade.git
+  - Debian packaging repository: https://salsa.debian.org/science-team/yade
 
 **Teams involved:**
 
