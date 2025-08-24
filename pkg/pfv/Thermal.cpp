@@ -551,8 +551,6 @@ void ThermalEngine::computeSolidSolidConduction(const shared_ptr<Interaction>& I
 
 void ThermalEngine::computeSolidSolidHeatGeneration(const shared_ptr<Interaction>& I)
 {
-	if (!I->geom.get() || !I->phys.get()) return;
-	
 	const FrictPhys* phys = static_cast<FrictPhys*>(I->phys.get());
 	if (!phys || phys->energyDissip == 0.0) return;
 
