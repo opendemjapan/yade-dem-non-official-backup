@@ -59,7 +59,6 @@ bool Law2_ScGeom_FrictPhys_CundallStrack::go(shared_ptr<IGeom>& ig, shared_ptr<I
 
 	ScGeom*    geom = static_cast<ScGeom*>(ig.get());
 	FrictPhys* phys = static_cast<FrictPhys*>(ip.get());
-	
 	if (geom->penetrationDepth < 0) {
 		if (neverErase) {
 			phys->shearForce  = Vector3r::Zero();
