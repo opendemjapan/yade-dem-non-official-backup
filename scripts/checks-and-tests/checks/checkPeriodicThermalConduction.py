@@ -33,7 +33,7 @@ if ('THERMAL' in features):
     heat_generation_ratio = 10.0
     strain_rate           = -0.1
     limit_steps           = 10000
-    temp_ref              = 312.266344077152
+    temp_ref              = 312.2663320345086
     tolerance             = 1e-2
 
 # EXECUTION ===============================================================================
