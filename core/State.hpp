@@ -123,7 +123,6 @@ public:
 		((Real,temp,0,,"temperature of the body"))
 		((Real,oldTemp,0,,"change of temp (for thermal expansion)"))
 		((Real,stepFlux,0,,"flux during current step"))
-		((Real,stepHeat,0,,"thermal energy (heat) absorbed during current step due to energy dissipation"))
 		((Real,thermalMass,0,,"mass of the body used for thermal calculations"))
 		((Real,Cp,0,,"Heat capacity of the body"))
 		((Real,k,0,,"thermal conductivity of the body"))

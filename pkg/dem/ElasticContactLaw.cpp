@@ -59,7 +59,6 @@ bool Law2_ScGeom_FrictPhys_CundallStrack::go(shared_ptr<IGeom>& ig, shared_ptr<I
 
 	ScGeom*    geom = static_cast<ScGeom*>(ig.get());
 	FrictPhys* phys = static_cast<FrictPhys*>(ip.get());
-	phys->energyDissip = 0.0;
 	
 	if (geom->penetrationDepth < 0) {
 		if (neverErase) {
@@ -91,7 +90,7 @@ bool Law2_ScGeom_FrictPhys_CundallStrack::go(shared_ptr<IGeom>& ig, shared_ptr<I
 			//define the plastic work input and increment the total plastic energy dissipated
 			shearForce *= ratio;
 			Real dissip = ((1 / phys->ks) * (trialForce - shearForce)) /*plastic disp*/.dot(shearForce) /*active force*/;
-			phys->energyDissip = dissip;
+			phys->frictDissip += dissip;
 			if (traceEnergy) plasticDissipation += dissip;
 			else if (dissip > 0)
 				scene->energy->add(dissip, "plastDissip", plastDissipIx, /*reset*/ false);

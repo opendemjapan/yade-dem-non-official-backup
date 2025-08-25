@@ -90,7 +90,6 @@ public:
 	void    computeSolidSolidFluxes();
 	void    computeSolidSolidConduction(const shared_ptr<Interaction>& I);
 	void    computeSolidSolidHeatGeneration(const shared_ptr<Interaction>& I);
-	void    computeParticleHeatGenerationRate(const shared_ptr<Body>& b);
 	void    timeStepEstimate();
 	CVector cellBarycenter(const CellHandle& cell);
 	void    computeCellVolumeChangeFromDeltaTemp(CellHandle& cell, Real cavDens);

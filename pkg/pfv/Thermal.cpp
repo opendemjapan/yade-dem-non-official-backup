@@ -80,9 +80,9 @@ void ThermalEngine::action()
 		flow->solver->augmentConductivityMatrix(scene->dt);
 	}
 	if (debug) cout << "advection done" << endl;
-	if (conduction) {
-		if (runConduction || heatGenerationRatio > 0.0) computeSolidSolidFluxes();
-		if (runConduction && advection) computeSolidFluidFluxes();
+	if (conduction && runConduction) {
+		computeSolidSolidFluxes();
+		if (advection) computeSolidFluidFluxes();
 	}
 	if (unboundCavityBodies) unboundCavityParticles();
 	if (advection && fluidConduction) { // need to avoid duplicating energy, so reinitializing pore energy before conduction
@@ -445,10 +445,8 @@ void ThermalEngine::computeSolidSolidFluxes()
 		//	#else
 		//	for (const auto & I : *scene->interactions){
 		//	#endif
-		if (!I || !I->geom.get() || !I->phys.get() || !I->isReal())
-			continue;
-		if (runConduction)
-			computeSolidSolidConduction(I);
+		if (!I || !I->geom.get() || !I->phys.get() || !I->isReal()) continue;
+		computeSolidSolidConduction(I);
 		if (heatGenerationRatio > 0.0)
 			computeSolidSolidHeatGeneration(I);
 	}
@@ -551,11 +549,8 @@ void ThermalEngine::computeSolidSolidConduction(const shared_ptr<Interaction>& I
 
 void ThermalEngine::computeSolidSolidHeatGeneration(const shared_ptr<Interaction>& I)
 {
-	const FrictPhys* phys = static_cast<FrictPhys*>(I->phys.get());
-	if (!phys || phys->energyDissip == 0.0) return;
-
-	const ScGeom* geom = YADE_CAST<ScGeom*>(I->geom.get());
-	if (!geom || geom->penetrationDepth <= 0.0) return;
+	FrictPhys* phys = static_cast<FrictPhys*>(I->phys.get());
+	if (!phys || phys->frictDissip == 0.0) return;
 
 	if (!Body::byId(I->getId1(), scene) or !Body::byId(I->getId2(), scene)) return;
 	const shared_ptr<Body>& b1_ = Body::byId(I->getId1(), scene);
@@ -566,30 +561,25 @@ void ThermalEngine::computeSolidSolidHeatGeneration(const shared_ptr<Interaction
 	auto* thState2 = static_cast<ThermalState*>(b2_->state.get());
 	if (!first && (thState1->isCavity || thState2->isCavity)) return;
 
+	// Calculate average heat generation rate since last thermal step (frictDissip accumulates energy dissipated between thermal steps)
+	const Real heat_gen_rate = heatGenerationRatio * phys->frictDissip / thermalDT;
+	phys->frictDissip = 0.0;
+
 	// Calculate partition coefficient
 	const Real k1 = thState1->k;
 	const Real k2 = thState2->k;
 	const Real partition = k1 / (k1 + k2);
 
-	// Calculate heat generation from energy dissipation between particles
-	const Real heat = heatGenerationRatio * phys->energyDissip;
-
-	// Partition heat between particles
-	thState1->stepHeat += partition * heat;
-	thState2->stepHeat += (1 - partition) * heat;
-}
-
-void ThermalEngine::computeParticleHeatGenerationRate(const shared_ptr<Body>& b)
-{
-	// Calculate average heat generation rate over the thermal time step
-	auto* thState = static_cast<ThermalState*>(b->state.get());
-	const Real heat_gen_rate = thState->stepHeat / thermalDT;
+	// Split heat between particles
+	const Real heat1 = partition * heat_gen_rate;
+	const Real heat2 = (1.0 - partition) * heat_gen_rate;
 
 	// Add heat generation rate to the particle
-	if (!thState->Tcondition)
-		thState->stepFlux += heat_gen_rate;
-	else
-		thermalBndFlux[thState->boundaryId] += heat_gen_rate;
+	if (!thState1->Tcondition) thState1->stepFlux += heat1;
+	else thermalBndFlux[thState1->boundaryId] += heat1;
+	
+	if (!thState2->Tcondition) thState2->stepFlux += heat2;
+	else thermalBndFlux[thState2->boundaryId] += heat2;
 }
 
 void ThermalEngine::computeFluidFluidConduction()
@@ -697,12 +687,10 @@ void ThermalEngine::computeNewParticleTemperatures()
 		if (b->shape->getClassIndex() != Sphere::getClassIndexStatic() || !b) continue;
 		auto* thState = static_cast<ThermalState*>(b->state.get());
 		if (!first && thState->isCavity) continue;
-		if (thState->stepHeat != 0) computeParticleHeatGenerationRate(b);
 		if (thState->Tcondition) continue;
 		thState->oldTemp  = thState->temp;
 		thState->temp     = thState->stepFlux * thermalDT / (thState->Cp * thState->thermalMass) + thState->oldTemp; // first order forward difference
 		thState->stepFlux = 0;
-		thState->stepHeat = 0;
 	}
 	YADE_PARALLEL_FOREACH_BODY_END();
 }

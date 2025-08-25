@@ -20,7 +20,7 @@ public:
 	// clang-format off
 	YADE_CLASS_BASE_DOC_ATTRS_CTOR(FrictPhys,NormShearPhys,"The simple linear elastic-plastic interaction with friction angle, like in the traditional [CundallStrack1979]_",
 		((Real,tangensOfFrictionAngle,NaN,,"tan of angle of friction"))
-		((Real,energyDissip,0.0,,"energy dissipated in the contact during current time step")),
+		((Real,frictDissip,0.0,,"frictional energy dissipation in the contact")),
 		createIndex()
 	);
 	// clang-format on
