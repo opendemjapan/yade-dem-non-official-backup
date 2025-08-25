@@ -573,8 +573,7 @@ void ThermalEngine::computeSolidSolidHeatGeneration(const shared_ptr<Interaction
 	// Split heat between particles
 	const Real heat1 = partition * heat_gen_rate;
 	const Real heat2 = (1.0 - partition) * heat_gen_rate;
-
-	// Add heat generation rate to the particle
+	
 	if (!thState1->Tcondition) thState1->stepFlux += heat1;
 	else thermalBndFlux[thState1->boundaryId] += heat1;
 	
