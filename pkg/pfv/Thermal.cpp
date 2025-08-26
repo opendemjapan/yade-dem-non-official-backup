@@ -538,12 +538,22 @@ void ThermalEngine::computeSolidSolidConduction(const shared_ptr<Interaction>& I
 			thState1->stabilityCoefficient += thermalResist;
 			thState2->stabilityCoefficient += thermalResist;
 		}
-		if (!thState1->Tcondition) thState1->stepFlux -= fluxij; //U1 -= fluxij*dt;
-		else
+		if (!thState1->Tcondition) {
+			#pragma omp atomic update
+			thState1->stepFlux -= fluxij; //U1 -= fluxij*dt;
+		}
+		else {
+			#pragma omp atomic update
 			thermalBndFlux[thState1->boundaryId] -= fluxij;
-		if (!thState2->Tcondition) thState2->stepFlux += fluxij; // U2 += fluxij*dt;
-		else
+		}
+		if (!thState2->Tcondition) {
+			#pragma omp atomic update
+			thState2->stepFlux += fluxij; // U2 += fluxij*dt;
+		}
+		else {
+			#pragma omp atomic update
 			thermalBndFlux[thState2->boundaryId] += fluxij;
+		}
 	}
 }
 
@@ -573,12 +583,23 @@ void ThermalEngine::computeSolidSolidHeatGeneration(const shared_ptr<Interaction
 	// Split heat between particles
 	const Real heat1 = partition * heat_gen_rate;
 	const Real heat2 = (1.0 - partition) * heat_gen_rate;
-	
-	if (!thState1->Tcondition) thState1->stepFlux += heat1;
-	else thermalBndFlux[thState1->boundaryId] += heat1;
-	
-	if (!thState2->Tcondition) thState2->stepFlux += heat2;
-	else thermalBndFlux[thState2->boundaryId] += heat2;
+
+	if (!thState1->Tcondition) {
+		#pragma omp atomic update
+		thState1->stepFlux += heat1;
+	}
+	else {
+		#pragma omp atomic update
+		thermalBndFlux[thState1->boundaryId] += heat1;
+	}
+	if (!thState2->Tcondition) {
+		#pragma omp atomic update
+		thState2->stepFlux += heat2;
+	}
+	else {
+		#pragma omp atomic update
+		thermalBndFlux[thState2->boundaryId] += heat2;
+	}
 }
 
 void ThermalEngine::computeFluidFluidConduction()
