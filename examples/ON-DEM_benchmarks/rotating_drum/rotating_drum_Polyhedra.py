@@ -8,7 +8,11 @@
     # Case 2: Rotating Drum
 
 # Units: SI (m, N, Pa, kg, sec)
-
+#####################   IMPORTS  #####################
+import os
+import pandas as pd
+from yade import ymport, polyhedra_utils, export
+import numpy as np
 #####################   0. HELPER FUNCTIONS  #####################
 
 def controller(startTime, simulatedTime):
@@ -19,64 +23,64 @@ def controller(startTime, simulatedTime):
 
 
 #####################   1. INPUT/OUTPUT  #####################
-import os
+
 
 home_dir = os.path.expanduser("~") # create input and output data in user homme directory to avoid cluttering the 'trunk'
 
-inputDir = home_dir + '/inputData'
-outputDir = home_dir + '/outputData'
-
-angularVelocity = 2 * pi
+inputDir = home_dir + '/tmp/inputData'
+outputDir = home_dir + '/tmp/outputData'
 
 
-startTime = 0.2
-simulatedTime = 3
+exporter = export.VTKExporter(outputDir+'/rotatingDrum-')
 
 # -------------------------------------------------------------------- #
 try:
-	os.mkdir(inputDir)
+    os.mkdir(inputDir)
 except:
-	pass  # will pass if folders already exist
+    pass  # will pass if folders already exist
 
 try:
-	os.mkdir(outputDir)
+    os.mkdir(outputDir)
 except:
-	pass  # will pass if folders already exist
-
-# -------------------------------------------------------------------- #
-# Materials
-
-Steel = O.materials.append(PolyhedraMat(young=210e9, poisson=0.2, density=7200, label='Steel'))
-
-
-M1 = O.materials.append(PolyhedraMat(young=1.0e9, poisson=0.2, density=2500, label='M1')) 
-
-M2 = O.materials.append(PolyhedraMat(young=0.5e9, poisson=0.2, density=2000, label='M2'))
-
+    pass  # will pass if folders already exist
 
 # -------------------------------------------------------------------- #
 # Load particles from .txt file
 
-from yade import ymport, polyhedra_utils, export
-import numpy as np
-exporter = export.VTKExporter(outputDir+'/drum-SOFTER-')
 
+
+""" # This part is for downloading files from Dosta et al. paper
 spheres_M1 = 'Case2_Drum_PartCoordinates_M1.txt'
 spheres_M2 = 'Case2_Drum_PartCoordinates_M2.txt'
 
 hasInputSpheres = os.path.exists('{:s}'.format(inputDir) + spheres_M1)
 if not hasInputSpheres:
-	print("Downloading sphere file", spheres_M1)
-	try:
-		os.system('wget -nc -O {:s}/'.format(inputDir) + spheres_M1 + ' http://yade-dem.org/publi/data/DEM8/' + spheres_M1)
-		os.system('wget -nc -O {:s}/'.format(inputDir) + spheres_M2 + ' http://yade-dem.org/publi/data/DEM8/' + spheres_M2)
-	except:
-		print("** probably no internet connection, grab", spheres_M1, "by yourself **")
+    print("Downloading sphere file", spheres_M1)
+    try:
+        os.system('wget -nc -O {:s}/'.format(inputDir) + spheres_M1 + ' http://yade-dem.org/publi/data/DEM8/' + spheres_M1)
+        os.system('wget -nc -O {:s}/'.format(inputDir) + spheres_M2 + ' http://yade-dem.org/publi/data/DEM8/' + spheres_M2)
+    except:
+        print("** probably no internet connection, grab", spheres_M1, "by yourself **")
+"""
+
+
+data = pd.read_csv(inputDir +'/A_StartNonContactingCubes.txt', header = 5, sep = '\t', index_col = False,
+    names = ["PID", "PTypeID", "PScale", "PBRadius", "PVol", "PMass", "PosCOM_x", "PosCOM_y", "PosCOM_z", "VelCOM_x", "VelCOM_y", "VelCOM_z", "PosAngQuart_w", "PosAngQuart_x", "PosAngQuart_y", "PosAngQuart_z", "VelAng_x", "VelAng_y", "VelAng_z", "Temp", "Coh"])
+data_larger = data[data['PTypeID'] == 0]
+data_smaler = data[data['PTypeID'] == 1]
+    
+largeEdge = 0.322441 * 0.01# edge of larger cubes provided by Nicolin G in cm (so called 4 mm)
+smallEdge = 0.161184 * 0.01# edge of smaler cubes provided by Nicolin G in cm (so called 2 mm)
 
 #####################   2. YADE PART  #####################
+############ settings
+angularVelocity = 2 * pi
+startTime = 0.2
+simulatedTime = 3
 
-sp_m1 = ymport.text('{:s}/'.format(inputDir) + spheres_M1, material=M1, color=(1, 0, 0))
-sp_m2 = ymport.text('{:s}/'.format(inputDir) + spheres_M2, material=M2, color=(0, 0, 1))
+largerLimitN = -1# limit the number of the larger particles for testing purposes // set -1 to disable
+smalerLimitN = -1# limit the number of the smaler particles for testing purposes // set -1 to disable
+
 
 drum_width = 0.06
 drum_center = Vector3(0,0,0)
@@ -87,6 +91,31 @@ drum_R_out = drum_R_in + drum_thickness
 
 angles = np.linspace(0, 2 * pi, drum_segments)
 
+# mat settings
+density = 2500 # computed from volumes and mass provided in start files by NG
+frictionAngle = np.arctan(0.4)
+
+# stiffness comment: 
+# So far, NG only provided calibration for 1-cm cube (His result is 4N with 1e-8 volume overlap, which gives 1e-4 displacement overlap).
+# As far as I understand, Blaze scales stiffness according to Hertz formula.
+# Hence, in the case of linear law, I will just use decreased stiffness young_small = young_big * (size_small/size_big) ** 0.5
+# For 1-cm cube I calibrated the model with 'cubeStiffness.py' file. The required young is 0.8e9
+young_calibrated = 0.8e9# calibrated for 1 cm cube
+young_m1 = young_calibrated * (0.322441 / 1) ** 0.5
+young_m2 = young_calibrated * (0.161184  / 1) ** 0.5
+young_steel = young_m1 * 10
+
+######### Materials
+
+M1_id = O.materials.append(PolyhedraMat(young=young_m1, poisson=0.3, density=density, frictionAngle = frictionAngle, label='M1')) 
+
+M2_id = O.materials.append(PolyhedraMat(young=young_m2, poisson=0.3, density=density, frictionAngle = frictionAngle, label='M2'))
+
+# steel should be ten times stiffer than the material
+Steel_id = O.materials.append(PolyhedraMat(young=young_steel, poisson=0.3, density=7850, frictionAngle = frictionAngle, label='Steel'))
+
+########## Bodies
+
 drum_polyhedra = []
 for angle in angles:
     vertices = []
@@ -96,7 +125,7 @@ for angle in angles:
                 y_part = Vector3(0, 0.5 * y_side * drum_width, 0)
                 xz_part = R * Vector3(sin(angle + angle_shift), 0 , cos(angle + angle_shift))
                 vertices += [drum_center + y_part + xz_part]
-    drum_polyhedra += [polyhedra_utils.polyhedra(O.materials[Steel], v = vertices, color = (0,1,0), fixed = True)]
+    drum_polyhedra += [polyhedra_utils.polyhedra(O.materials[Steel_id], v = vertices, color = (0,1,0), fixed = True)]
 drum_ids = O.bodies.append(drum_polyhedra)
 #polyhedra drum sides
 for side in [-1,1]:
@@ -108,7 +137,7 @@ for side in [-1,1]:
                 Vector3( -drum_R_out, side * (drum_width / 2 + drum_thickness), drum_R_out),
                 Vector3( drum_R_out, side * (drum_width / 2 + drum_thickness), -drum_R_out),
                 Vector3( -drum_R_out, side * (drum_width / 2 + drum_thickness), -drum_R_out)]
-    drum_wall = polyhedra_utils.polyhedra(O.materials[Steel], v = vertices, color = (0,1,0), fixed = True)
+    drum_wall = polyhedra_utils.polyhedra(O.materials[Steel_id], v = vertices, color = (0,1,0), fixed = True)
     drum_wall.shape.wire = True
     drum_ids += [O.bodies.append(drum_wall)]
 
@@ -134,14 +163,8 @@ O.engines = [
 
 # -------------------------------------------------------------------- #
 
-NSTEPS = 1000
 
-##!!! limit number of bodies for testing purposes, set limN1 and limN2 to '-1' to include all the particles
-limN1 = 50
-limN2 = 50
-sp = sp_m1[:limN1] + sp_m2[:limN2] 
-
-# replace spheres with polyhedra
+# insert polyhedra particles
 poly = []
 
 cube_vertices = [Vector3(-1,-1,-1),
@@ -153,33 +176,41 @@ cube_vertices = [Vector3(-1,-1,-1),
                 Vector3(-1,1,1),
                 Vector3(1,1,1)]
 
-
-##############
-for sph in sp:
-    r = sph.shape.radius
-    col = sph.shape.color
-    pos = sph.state.pos
-    mat = sph.material
-    half_d = r / 2 * (4 * pi / 3) ** (1 / 3)
+# a little bit redundat two loops, but I think it is easier to read
+if largerLimitN < 0:
+    largerLimitN = len(data_larger)
+ 
+for i in range(largerLimitN):
+    row = data_larger.iloc[i]
+    pos = (row.PosCOM_x, row.PosCOM_z, row.PosCOM_y) # note that I switchet y and z on purpose, since I have drum oriented differently than NG
+    color = (0,0,1)
+    half_d = largeEdge / 2
     v = [vv * half_d + pos for vv in cube_vertices]
-    poly += [polyhedra_utils.polyhedra(material = mat, v = v, color = col)]
+    poly += [polyhedra_utils.polyhedra(material = O.materials[M1_id], v = v, color = color)]
+  
+  
+    
+if smalerLimitN < 0:
+    smalerLimitN = len(data_smaler)
+    
+ 
+for i in range(smalerLimitN):
+    row = data_smaler.iloc[i]
+    pos = (row.PosCOM_x, row.PosCOM_z, row.PosCOM_y) # note that I switchet y and z on purpose, since I have drum oriented differently than NG
+    color = (1,0,0)
+    half_d = smallEdge / 2
+    v = [vv * half_d + pos for vv in cube_vertices]
+    poly += [polyhedra_utils.polyhedra(material = O.materials[M2_id], v = v, color = color)]
+    
 
 O.bodies.append(poly)
 
-#collider.verletDist = 1e-4  # 10% of smallest radius
-collider.verletDist = 1e-5 #! KB: temporarily changed 
+#collider.verletDist = 0 # 
 
 O.dt=0.5*PWaveTimeStep()
 
-#### measurement of Cundall number
-O.run(1, True)
-t1 = time.time()
-O.run(NSTEPS, True)
-t2 = time.time()
-print("num. bodies:", len([b for b in O.bodies]), " ", len(O.bodies))
-print("CPU wall time for ", NSTEPS, " iterations:", t2 - t1, "; Cundall number =", len(sp) * NSTEPS / (t2 - t1))
-
 
 ############## run 
-O.run()
+#O.run()
+
 
