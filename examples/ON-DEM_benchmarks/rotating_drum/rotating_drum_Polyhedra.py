@@ -11,16 +11,23 @@
 #####################   IMPORTS  #####################
 import os
 import pandas as pd
-from yade import ymport, polyhedra_utils, export
+from yade import ymport, polyhedra_utils, export, plot
 import numpy as np
 #####################   0. HELPER FUNCTIONS  #####################
 
 def controller(startTime, simulatedTime):
     if rotation.dead and O.time>startTime:
         rotation.dead = False
+        export.textPolyhedra(outputDir+'/polyhedra_pos_after_settlement-case_{:s}.txt'.format(case))
     if O.time > startTime + simulatedTime:
         O.pause()
-
+        plot.saveDataTxt(outputDir+'/plot-data-rotatingDrum-case_{:s}.txt'.format(case))
+        export.textPolyhedra(outputDir+'/polyhedra_pos_after_mixing-case_{:s}.txt'.format(case))
+    contactsNumber = len(O.interactions)
+    overlapVolume = 0
+    for ii in O.interactions:
+        overlapVolume += ii.geom.penetrationVolume
+    plot.addData(time = O.time, contactsNumber = contactsNumber, overlapVolume = overlapVolume)
 
 #####################   1. INPUT/OUTPUT  #####################
 
@@ -30,8 +37,6 @@ home_dir = os.path.expanduser("~") # create input and output data in user homme 
 inputDir = home_dir + '/tmp/inputData'
 outputDir = home_dir + '/tmp/outputData'
 
-
-exporter = export.VTKExporter(outputDir+'/rotatingDrum-')
 
 # -------------------------------------------------------------------- #
 try:
@@ -44,25 +49,6 @@ try:
 except:
     pass  # will pass if folders already exist
 
-# -------------------------------------------------------------------- #
-# Load particles from .txt file
-
-
-
-""" # This part is for downloading files from Dosta et al. paper
-spheres_M1 = 'Case2_Drum_PartCoordinates_M1.txt'
-spheres_M2 = 'Case2_Drum_PartCoordinates_M2.txt'
-
-hasInputSpheres = os.path.exists('{:s}'.format(inputDir) + spheres_M1)
-if not hasInputSpheres:
-    print("Downloading sphere file", spheres_M1)
-    try:
-        os.system('wget -nc -O {:s}/'.format(inputDir) + spheres_M1 + ' http://yade-dem.org/publi/data/DEM8/' + spheres_M1)
-        os.system('wget -nc -O {:s}/'.format(inputDir) + spheres_M2 + ' http://yade-dem.org/publi/data/DEM8/' + spheres_M2)
-    except:
-        print("** probably no internet connection, grab", spheres_M1, "by yourself **")
-"""
-
 
 data = pd.read_csv(inputDir +'/A_StartNonContactingCubes.txt', header = 5, sep = '\t', index_col = False,
     names = ["PID", "PTypeID", "PScale", "PBRadius", "PVol", "PMass", "PosCOM_x", "PosCOM_y", "PosCOM_z", "VelCOM_x", "VelCOM_y", "VelCOM_z", "PosAngQuart_w", "PosAngQuart_x", "PosAngQuart_y", "PosAngQuart_z", "VelAng_x", "VelAng_y", "VelAng_z", "Temp", "Coh"])
@@ -74,6 +60,8 @@ smallEdge = 0.161184 * 0.01# edge of smaler cubes provided by Nicolin G in cm (s
 
 #####################   2. YADE PART  #####################
 ############ settings
+case = 'A' # 'A' regular cubes, 'B' truncated
+exporter = export.VTKExporter(outputDir+'/rotatingDrum-case_{:s}'.format(case))
 angularVelocity = 2 * pi
 startTime = 0.2
 simulatedTime = 3
@@ -153,11 +141,11 @@ O.engines = [
                 ],
                 [Law2_PolyhedraGeom_PolyhedraPhys_Volumetric()],
         ),
-        NewtonIntegrator(damping=0, gravity=[0, 0, -9.81], label="newton"),
+        NewtonIntegrator(damping=0.1, gravity=[0, 0, -9.81], label="newton"),
         RotationEngine(
                 dead=1, rotateAroundZero=True, zeroPoint=(0, 0, 0), rotationAxis=(0, 1, 0), angularVelocity=angularVelocity, ids=drum_ids, label='rotation'
         ),
-        PyRunner(command = "exporter.exportPolyhedra(what = {'col':'b.shape.color','m':'b.state.mass'})", virtPeriod = 0.05, initRun = True),
+        PyRunner(command = "exporter.exportPolyhedra(what = {'col':'b.shape.color','m':'b.state.mass', 'vel':'b.state.vel'})", virtPeriod = 0.2, initRun = True),
         PyRunner(command = "controller(startTime = startTime, simulatedTime = simulatedTime)", virtPeriod = 0.01, initRun = True)
 ]
 
@@ -167,14 +155,43 @@ O.engines = [
 # insert polyhedra particles
 poly = []
 
-cube_vertices = [Vector3(-1,-1,-1),
-                Vector3(1,-1,-1),
-                Vector3(-1,1,-1),
-                Vector3(1,1,-1),
-                Vector3(-1,-1,1),
-                Vector3(1,-1,1),
-                Vector3(-1,1,1),
-                Vector3(1,1,1)]
+if case == 'A':
+    cube_vertices = [Vector3(-1,-1,-1),
+                    Vector3(1,-1,-1),
+                    Vector3(-1,1,-1),
+                    Vector3(1,1,-1),
+                    Vector3(-1,-1,1),
+                    Vector3(1,-1,1),
+                    Vector3(-1,1,1),
+                    Vector3(1,1,1)]
+elif case == 'B':
+    cube_vertices = [Vector3(-1, -1, -1/3),
+                    Vector3(-1, -1, 1/3),
+                    Vector3(-1, -1/3, -1),
+                    Vector3(-1, -1/3, 1),
+                    Vector3(-1, 1/3, -1),
+                    Vector3(-1, 1/3, 1),
+                    Vector3(-1, 1, -1/3),
+                    Vector3(-1, 1, 1/3),
+                    Vector3(-1/3, -1, -1),
+                    Vector3(-1/3, -1, 1),
+                    Vector3(-1/3, 1, -1),
+                    Vector3(-1/3, 1, 1),
+                    Vector3(1/3, -1, -1),
+                    Vector3(1/3, -1, 1),
+                    Vector3(1/3, 1, -1),
+                    Vector3(1/3, 1, 1),
+                    Vector3(1, -1, -1/3),
+                    Vector3(1, -1, 1/3),
+                    Vector3(1, -1/3, -1),
+                    Vector3(1, -1/3, 1),
+                    Vector3(1, 1/3, -1),
+                    Vector3(1, 1/3, 1),
+                    Vector3(1, 1, -1/3),
+                    Vector3(1, 1, 1/3)]    
+else:
+    print('\n Case defined incorrectly!')
+                
 
 # a little bit redundat two loops, but I think it is easier to read
 if largerLimitN < 0:
@@ -183,11 +200,14 @@ if largerLimitN < 0:
 for i in range(largerLimitN):
     row = data_larger.iloc[i]
     pos = (row.PosCOM_x, row.PosCOM_z, row.PosCOM_y) # note that I switchet y and z on purpose, since I have drum oriented differently than NG
+    ori = Quaternion((row.PosAngQuart_x, row.PosAngQuart_z, row.PosAngQuart_y),row.PosAngQuart_w)
     color = (0,0,1)
     half_d = largeEdge / 2
     v = [vv * half_d + pos for vv in cube_vertices]
-    poly += [polyhedra_utils.polyhedra(material = O.materials[M1_id], v = v, color = color)]
-  
+    p = polyhedra_utils.polyhedra(material = O.materials[M1_id], v = v, color = color)
+    p.state.ori = ori
+    poly += [p]
+    
   
     
 if smalerLimitN < 0:
@@ -197,20 +217,22 @@ if smalerLimitN < 0:
 for i in range(smalerLimitN):
     row = data_smaler.iloc[i]
     pos = (row.PosCOM_x, row.PosCOM_z, row.PosCOM_y) # note that I switchet y and z on purpose, since I have drum oriented differently than NG
+    ori = Quaternion((row.PosAngQuart_x, row.PosAngQuart_z, row.PosAngQuart_y),row.PosAngQuart_w)
     color = (1,0,0)
     half_d = smallEdge / 2
     v = [vv * half_d + pos for vv in cube_vertices]
-    poly += [polyhedra_utils.polyhedra(material = O.materials[M2_id], v = v, color = color)]
+    p = polyhedra_utils.polyhedra(material = O.materials[M1_id], v = v, color = color)
+    p.state.ori = ori
+    poly += [p]
     
-
 O.bodies.append(poly)
 
-#collider.verletDist = 0 # 
+collider.verletDist = 4e-4 # 
 
-O.dt=0.5*PWaveTimeStep()
+O.dt=0.8*PWaveTimeStep()
 
 
 ############## run 
-#O.run()
+O.run()
 
 
