@@ -23,10 +23,12 @@ def controller(startTime, simulatedTime):
         O.pause()
         plot.saveDataTxt(outputDir+'/plot-data-rotatingDrum-case_{:s}.txt'.format(case))
         export.textPolyhedra(outputDir+'/polyhedra_pos_after_mixing-case_{:s}.txt'.format(case))
-    contactsNumber = len(O.interactions)
+    contactsNumber = 0
     overlapVolume = 0
     for ii in O.interactions:
-        overlapVolume += ii.geom.penetrationVolume
+        if ii.isReal:
+            overlapVolume += ii.geom.penetrationVolume
+            contactsNumber += 1
     plot.addData(time = O.time, contactsNumber = contactsNumber, overlapVolume = overlapVolume)
 
 #####################   1. INPUT/OUTPUT  #####################
