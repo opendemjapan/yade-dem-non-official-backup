@@ -27,8 +27,12 @@ def controller(startTime, simulatedTime):
     overlapVolume = 0
     for ii in O.interactions:
         if ii.isReal:
-            overlapVolume += ii.geom.penetrationVolume
-            contactsNumber += 1
+            b1 = O.bodies[ii.id1]
+            b2 = O.bodies[ii.id2]
+            # extra check for polyhedra overlap, because many interactions persist that have zero force but large overlap volume (actually not overlapping polyhedra).
+            if polyhedra_utils.do_Polyhedras_Intersect(b1.shape,b2.shape,b1.state,b2.state):
+                overlapVolume += ii.geom.penetrationVolume
+                contactsNumber += 1
     plot.addData(time = O.time, contactsNumber = contactsNumber, overlapVolume = overlapVolume)
 
 #####################   1. INPUT/OUTPUT  #####################
@@ -63,7 +67,7 @@ smallEdge = 0.161184 * 0.01# edge of smaler cubes provided by Nicolin G in cm (s
 #####################   2. YADE PART  #####################
 ############ settings
 case = 'A' # 'A' regular cubes, 'B' truncated
-exporter = export.VTKExporter(outputDir+'/rotatingDrum-case_{:s}'.format(case))
+exporter = export.VTKExporter(outputDir+'/rotatingDrum-case_{:s}_v2'.format(case))
 angularVelocity = 2 * pi
 startTime = 0.2
 simulatedTime = 3
@@ -118,6 +122,7 @@ for angle in angles:
     drum_polyhedra += [polyhedra_utils.polyhedra(O.materials[Steel_id], v = vertices, color = (0,1,0), fixed = True)]
 drum_ids = O.bodies.append(drum_polyhedra)
 #polyhedra drum sides
+
 for side in [-1,1]:
     vertices = [Vector3( drum_R_out, side * drum_width / 2, drum_R_out),
                 Vector3( -drum_R_out, side * drum_width / 2, drum_R_out),
@@ -143,11 +148,11 @@ O.engines = [
                 ],
                 [Law2_PolyhedraGeom_PolyhedraPhys_Volumetric()],
         ),
-        NewtonIntegrator(damping=0.1, gravity=[0, 0, -9.81], label="newton"),
+        NewtonIntegrator(damping=0.05, gravity=[0, 0, -9.81], label="newton"),
         RotationEngine(
                 dead=1, rotateAroundZero=True, zeroPoint=(0, 0, 0), rotationAxis=(0, 1, 0), angularVelocity=angularVelocity, ids=drum_ids, label='rotation'
         ),
-        PyRunner(command = "exporter.exportPolyhedra(what = {'col':'b.shape.color','m':'b.state.mass', 'vel':'b.state.vel'})", virtPeriod = 0.2, initRun = True),
+        PyRunner(command = "exporter.exportPolyhedra(what = {'col':'b.shape.color','m':'b.state.mass', 'vel':'b.state.vel'})", virtPeriod = 0.05, initRun = True),
         PyRunner(command = "controller(startTime = startTime, simulatedTime = simulatedTime)", virtPeriod = 0.01, initRun = True)
 ]
 
@@ -229,7 +234,7 @@ for i in range(smalerLimitN):
     
 O.bodies.append(poly)
 
-collider.verletDist = 4e-4 # 
+collider.verletDist = 0 # 
 
 O.dt=0.8*PWaveTimeStep()
 
