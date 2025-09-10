@@ -20,7 +20,9 @@ public:
 	// clang-format off
 	YADE_CLASS_BASE_DOC_ATTRS_CTOR(FrictPhys,NormShearPhys,"The simple linear elastic-plastic interaction with friction angle, like in the traditional [CundallStrack1979]_",
 		((Real,tangensOfFrictionAngle,NaN,,"tan of angle of friction"))
-		((Real,frictDissip,0.0,,"frictional energy dissipation in the contact (this value is updated by contact laws applicable to FrictPhys - currently only :yref:`Law2_ScGeom_FrictPhys_CundallStrack`) |yupdate|")),
+		((Real,frictDissip,0.0,,"frictional energy dissipation in the contact (this value is updated by contact laws applicable to FrictPhys - currently only :yref:`Law2_ScGeom_FrictPhys_CundallStrack`) |yupdate|"))
+		((Real,mass,0.0,,"mass associated with the contact to model flash heating"))
+		((Real,temp,0.0,,"temperature with the contact to model flash heating")),
 		createIndex()
 	);
 	// clang-format on

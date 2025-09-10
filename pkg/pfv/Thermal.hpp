@@ -90,6 +90,7 @@ public:
 	void    computeSolidSolidFluxes();
 	void    computeSolidSolidConduction(const shared_ptr<Interaction>& I);
 	void    computeSolidSolidHeatGeneration(const shared_ptr<Interaction>& I);
+	void    computeFlashHeatGeneration(const shared_ptr<Interaction>& I);
 	void    timeStepEstimate();
 	CVector cellBarycenter(const CellHandle& cell);
 	void    computeCellVolumeChangeFromDeltaTemp(CellHandle& cell, Real cavDens);
@@ -133,6 +134,7 @@ public:
 		((Real,particleAlpha,11.6e-6,,"Particle volumetric thermal expansion coeffcient"))
 		((Real,particleDensity,0,,"If > 0, this value will override material density for thermodynamic calculations (useful for quasi-static simulations involving unphysical particle densities)"))
 		((Real,heatGenerationRatio,0,,"If > 0, this value will be used to calculate heat generation as a fraction of frictional energy dissipation."))
+		((Real,flashHeatingLength,0,,"If > 0, this value is employed as the length of the cylindrical volume of the inter-particle thermal node for modeling flash heating."))
         ((Real,fluidK,0.580,,"Thermal conductivity of the fluid."))
 		((Real,uniformReynolds,-1.,,"Control reynolds number in all cells (mostly debugging purposes). "))
 		((Real,fluidBulkModulus,0,,"If > 0, thermalEngine uses this value instead of flow.fluidBulkModulus."))

@@ -199,9 +199,32 @@ void ThermalEngine::setInitialValues()
 		Sphere* sphere = static_cast<Sphere*>(b->shape.get());
 		const Real vol = (4.0/3.0) * M_PI * pow(sphere->radius, 3);
 		state->thermalMass = (particleDensity > 0 ? particleDensity * vol : state->mass);
+		state->effectMass = state->thermalMass;
+		state->massIncr = 0.0;
+		state->massTempIncr = 0.0;
+		state->effectMassIncr = 0.0;
 	}
 	YADE_PARALLEL_FOREACH_BODY_END();
 	particleExpansion = hasExpansion.load(std::memory_order_relaxed);
+
+	// Set interaction properties
+	if (heatGenerationRatio > 0.0 && flashHeatingLength > 0.0) {
+		const shared_ptr<InteractionContainer>& interactions = scene->interactions;
+		const long size = interactions->size();
+		for (long i = 0; i < size; i++) {
+			const shared_ptr<Interaction>& I = (*interactions)[i];
+			if (!I || !I->geom.get() || !I->phys.get() || !I->isReal()) continue;
+			if (!Body::byId(I->getId1(), scene) or !Body::byId(I->getId2(), scene)) return;
+			const shared_ptr<Body>& b1_ = Body::byId(I->getId1(), scene);
+			const shared_ptr<Body>& b2_ = Body::byId(I->getId2(), scene);
+			if (b1_->shape->getClassIndex() != Sphere::getClassIndexStatic() || b2_->shape->getClassIndex() != Sphere::getClassIndexStatic() || !b1_ || !b2_) return;
+			auto* thState1 = static_cast<ThermalState*>(b1_->state.get());
+			auto* thState2 = static_cast<ThermalState*>(b2_->state.get());
+			FrictPhys* phys = static_cast<FrictPhys*>(I->phys.get());
+			phys->mass = 0.0;
+			phys->temp = (thState1->temp + thState2->temp) / 2.0;
+		}
+	}
 }
 
 void ThermalEngine::timeStepEstimate()
@@ -447,8 +470,12 @@ void ThermalEngine::computeSolidSolidFluxes()
 		//	#endif
 		if (!I || !I->geom.get() || !I->phys.get() || !I->isReal()) continue;
 		computeSolidSolidConduction(I);
-		if (heatGenerationRatio > 0.0)
-			computeSolidSolidHeatGeneration(I);
+		if (heatGenerationRatio > 0.0) {
+			if (flashHeatingLength == 0.0)
+				computeSolidSolidHeatGeneration(I);
+			else
+				computeFlashHeatGeneration(I);
+		}
 	}
 }
 
@@ -602,6 +629,112 @@ void ThermalEngine::computeSolidSolidHeatGeneration(const shared_ptr<Interaction
 	}
 }
 
+void ThermalEngine::computeFlashHeatGeneration(const shared_ptr<Interaction>& I)
+{
+	FrictPhys* phys = static_cast<FrictPhys*>(I->phys.get());
+	if (!phys) return;
+
+	ScGeom* geom = YADE_CAST<ScGeom*>(I->geom.get());
+	if (!geom) return;
+
+	if (!Body::byId(I->getId1(), scene) or !Body::byId(I->getId2(), scene)) return;
+	const shared_ptr<Body>& b1_ = Body::byId(I->getId1(), scene);
+	const shared_ptr<Body>& b2_ = Body::byId(I->getId2(), scene);
+	if (b1_->shape->getClassIndex() != Sphere::getClassIndexStatic() || b2_->shape->getClassIndex() != Sphere::getClassIndexStatic() || !b1_ || !b2_) return;
+
+	Sphere* sphere1 = static_cast<Sphere*>(b1_->shape.get());
+	Sphere* sphere2 = static_cast<Sphere*>(b2_->shape.get());
+	FrictMat* mat1 = static_cast<FrictMat*>(b1_->material.get());
+	FrictMat* mat2 = static_cast<FrictMat*>(b2_->material.get());
+	auto* state1 = static_cast<ThermalState*>(b1_->state.get());
+	auto* state2 = static_cast<ThermalState*>(b2_->state.get());
+	if (!first && (state1->isCavity || state2->isCavity)) return;
+
+	// Particles properties
+	const Real k1 = state1->k;
+	const Real k2 = state2->k;
+	const Real c1 = state1->Cp;
+	const Real c2 = state2->Cp;
+	const Real T1 = state1->temp;
+	const Real T2 = state2->temp;
+	const Real r1 = sphere1->radius;
+	const Real r2 = sphere2->radius;
+	const Real pd = geom->penetrationDepth;
+	const Real d  = r1 + r2 - pd;
+	if (d <= 0.0) return;
+	const Real rc = sqrt((-d + r1 + r2) * (d + r1 - r2) * (d - r1 + r2) * (d + r1 + r2)) / (2.0 * d);
+
+	// Calculate updated density of particles in case of thermal expansion
+	Real rho1, rho2;
+	if (particleExpansion) {
+		const Real m1 = state1->mass;
+		const Real m2 = state2->mass;
+		const Real v1 = 4.0 * M_PI * r1 * r1 * r1 / 3.0;
+		const Real v2 = 4.0 * M_PI * r2 * r2 * r2 / 3.0;
+		rho1 = m1 / v1;
+		rho2 = m2 / v2;
+	}
+	else {
+		rho1 = mat1->density;
+		rho2 = mat2->density;
+	}
+	
+	// Contact properties (assume average of particles)
+	const Real rho = (rho1 + rho2) / 2.0;
+	const Real c = (c1 + c2) / 2.0;
+
+	// Calculate new mass of contact node
+	const Real massOld = phys->mass;
+	const Real massNew = rho * M_PI * rc * rc * flashHeatingLength;
+	phys->mass = massNew;
+
+	// Calculate mass exchanged with particles since last time step (assuming contact node volume is equally divided between both particles)
+	const Real dm_p = (massNew - massOld) / 2.0;
+	
+	// Adjust temperature of contact node to account for mass exchange with particles (only in case contact node is gaining mass)
+	Real Tm = phys->temp;
+	if (dm_p > 0.0)
+    	Tm = (Tm * massOld + T1 * dm_p + T2 * dm_p) / (massOld + dm_p + dm_p);
+
+	// Compute heat flux between contact node and particles (assuming half of thermal influence length for each particle)
+	const Real q1 = (k1 * M_PI * rc * rc) / (flashHeatingLength / 2.0) * (T1 - Tm);
+	const Real q2 = (k2 * M_PI * rc * rc) / (flashHeatingLength / 2.0) * (T2 - Tm);
+	
+	#pragma omp critical
+	{
+		// Update mass and mass-temperature gained/lost by particles from contact node
+		// (this is needed later in the particles loop for adjusting particles temperatures to account for the mass exchange with contact nodes)
+		state1->effectMassIncr -= dm_p;
+    	state2->effectMassIncr -= dm_p;
+    	if (dm_p < 0.0) {
+    	    state1->massIncr -= dm_p;
+    	    state2->massIncr -= dm_p;
+    	    state1->massTempIncr -= dm_p * phys->temp;
+    	    state2->massTempIncr -= dm_p * phys->temp;
+    	}
+
+		// Update net heat flux of particles
+		if (!state1->Tcondition)
+			state1->stepFlux -= q1;
+		else
+			thermalBndFlux[state1->boundaryId] -= q1;
+		if (!state2->Tcondition)
+			state2->stepFlux -= q2;
+		else
+			thermalBndFlux[state2->boundaryId] -= q2;
+	}
+
+	// Calculate heat generation since last thermal step (frictDissip accumulates energy dissipated between thermal steps)
+	const Real qg = heatGenerationRatio * phys->frictDissip;
+	phys->frictDissip = 0.0;
+
+	// Compute temperature increment of contact node due to heat fluxes (generation + conduction to particles)
+	const Real dT = (qg + thermalDT * (q1 + q2)) / (massNew * c);
+
+	// Update temperature of contact node
+	phys->temp = Tm + dT;
+}
+
 void ThermalEngine::computeFluidFluidConduction()
 {
 	//CVector fluidSurfK; CVector poreVector; Real distance; Real area; Real conductionEnergy;
@@ -709,8 +842,29 @@ void ThermalEngine::computeNewParticleTemperatures()
 		if (!first && thState->isCavity) continue;
 		if (thState->Tcondition) continue;
 		thState->oldTemp  = thState->temp;
-		thState->temp     = thState->stepFlux * thermalDT / (thState->Cp * thState->thermalMass) + thState->oldTemp; // first order forward difference
-		thState->stepFlux = 0;
+		if (flashHeatingLength == 0.0) {
+			thState->temp     = thState->stepFlux * thermalDT / (thState->Cp * thState->thermalMass) + thState->oldTemp; // first order forward difference
+			thState->stepFlux = 0;
+		}
+		else {
+			// Adjust temperature to account for the mass gained from contact nodes
+			const Real Tm = (thState->temp * thState->effectMass + thState->massTempIncr) / (thState->effectMass + thState->massIncr);
+
+			// Update effective mass
+			thState->effectMass += thState->effectMassIncr;
+
+			// Compute temperature increment due to heat fluxes (conduction from its neighbor particles and contact nodes)
+			const Real dT = thState->stepFlux * thermalDT / (thState->Cp * thState->effectMass);
+
+			// Update temperature of particle
+			thState->temp = Tm + dT;
+
+			// Reset particle variables for next step
+			thState->massIncr = 0.0;
+			thState->effectMassIncr = 0.0;
+			thState->massTempIncr = 0.0;
+			thState->stepFlux = 0.0;
+		}
 	}
 	YADE_PARALLEL_FOREACH_BODY_END();
 }
