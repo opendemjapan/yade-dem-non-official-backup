@@ -1,10 +1,14 @@
 # Using LevelSet for the stacked cubes example of https://on-dem.atlassian.net/wiki/spaces/Index/pages/244711425/Stacked+cubes+case
 
+nameSimu = 'case1'
+from yade import plot
+import time
+
 ### Material properties ###
 O.materials.append(FrictMat(density = 2500
                             ,frictionAngle = 0.55
                             ))
-# kn and kt will be assigned directly afterwards, through the engines
+# kn and ks will be assigned directly afterwards, through the engines
 
 
 ### Bodies definition ###
@@ -36,26 +40,25 @@ O.engines = [ForceResetter()
              ,InteractionLoop(
                  [Ig2_LevelSet_LevelSet_LSnodeGeom()
                   ,Ig2_Wall_LevelSet_ScGeom()],
-                 [Ip2_FrictMat_FrictMat_FrictPhys(kn = 5e5, kt = 2e5)],
+                 [Ip2_FrictMat_FrictMat_FrictPhys(kn = 5e5, ks = 2e5)],
                  [Law2_ScGeom_FrictPhys_CundallStrack(sphericalBodies=False)])
              ,NewtonIntegrator(gravity = Vector3(0,0,-gravity_intensity), label = 'ni')
-             ,VTKRecorder(recorders=["lsBodies"], iterPeriod = int(vtk_export_period / model_time * nIter), multiblockLS = True)
+             ,VTKRecorder(recorders=["lsBodies"], iterPeriod = int(vtk_export_period / model_time * nIter), fileName = nameSimu, multiblockLS = True)
              ,PyRunner(command='addPlotData(equivalent_diameter, mass)', iterPeriod = int(txt_export_iterPeriod / 20), initRun = True )
-             ,PyRunner(command='txtExport()', iterPeriod = txt_export_iterPeriod, initRun = True )
+             ,PyRunner(command='txtExport(nameSimu)', iterPeriod = txt_export_iterPeriod, initRun = True )
 ]
-from yade import plot
-def txtExport():
-    with open('vert_forces_time_'+str(int(O.time))+'.txt','w') as ficF:
+def txtExport(nameSimu):
+    with open('vert_forces_' + nameSimu + '_time_'+str(int(O.time))+'.txt','w') as ficF:
         ficF.write('Vertical forces at model time = ' + str(O.time) + 's (O.iter = ' + str(O.iter) + '), as acting from above onto cube in ascending order:\n')
         ficF.write(str(plot.data['f01'][-1]) + '\n')
         ficF.write(str(plot.data['f12'][-1]) + '\n')
         ficF.write(str(plot.data['f12'][-1]) + '\n')
-    with open('gap_mean_max_time_'+str(int(O.time))+'.txt','w') as ficO:
+    with open('gap_mean_max_' + nameSimu + '_time_'+str(int(O.time))+'.txt','w') as ficO:
         overlaps = [plot.data['un01'][-1], plot.data['un12'][-1], plot.data['un23'][-1]]
         ficO.write('Mean and max (respectively) overlaps at model time = ' + str(O.time) + 's (O.iter = ' + str(O.iter) + ')\n')
         ficO.write( str(numpy.mean(overlaps)) + '\n' )
         ficO.write( str(max(overlaps)) + '\n')
-    with open('dispX_wX_time_'+str(int(O.time))+'.txt','w') as ficDisp:
+    with open('dispX_wX_' + nameSimu + '_time_'+str(int(O.time))+'.txt','w') as ficDisp:
         ficDisp.write('Horizontal displacement and x-angular velocity (respectively) at model time = ' + str(O.time) + 's (O.iter = ' + str(O.iter) + '), for each cube in ascending order:\n')
         ficDisp.write( str(plot.data['x1'][-1]) + '\t' + str(plot.data['w1'][-1]) + '\n')
         ficDisp.write( str(plot.data['x2'][-1]) + '\t' + str(plot.data['w2'][-1]) + '\n')
@@ -98,5 +101,9 @@ def addPlotData(equivalent_diameter, mass):
 ### Run ! ###
 
 plot.plots = {'t':('f01','f12','f23'),'t ':('un01','un12','un23'),' t ':('x1','x2','x3')}
-O.run(nIter)
-plot.plot()
+print('Starting to run for',nIter,'iterations !')
+t1 = time.time()
+O.run(nIter,True)
+t2 = time.time()
+print('Run completed in',(t2-t1)/3600.,'hours')
+
