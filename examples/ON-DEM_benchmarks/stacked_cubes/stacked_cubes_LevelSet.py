@@ -36,7 +36,7 @@ O.engines = [ForceResetter()
                  ,warnRoleIg2 = False)
              ,NewtonIntegrator(gravity = Vector3(0,0,-gravity_intensity), label = 'ni')
              ,VTKRecorder(recorders=["lsBodies"], iterPeriod = int(nIter/12.), fileName = nameSimu, multiblockLS = True) # would be post-processed in the Python shell of Paraview with:
-             # pvVisu(nameSimu, itSnap = [int(20e6) * cptr for cptr in range(12)], multiblockLS = True)
+             # pvVisu('case1', itSnap = [int(20e6) * cptr for cptr in range(12)], multiblockLS = True) # using pvVisu from trunk/examples/levelSet/pvVisu.py and 'case1' for current nameSimu
              ,PyRunner(command='addPlotData(equivalent_diameter, mass)', iterPeriod = int(1e5), initRun = True )
 ]
 def addPlotData(equivalent_diameter, mass):
