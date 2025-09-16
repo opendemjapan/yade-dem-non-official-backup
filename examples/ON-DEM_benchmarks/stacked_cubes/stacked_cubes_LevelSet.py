@@ -1,8 +1,7 @@
 # Using LevelSet for the stacked cubes example of https://on-dem.atlassian.net/wiki/spaces/Index/pages/244711425/Stacked+cubes+case
 
-nameSimu = 'case1'
+nameSimu = 'case1' # case1 is the dimensional case of https://on-dem.atlassian.net/wiki/spaces/Index/pages/244711425/Stacked+cubes+case (its Table 1)
 from yade import plot
-import time
 
 ### Material properties ###
 O.materials.append(FrictMat(density = 2500
@@ -12,7 +11,7 @@ O.materials.append(FrictMat(density = 2500
 
 
 ### Bodies definition ###
-nN, res = 4902, 50 # LevelSet discretization parameters
+nN, res = 4902, 60 # LevelSet discretization parameters
 cube_edge = 1.209e-3
 mass = cube_edge**3 * O.materials[-1].density
 equivalent_diameter = 2 * ( (cube_edge**3) * 3./(4*pi) )**(1./3)
@@ -21,16 +20,8 @@ for z_a in [0.5,1.5,2.5]:
     O.bodies.append(levelSetBody('box',(0,0,z_a * cube_edge),extents = cube_edge/2 * Vector3.Ones, spacing = cube_edge /res, nSurfNodes = nN, nodesPath = 1, n_neighborsNodes = 6))
 
 ### Engines ###
-model_time = 240
 nIter = int(240e6)
 O.dt = 1.e-6 # with mass = cube_edge**3 * 2500 ~ 4.4e-6 and kn = 5e5, (mass/kn)**0.5 ~ 3.e-6
-if not numpy.isclose(O.dt * nIter, model_time):
-    raise BaseException('Problem on given variables model_time =', model_time, 'and nIter et O.dt whose product =', nIter*O.dt)
-
-vtk_export_period = 20 # in s (same unit as model_time, at least)
-vtk_export_iterPeriod = int(vtk_export_period / model_time * nIter)
-txt_export_period = 1
-txt_export_iterPeriod = int(txt_export_period / model_time * nIter)
 
 gravity_intensity = 9.81 # in the -z direction
 
@@ -41,29 +32,13 @@ O.engines = [ForceResetter()
                  [Ig2_LevelSet_LevelSet_LSnodeGeom()
                   ,Ig2_Wall_LevelSet_ScGeom()],
                  [Ip2_FrictMat_FrictMat_FrictPhys(kn = 5e5, ks = 2e5)],
-                 [Law2_ScGeom_FrictPhys_CundallStrack(sphericalBodies=False)])
+                 [Law2_ScGeom_FrictPhys_CundallStrack(sphericalBodies=False)]
+                 ,warnRoleIg2 = False)
              ,NewtonIntegrator(gravity = Vector3(0,0,-gravity_intensity), label = 'ni')
-             ,VTKRecorder(recorders=["lsBodies"], iterPeriod = int(vtk_export_period / model_time * nIter), fileName = nameSimu, multiblockLS = True)
-             ,PyRunner(command='addPlotData(equivalent_diameter, mass)', iterPeriod = int(txt_export_iterPeriod / 20), initRun = True )
-             ,PyRunner(command='txtExport(nameSimu)', iterPeriod = txt_export_iterPeriod, initRun = True )
+             ,VTKRecorder(recorders=["lsBodies"], iterPeriod = int(nIter/12.), fileName = nameSimu, multiblockLS = True) # would be post-processed in the Python shell of Paraview with:
+             # pvVisu(nameSimu, itSnap = [int(20e6) * cptr for cptr in range(12)], multiblockLS = True)
+             ,PyRunner(command='addPlotData(equivalent_diameter, mass)', iterPeriod = int(1e5), initRun = True )
 ]
-def txtExport(nameSimu):
-    with open('vert_forces_' + nameSimu + '_time_'+str(int(O.time))+'.txt','w') as ficF:
-        ficF.write('Vertical forces at model time = ' + str(O.time) + 's (O.iter = ' + str(O.iter) + '), as acting from above onto cube in ascending order:\n')
-        ficF.write(str(plot.data['f01'][-1]) + '\n')
-        ficF.write(str(plot.data['f12'][-1]) + '\n')
-        ficF.write(str(plot.data['f12'][-1]) + '\n')
-    with open('gap_mean_max_' + nameSimu + '_time_'+str(int(O.time))+'.txt','w') as ficO:
-        overlaps = [plot.data['un01'][-1], plot.data['un12'][-1], plot.data['un23'][-1]]
-        ficO.write('Mean and max (respectively) overlaps at model time = ' + str(O.time) + 's (O.iter = ' + str(O.iter) + ')\n')
-        ficO.write( str(numpy.mean(overlaps)) + '\n' )
-        ficO.write( str(max(overlaps)) + '\n')
-    with open('dispX_wX_' + nameSimu + '_time_'+str(int(O.time))+'.txt','w') as ficDisp:
-        ficDisp.write('Horizontal displacement and x-angular velocity (respectively) at model time = ' + str(O.time) + 's (O.iter = ' + str(O.iter) + '), for each cube in ascending order:\n')
-        ficDisp.write( str(plot.data['x1'][-1]) + '\t' + str(plot.data['w1'][-1]) + '\n')
-        ficDisp.write( str(plot.data['x2'][-1]) + '\t' + str(plot.data['w2'][-1]) + '\n')
-        ficDisp.write( str(plot.data['x3'][-1]) + '\t' + str(plot.data['w3'][-1]) + '\n')
-        
 def addPlotData(equivalent_diameter, mass):
     overlaps = nan * numpy.array([1,1,1]) # the overlap at each contact
     forces = nan * numpy.array([1,1,1]) # the z component of the contact force at each contact, as applied from top to bottom and divided by weight (oriented bottomwards), hence expected to be positive
@@ -100,10 +75,8 @@ def addPlotData(equivalent_diameter, mass):
 
 ### Run ! ###
 
-plot.plots = {'t':('f01','f12','f23'),'t ':('un01','un12','un23'),' t ':('x1','x2','x3')}
+yade.qt.View()
+plot.plots = {'t':('f01','f12','f23'),'t ':('un01','un12','un23'),' t ':('x1','x2','x3'),' t':('w1','w2','w3')}
 print('Starting to run for',nIter,'iterations !')
-t1 = time.time()
-O.run(nIter,True)
-t2 = time.time()
-print('Run completed in',(t2-t1)/3600.,'hours')
-
+O.run(nIter) # expect ~ 10 hours to complete
+plot.plot()
