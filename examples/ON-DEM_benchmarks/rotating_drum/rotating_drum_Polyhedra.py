@@ -31,8 +31,9 @@ def controller(startTime, simulatedTime):
             b2 = O.bodies[ii.id2]
             # extra check for polyhedra overlap, because many interactions persist that have zero force but large overlap volume (actually not overlapping polyhedra).
             if polyhedra_utils.do_Polyhedras_Intersect(b1.shape,b2.shape,b1.state,b2.state):
-                overlapVolume += ii.geom.penetrationVolume
                 contactsNumber += 1
+                if not(scGeom):
+                    overlapVolume += ii.geom.penetrationVolume
     plot.addData(time = O.time, contactsNumber = contactsNumber, overlapVolume = overlapVolume)
 
 #####################   1. INPUT/OUTPUT  #####################
@@ -43,6 +44,17 @@ home_dir = os.path.expanduser("~") # create input and output data in user homme 
 inputDir = home_dir + '/tmp/inputData'
 outputDir = home_dir + '/tmp/outputData'
 
+# ScGeom or Volumetric
+scGeom = True
+
+if scGeom:
+	Ig2 = Ig2_Polyhedra_Polyhedra_ScGeom()
+	Ip2 = Ip2_ViscElMat_ViscElMat_ViscElPhys()
+	Law2 = Law2_ScGeom_ViscElPhys_Basic()
+else:
+    Ig2 = Ig2_Polyhedra_Polyhedra_PolyhedraGeom()
+    Ip2 = Ip2_PolyhedraMat_PolyhedraMat_PolyhedraPhys()
+    Law2 = Law2_PolyhedraGeom_PolyhedraPhys_Volumetric()
 
 # -------------------------------------------------------------------- #
 try:
@@ -67,7 +79,7 @@ smallEdge = 0.161184 * 0.01# edge of smaler cubes provided by Nicolin G in cm (s
 #####################   2. YADE PART  #####################
 ############ settings
 case = 'A' # 'A' regular cubes, 'B' truncated
-exporter = export.VTKExporter(outputDir+'/rotatingDrum-case_{:s}_v2'.format(case))
+exporter = export.VTKExporter(outputDir+'/rotatingDrum-case_{:s}_{:s}_v5'.format(case, 'ScGeom' if scGeom else 'volumetric'))
 angularVelocity = 2 * pi
 startTime = 0.2
 simulatedTime = 3
@@ -101,12 +113,19 @@ young_steel = young_m1 * 10
 
 ######### Materials
 
-M1_id = O.materials.append(PolyhedraMat(young=young_m1, poisson=0.3, density=density, frictionAngle = frictionAngle, label='M1')) 
 
-M2_id = O.materials.append(PolyhedraMat(young=young_m2, poisson=0.3, density=density, frictionAngle = frictionAngle, label='M2'))
+if scGeom:
+    M1_id = O.materials.append(ViscElMat(young=1e9, poisson=0.3, en=0.73, et=0.73, frictionAngle=frictionAngle, density=2500, label='M1'))
+    M2_id = O.materials.append(ViscElMat(young=1e9, poisson=0.3, en=0.73, et=0.73, frictionAngle=frictionAngle, density=2500, label='M2'))
+    Steel_id = O.materials.append(ViscElMat(young=10e9, poisson=0.3, en=0.73, et=0.73, frictionAngle=frictionAngle, density=7850, label='Steel'))
 
-# steel should be ten times stiffer than the material
-Steel_id = O.materials.append(PolyhedraMat(young=young_steel, poisson=0.3, density=7850, frictionAngle = frictionAngle, label='Steel'))
+else:
+    M1_id = O.materials.append(PolyhedraMat(young=young_m1, poisson=0.3, density=density, frictionAngle = frictionAngle, label='M1')) 
+
+    M2_id = O.materials.append(PolyhedraMat(young=young_m2, poisson=0.3, density=density, frictionAngle = frictionAngle, label='M2'))
+
+    # steel should be ten times stiffer than the material
+    Steel_id = O.materials.append(PolyhedraMat(young=young_steel, poisson=0.3, density=7850, frictionAngle = frictionAngle, label='Steel'))
 
 ########## Bodies
 
@@ -140,13 +159,13 @@ for side in [-1,1]:
 ## Engines
 O.engines = [
         ForceResetter(),
-        InsertionSortCollider([Bo1_Polyhedra_Aabb(), Bo1_Facet_Aabb()], label="collider"),
+        InsertionSortCollider([Bo1_Polyhedra_Aabb()], label="collider"),
         InteractionLoop(
-                [Ig2_Polyhedra_Polyhedra_PolyhedraGeom(), Ig2_Facet_Polyhedra_PolyhedraGeom()],
+                [Ig2],
                 [
-                        Ip2_PolyhedraMat_PolyhedraMat_PolyhedraPhys()
+                        Ip2
                 ],
-                [Law2_PolyhedraGeom_PolyhedraPhys_Volumetric()],
+                [Law2],
         ),
         NewtonIntegrator(damping=0.05, gravity=[0, 0, -9.81], label="newton"),
         RotationEngine(
@@ -236,7 +255,8 @@ O.bodies.append(poly)
 
 collider.verletDist = 0 # 
 
-O.dt=0.8*PWaveTimeStep()
+#O.dt=0.8*PWaveTimeStep()
+O.dt = 2.0e-6
 
 
 ############## run 
