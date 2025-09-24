@@ -17,7 +17,8 @@ public:
 	Real getVolume() override {return (4 / 3.) * Mathr::PI * pow(radius, 3);}
 	// clang-format off
 	YADE_CLASS_BASE_DOC_ATTRS_CTOR_PY(Sphere,Shape,"Geometry of spherical particle.",
-		((Real,radius,NaN,,"Radius [m]")),
+		((Real,radius,NaN,,"Radius [m]"))
+		((Real,EffectSurfaceArea,NaN,,"Surface area [m²]")),
 		createIndex(); /*ctor*/
 		,
 		.def("getVolume",&Sphere::getVolume,"Returns the shape volume.")

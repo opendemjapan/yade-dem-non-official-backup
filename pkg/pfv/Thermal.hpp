@@ -82,6 +82,7 @@ public:
 	void    initializeInternalEnergy();
 	void    computeNewPoreTemperatures();
 	void    computeNewParticleTemperatures();
+	void    computeSolidFluidConvection(const shared_ptr<Body>& b);
 	void    computeSolidFluidFluxes();
 	void    computeFluidFluidConduction();
 	void    updateForces();
@@ -91,6 +92,8 @@ public:
 	void    computeSolidSolidConduction(const shared_ptr<Interaction>& I);
 	void    computeSolidSolidHeatGeneration(const shared_ptr<Interaction>& I);
 	void    computeFlashHeatGeneration(const shared_ptr<Interaction>& I);
+	void    ResetEffectSurfaceArea(const shared_ptr<Body>& b);
+	void    computeEffectSurfaceArea(const shared_ptr<Interaction>& I);
 	void    timeStepEstimate();
 	CVector cellBarycenter(const CellHandle& cell);
 	void    computeCellVolumeChangeFromDeltaTemp(CellHandle& cell, Real cavDens);
@@ -108,6 +111,7 @@ public:
 		YADE_CLASS_BASE_DOC_ATTRS_INIT_CTOR_PY(ThermalEngine,PartialEngine,"An engine typically used in combination with FlowEngine to simulate thermal-hydraulic-mechanical processes. Framework description and demonstration presented within the following paper [Caulk2019a]_ :Caulk, R.A. and Chareyre, B. (2019) An open framework for the simulation of thermal-hydraulic-mechanical processes in discrete element systems. Thermal Process Engineering: Proceedings of DEM8 International Conference for Discrete Element Methods, Enschede Netherlands, July 2019.",
 		/*attributes*/
 		((bool,advection,true,,"Activates advection"))
+		((bool,convection,false,,"Activates convection within fluid"))
 		((bool,fluidConduction,true,,"Activates conduction within fluid"))
 		((bool,debug,false,,"debugging flags"))
 		((bool,conduction,true,,"Activates conduction"))
@@ -136,6 +140,7 @@ public:
 		((Real,heatGenerationRatio,0,,"If > 0, this value will be used to calculate heat generation as a fraction of frictional energy dissipation."))
 		((Real,flashHeatingLength,0,,"If > 0, this value is employed as the length of the cylindrical volume of the inter-particle thermal node for modeling flash heating."))
         ((Real,fluidK,0.580,,"Thermal conductivity of the fluid."))
+		((Real,fluidTemp,0,,"Temperature of the fluid, assumed constant to be used in simple convection models."))
 		((Real,uniformReynolds,-1.,,"Control reynolds number in all cells (mostly debugging purposes). "))
 		((Real,fluidBulkModulus,0,,"If > 0, thermalEngine uses this value instead of flow.fluidBulkModulus."))
 		((Real, delT, 0,,"Allows user to apply a delT to solids and observe macro thermal expansion. Resets to 0 after one conduction step."))

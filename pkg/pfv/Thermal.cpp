@@ -203,6 +203,9 @@ void ThermalEngine::setInitialValues()
 		state->massIncr = 0.0;
 		state->massTempIncr = 0.0;
 		state->effectMassIncr = 0.0;
+
+		// Set initial effective surface area for simplified convection
+		ResetEffectSurfaceArea(b);
 	}
 	YADE_PARALLEL_FOREACH_BODY_END();
 	particleExpansion = hasExpansion.load(std::memory_order_relaxed);
@@ -476,6 +479,8 @@ void ThermalEngine::computeSolidSolidFluxes()
 			else
 				computeFlashHeatGeneration(I);
 		}
+		if (convection)
+			computeEffectSurfaceArea(I);
 	}
 }
 
@@ -735,6 +740,45 @@ void ThermalEngine::computeFlashHeatGeneration(const shared_ptr<Interaction>& I)
 	phys->temp = Tm + dT;
 }
 
+void ThermalEngine::ResetEffectSurfaceArea(const shared_ptr<Body>& b)
+{
+	Sphere* sphere = static_cast<Sphere*>(b->shape.get());
+	sphere->EffectSurfaceArea = 4.0 * M_PI * pow(sphere->radius, 2);
+}
+
+void ThermalEngine::computeEffectSurfaceArea(const shared_ptr<Interaction>& I)
+{
+	ScGeom* geom = YADE_CAST<ScGeom*>(I->geom.get());
+	if (!geom) return;
+	if (!Body::byId(I->getId1(), scene) or !Body::byId(I->getId2(), scene)) return;
+	const shared_ptr<Body>& b1_ = Body::byId(I->getId1(), scene);
+	const shared_ptr<Body>& b2_ = Body::byId(I->getId2(), scene);
+	if (b1_->shape->getClassIndex() != Sphere::getClassIndexStatic() || b2_->shape->getClassIndex() != Sphere::getClassIndexStatic() || !b1_ || !b2_) return;
+	Sphere* sphere1 = static_cast<Sphere*>(b1_->shape.get());
+	Sphere* sphere2 = static_cast<Sphere*>(b2_->shape.get());
+
+	// Particle properties
+	const Real r1 = sphere1->radius;
+	const Real r2 = sphere2->radius;
+	const Real pd = geom->penetrationDepth;
+	const Real d  = r1 + r2 - pd;
+	if (d <= 0.0) return;
+
+	// Compute overlapped spherical cap area for each particle
+	const Real h1 = r1 - (d*d - r2*r2 + r1*r1) / (2.0*d);
+	const Real h2 = r2 - (d*d - r1*r1 + r2*r2) / (2.0*d);
+	Real capArea1 = 0.0;
+	Real capArea2 = 0.0;
+	if (h1 > 0.0 && h1 < 2.0*r1) capArea1 = 2.0 * M_PI * r1 * h1;
+	if (h2 > 0.0 && h2 < 2.0*r2) capArea2 = 2.0 * M_PI * r2 * h2;
+
+	// Discount the overlapped spherical cap area from total surface area of each particle
+	#pragma omp atomic update
+	sphere1->EffectSurfaceArea -= capArea1;
+	#pragma omp atomic update
+	sphere2->EffectSurfaceArea -= capArea2;
+}
+
 void ThermalEngine::computeFluidFluidConduction()
 {
 	//CVector fluidSurfK; CVector poreVector; Real distance; Real area; Real conductionEnergy;
@@ -841,6 +885,12 @@ void ThermalEngine::computeNewParticleTemperatures()
 		auto* thState = static_cast<ThermalState*>(b->state.get());
 		if (!first && thState->isCavity) continue;
 		if (thState->Tcondition) continue;
+
+		// Compute particle-fluid heat flux by convection
+		if (convection)
+			computeSolidFluidConvection(b);
+		
+		// Update particle temperature
 		thState->oldTemp  = thState->temp;
 		if (flashHeatingLength == 0.0) {
 			thState->temp     = thState->stepFlux * thermalDT / (thState->Cp * thState->thermalMass) + thState->oldTemp; // first order forward difference
@@ -865,10 +915,20 @@ void ThermalEngine::computeNewParticleTemperatures()
 			thState->massTempIncr = 0.0;
 			thState->stepFlux = 0.0;
 		}
+
+		// Reset effective surface area for convection calculations
+		if (convection)
+			ResetEffectSurfaceArea(b);
 	}
 	YADE_PARALLEL_FOREACH_BODY_END();
 }
 
+void ThermalEngine::computeSolidFluidConvection(const shared_ptr<Body>& b)
+{
+	Sphere* sphere = static_cast<Sphere*>(b->shape.get());
+	auto* thState = static_cast<ThermalState*>(b->state.get());
+	thState->stepFlux += fluidK * sphere->EffectSurfaceArea * (fluidTemp - thState->temp) / sphere->radius;
+}
 
 void ThermalEngine::thermalExpansion()
 {
@@ -888,6 +948,10 @@ void ThermalEngine::thermalExpansion()
 
 				// Update inertia for momentum conservation
 				thState->inertia = (2.0/5.0) * thState->mass * pow(sphere->radius, 2) * Vector3r::Ones();
+
+				// Reset effective surface area for convection calculations
+				if (convection)
+					ResetEffectSurfaceArea(b);
 			}
 		}
 		YADE_PARALLEL_FOREACH_BODY_END();
