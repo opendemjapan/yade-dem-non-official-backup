@@ -8,6 +8,7 @@
 #endif
 
 #include "Polyhedra.hpp"
+#include <CGAL/Polygon_mesh_processing/transform.h>
 
 #define likely(x) __builtin_expect((x), 1)
 #define unlikely(x) __builtin_expect((x), 0)
@@ -609,7 +610,8 @@ Polyhedron Polyhedron_Plane_intersection(Polyhedron A, Plane B, CGALpoint centro
 	Transformation transl_back(CGAL::TRANSLATION, inside - CGALpoint(0., 0., 0.));
 	Transformation transl(CGAL::TRANSLATION, CGALpoint(0., 0., 0.) - inside);
 
-	std::transform(A.points_begin(), A.points_end(), A.points_begin(), transl);
+	//std::transform(A.points_begin(), A.points_end(), A.points_begin(), transl);
+	CGAL::Polygon_mesh_processing::transform(transl, A);
 	B = transl.transform(B);
 
 	//dualize plane
@@ -645,7 +647,8 @@ Polyhedron Polyhedron_Plane_intersection(Polyhedron A, Plane B, CGALpoint centro
 	if (Intersection.empty()) return Intersection;
 
 	//return to original position
-	std::transform(Intersection.points_begin(), Intersection.points_end(), Intersection.points_begin(), transl_back);
+	//std::transform(Intersection.points_begin(), Intersection.points_end(), Intersection.points_begin(), transl_back);
+	CGAL::Polygon_mesh_processing::transform(transl_back, Intersection);
 
 	if (Intersection.size_of_facets() < 4) Intersection.clear();
 	return Intersection;
@@ -731,8 +734,10 @@ Polyhedron Polyhedron_Polyhedron_intersection(Polyhedron A, Polyhedron B, CGALpo
 	Transformation transl_back(CGAL::TRANSLATION, inside - CGALpoint(0., 0., 0.));
 	Transformation transl(CGAL::TRANSLATION, CGALpoint(0., 0., 0.) - inside);
 
-	std::transform(A.points_begin(), A.points_end(), A.points_begin(), transl);
-	std::transform(B.points_begin(), B.points_end(), B.points_begin(), transl);
+	//std::transform(A.points_begin(), A.points_end(), A.points_begin(), transl);
+	//std::transform(B.points_begin(), B.points_end(), B.points_begin(), transl);
+	CGAL::Polygon_mesh_processing::transform(transl, A);
+	CGAL::Polygon_mesh_processing::transform(transl, B);
 
 	//dualize polyhedrons
 	std::transform(A.facets_begin(), A.facets_end(), A.planes_begin(), Plane_equation());
@@ -774,7 +779,8 @@ Polyhedron Polyhedron_Polyhedron_intersection(Polyhedron A, Polyhedron B, CGALpo
 	Intersection = ConvexHull(dual_planes);
 	if (Intersection.empty()) return Intersection;
 	//return to original position
-	std::transform(Intersection.points_begin(), Intersection.points_end(), Intersection.points_begin(), transl_back);
+	//std::transform(Intersection.points_begin(), Intersection.points_end(), Intersection.points_begin(), transl_back);
+	CGAL::Polygon_mesh_processing::transform(transl_back, Intersection);
 
 	if (Intersection.size_of_facets() < 4) Intersection.clear();
 	return Intersection;
@@ -855,7 +861,8 @@ shared_ptr<Body> SplitPolyhedra(const shared_ptr<Body>& body, const Vector3r dir
 	        1.);
 
 	Polyhedron PA = A->GetPolyhedron();
-	std::transform(PA.points_begin(), PA.points_end(), PA.points_begin(), t_rot_trans);
+	//std::transform(PA.points_begin(), PA.points_end(), PA.points_begin(), t_rot_trans);
+	CGAL::Polygon_mesh_processing::transform(t_rot_trans, PA);
 
 	//calculate splitted polyhedrons
 	Plane      B(ToCGALPoint(point - direction * SPLITTER_GAP), ToCGALVector(direction));

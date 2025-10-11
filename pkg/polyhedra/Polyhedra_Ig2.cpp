@@ -7,6 +7,7 @@
 #undef NDEBUG
 #endif
 #include "Polyhedra_Ig2.hpp"
+#include <CGAL/Polygon_mesh_processing/transform.h>
 
 namespace yade { // Cannot have #include directive inside.
 
@@ -64,7 +65,8 @@ bool Ig2_Polyhedra_Polyhedra_PolyhedraGeom::go(
 	        1.);
 
 	Polyhedron PA = A->GetPolyhedron();
-	std::transform(PA.points_begin(), PA.points_end(), PA.points_begin(), t_rot_trans);
+	//std::transform(PA.points_begin(), PA.points_end(), PA.points_begin(), t_rot_trans);
+	CGAL::Polygon_mesh_processing::transform(t_rot_trans,   PA);
 
 	std::transform(PA.facets_begin(), PA.facets_end(), PA.planes_begin(), Plane_equation());
 
@@ -88,7 +90,8 @@ bool Ig2_Polyhedra_Polyhedra_PolyhedraGeom::go(
 
 	Polyhedron PB = B->GetPolyhedron();
 
-	std::transform(PB.points_begin(), PB.points_end(), PB.points_begin(), t_rot_trans);
+	//std::transform(PB.points_begin(), PB.points_end(), PB.points_begin(), t_rot_trans);
+	CGAL::Polygon_mesh_processing::transform(t_rot_trans,   PB);
 	std::transform(PB.facets_begin(), PB.facets_end(), PB.planes_begin(), Plane_equation());
 
 	shared_ptr<PolyhedraGeom> bang;
@@ -209,7 +212,8 @@ bool Ig2_Wall_Polyhedra_PolyhedraGeom::go(
 	        trans_vec[2],
 	        1.);
 	Polyhedron PB = B->GetPolyhedron();
-	std::transform(PB.points_begin(), PB.points_end(), PB.points_begin(), t_rot_trans);
+	//std::transform(PB.points_begin(), PB.points_end(), PB.points_begin(), t_rot_trans);
+	CGAL::Polygon_mesh_processing::transform(t_rot_trans,   PB);
 	std::transform(PB.facets_begin(), PB.facets_end(), PB.planes_begin(), Plane_equation());
 
 	//move wall
@@ -301,7 +305,8 @@ bool Ig2_Facet_Polyhedra_PolyhedraGeom::go(
 	        trans_vec[2],
 	        1.);
 	Polyhedron PB = B->GetPolyhedron();
-	std::transform(PB.points_begin(), PB.points_end(), PB.points_begin(), t_rot_trans);
+	//std::transform(PB.points_begin(), PB.points_end(), PB.points_begin(), t_rot_trans);
+	CGAL::Polygon_mesh_processing::transform(t_rot_trans,   PB);
 	std::transform(PB.facets_begin(), PB.facets_end(), PB.planes_begin(), Plane_equation());
 
 	//move and rotate facet

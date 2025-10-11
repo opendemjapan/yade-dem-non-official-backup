@@ -101,6 +101,7 @@ Small Enhancements
   Add heat generation by frictional energy dissipation between particles, add option to solve heat generation and conduction in a given frequency of time steps (!1127)
   A virtual method Shape::getVolume() is now defined, aimed at giving the volume value for any kind of Shape (effective for only some of them at the moment) (!1119)
   Revert Simplify() function in computation of Polyhedra contact geometry, but use different method for coplanarity detection.
+  Using CGAL-native methods in some Polyhedra transformations and using infinity while initializibg Polyhedra AABB (!1135)
 
 Testing & Continuous Integration
 ********************************
