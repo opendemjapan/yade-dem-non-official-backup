@@ -9,6 +9,7 @@ Bug Fixes
   Removing redundant declaration of young parameter in PolyhedraMat (!1099).
   Fix Archlinux compilation (!1109)
   Fix a bug that would make PFV solver crash with too many spheres(!1113)
+  Fix information leakage between polyhedra interactions that was caused by 'shearForce' declaration in the 'Law2_PolyhedraGeom_PolyhedraPhys_Volumetric' class (!1131)
 
 Code Formatting & Organization
 ******************************
@@ -27,6 +28,8 @@ Documentation & Comments
   Add new literature (!1116)
   Mention the YADE_CLASS_BASE_DOC_ATTRS_DEPREC_INIT_CTOR_PY macro in the docs
   Improve README wording: grammar, capitalization (C++/Python), hyphenation, clearer link labels
+  Removing a typo in spherical orientation time integration (!1133)
+  Add comment to the documentation (and README of checks) recommending against using O.pause() in check scripts (!1131)
 
 Examples
 ********
@@ -44,6 +47,8 @@ Alpha shapes
 Clumps
 ------
 
+  Clump generation algorithms of Fathipour2025 (!1129)
+
 Fluid & thermal & particle saturation
 -------------------------------------
 
@@ -58,9 +63,12 @@ LevelSet & Volume-interacting LevelSet
   New rendering options to display LevelSet surface nodes and surface (!1117)
   Uncoupling Ig2*MultiScGeom from Ip2 operations for easier inclusion of new Multi*Phys (!1118)
   Introduce MultiViscElPhys, Ip2_ViscElMat_ViscElMat_MultiViscElPhys, and Law2_MultiScGeom_MultiViscElPhys_Basic
+  LevelSet.binarize() for a binary image version of a LevelSet shape (!1129)
 
 Polyhedra / Facets
 ------------------
+  New polyhedra check (checking if shearForce in one interaction affects another) (!1131)
+  New polyhedra check (checking for 'jumpy' poluhedra in a simplified drum simulation) (!1134)
 
 PotentialParticles / Blocks
 ---------------------------
@@ -79,6 +87,8 @@ Packaging & Build Improvements
   Add Debian forky as new supported distribution: build/test/check jobs, deb packages.
   Switch documentation (sphinx/html/pdf/epub) and website pages generation to Debian forky image.
   Allow OpenMPI to run inside CI root containers by auto-setting OMPI/PRTE *_ALLOW_RUN_AS_ROOT vars (minimal change in initialize()).
+  Fix detection of eigen 5.0.0, fix #384 (!1130)
+  Enable -Wmaybe-uninitialized useful compiler error. This should be really helpful (!1132)
 
 Small Enhancements
 ******************

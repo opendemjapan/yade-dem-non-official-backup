@@ -212,9 +212,13 @@ template <typename containedType> struct custom_vector_from_seq {
 		int                         l = PySequence_Size(obj_ptr);
 		if (l < 0) abort(); /*std::cerr<<"l="<<l<<"; "<<typeid(containedType).name()<<std::endl;*/
 		v->reserve(l);
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wpragmas"
+#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
 		for (int i = 0; i < l; i++) {
 			v->push_back(boost::python::extract<containedType>(PySequence_GetItem(obj_ptr, i)));
 		}
+#pragma GCC diagnostic pop
 		data->convertible = storage;
 	}
 };
@@ -382,6 +386,7 @@ try {
 	//boost::python::to_python_converter<std::list<shared_ptr<Functor     > >, y::custom_list_to_list<shared_ptr<Functor> > >();
 	//boost::python::to_python_converter<std::list<shared_ptr<Functor     > >, y::custom_list_to_list<shared_ptr<Functor> > >();
 	boost::python::to_python_converter<std::vector<std::vector<std::vector<y::Real>>>, y::custom_vvvector_to_list<y::Real>>(); // eg for LevelSet.distField
+	boost::python::to_python_converter<std::vector<std::vector<std::vector<int>>>, y::custom_vvvector_to_list<int>>();         // eg, LevelSet.binarize()
 	// register the reciprocal conversion Python -> C++
 	y::custom_vvector_from_llist<y::Real>();
 	y::custom_vvvector_from_lllist<y::Real>();
@@ -422,7 +427,7 @@ try {
 		VECTOR_SEQ_CONV(shared_ptr<Interaction>);
 		VECTOR_SEQ_CONV(shared_ptr<ScGeom>);    // MultiScGeom.contacts
 		VECTOR_SEQ_CONV(shared_ptr<FrictPhys>); // MultiFrictPhys.contacts
-		VECTOR_SEQ_CONV(shared_ptr<IPhys>); // MultiPhys.contacts
+		VECTOR_SEQ_CONV(shared_ptr<IPhys>);     // MultiPhys.contacts
 #ifdef YADE_BODY_CALLBACK
 		VECTOR_SEQ_CONV(shared_ptr<BodyCallback>);
 #endif
