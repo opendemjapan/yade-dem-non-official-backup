@@ -7,6 +7,7 @@
 *************************************************************************/
 
 #include <lib/base/Math.hpp>
+#include <lib/base/LoggingUtils.hpp> // LOG_WARN_ONCE
 #include <lib/high-precision/Constants.hpp>
 #include <lib/serialization/EnumSupport.hpp>
 #include <core/Clump.hpp>
@@ -375,7 +376,10 @@ void NewtonIntegrator::leapfrogAsphericalRotateOmelyan_1998(State* state, const 
 	//if(scene->isPeriodic && homoDeform) {state->angVel+=dSpin;}
 	Matrix3r A = state->ori.conjugate().toRotationMatrix(); // rotation matrix from global to local r.f.
 	Vector3r w = A * state->angVel;                         // local angular velocity at time n
-	if (densityScaling) w *= state->densityScaling;
+	if (densityScaling) {
+		w *= state->densityScaling;
+		LOG_WARN_ONCE("Using NewtonIntegrator density scaling together with Omelyan1998 time integration algorithm shall currently be considered as highly experimental");
+	}
 	Vector3r       ww  = w;              // auxiliar vector
 	const Vector3r II  = state->inertia; // auxiliar Inertia tensor vector
 	const Vector3r tau = A * M;          // Torque in the local reference frame

@@ -485,6 +485,8 @@ Finally, we compute the next orientation $\next{q}$ by rotation composition
 
 .. math:: \next{q}=\Delta q\curr{q}.
 
+.. _orientation_aspherical:
+
 Orientation (aspherical)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 Integrating the rotation of aspherical particles is considerably more complicated than their position, as their local reference frame is not inertial. Rotation of rigid body in the local frame, where inertia matrix $\mat{I}$ is diagonal, is described in the continuous form by Euler's equations ($i\in\{1,2,3\}$ and $i$, $j$, $k$ are subsequent indices):
@@ -493,7 +495,7 @@ Integrating the rotation of aspherical particles is considerably more complicate
 
 Due to the presence of both $\vec{\omega}$ and $\dot{\vec{\omega}}$, the equation cannot be solved using the standard leapfrog algorithm (that was the case for translational motion and also for the spherical bodies' rotation where this equation reduced to $\vec{T}=\mat{I}\dot{\vec{\omega}}$). The different integration algorithms for non-spherical particles can be selected using the :yref:`NewtonIntegrator.rotAlgorithm` argument of the :yref:`NewtonIntegrator`. 
 
-The default algorithm and the most accurate one was proposed by [delValle2023]_. The algorithm uses a leapfrog formulation that conserves the norm of the quaternion. [Omelyan1998]_, a more general version of [Omelyan1999]_ algorithm, is also implemented. Previously, YADE used the algorithm described by [Allen1989]_ (pg. 84--89) and designed by [Fincham1992]_ for molecular dynamics problems; it consists of extending the leapfrog algorithm by mid-step/on-step estimators of quantities known at on-step/mid-step points in the basic formulation. Although it has received criticism and more precise algorithms were known ([Omelyan1999]_, [Neto2006]_, [Johnson2008]_), this algorithm is implemented in Yade for its relative simplicity.
+The default algorithm and the most accurate one was proposed by [delValle2023]_. The algorithm uses a leapfrog formulation that conserves the norm of the quaternion. [Omelyan1998]_, a more general version of [Omelyan1999]_ algorithm, is also implemented. Previously, YADE used the algorithm described by [Allen1989]_ (pg. 84--89) and designed by [Fincham1992]_ for molecular dynamics problems; it consists of extending the leapfrog algorithm by mid-step/on-step estimators of quantities known at on-step/mid-step points in the basic formulation. Although it has received criticism and more precise algorithms were known (such as the previous [Omelyan1999]_ or also [Neto2006]_, [Johnson2008]_), this algorithm had been implemented in Yade for its relative simplicity.
 
 .. Finchman: Leapfrog Rotational Algorithms: http://www.informaworld.com/smpp/content~content=a756872469&db=all
     Schvanberg: Leapfrog Rotational Algorithms: http://www.informaworld.com/smpp/content~content=a914299295&db=all
@@ -603,7 +605,7 @@ In the same way as the last algorithm, it is a third-order approximation, and th
 Fincham Algorithm
 """""""""""""""""""""""""""
 
-Unlike the other two algorithms, [Fincham1992]_ does not conserve the norm of the quaternion, which is thus automatically re-normalized at every time step, regardless of :yref:`NewtonIntegrator.normalizeEvery`. This algorithm is second-order and goes as follows: first, we estimate the current angular momentum and compute the current local angular velocity:
+Unlike the other two algorithms, [Fincham1992]_ does not conserve the norm of the quaternion, which is thus automatically re-normalized at every time step, regardless of :yref:`NewtonIntegrator.normalizeEvery`. This algorithm is second-order and, unlike the two other, makes a direct use of angular momentum to deduce angular velocity in a second step. Because of this, its usage requires to assign :yref:`angular momentum<State.angMom>` instead of angular velocity if an initial rotational movement is to be defined for a :yref:`dynamic<Body.dynamic>` body (see also :ref:`InitialAngularVelocity`). It namely goes as follows: first, we estimate the current angular momentum and compute the current local angular velocity:
 
 .. math::
     :nowrap:
