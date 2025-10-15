@@ -487,8 +487,10 @@ void NewtonIntegrator::set_densityScaling(bool dsc)
 }
 
 
-// http://www.euclideanspace.com/physics/kinematics/angularvelocity/QuaternionDifferentiation2.pdf
+// http://www.euclideanspace.com/physics/kinematics/angularvelocity/QuaternionDifferentiation2.pdf, Eq. (17)
 Quaternionr NewtonIntegrator::DotQ(const Vector3r& angVel, const Quaternionr& Q)
+// Returns time derivative of our orientation quaternion, with angVel including the coefficients of angular velocity in body frame
+// See also Eq. (6b-c) of Fincham1992
 {
 	Quaternionr dotQ;
 	dotQ.w() = (-Q.x() * angVel[0] - Q.y() * angVel[1] - Q.z() * angVel[2]) / 2;
