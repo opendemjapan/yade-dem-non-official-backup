@@ -14,6 +14,9 @@ import pandas as pd
 from yade import ymport, polyhedra_utils, export, plot
 import numpy as np
 #####################   0. HELPER FUNCTIONS  #####################
+global lastExportTime 
+lastExportTime = -0.1
+exportInterval = 0.1
 
 def controller(startTime, simulatedTime):
     if rotation.dead and O.time>startTime:
@@ -23,19 +26,40 @@ def controller(startTime, simulatedTime):
         O.pause()
         plot.saveDataTxt(outputDir+'/plot-data-rotatingDrum-case_{:s}.txt'.format(case))
         export.textPolyhedra(outputDir+'/polyhedra_pos_after_mixing-case_{:s}.txt'.format(case))
-    contactsNumber = 0
-    overlapVolume = 0
+    contactsNumberParticles = 0
+    overlapVolumeParticles = 0
+    contactsNumberParticlesWall = 0
+    overlapVolumeParticlesWall = 0
     for ii in O.interactions:
         if ii.isReal:
             b1 = O.bodies[ii.id1]
             b2 = O.bodies[ii.id2]
             # extra check for polyhedra overlap, because many interactions persist that have zero force but large overlap volume (actually not overlapping polyhedra).
             if polyhedra_utils.do_Polyhedras_Intersect(b1.shape,b2.shape,b1.state,b2.state):
-                contactsNumber += 1
-                if not(scGeom):
-                    overlapVolume += ii.geom.penetrationVolume
-    plot.addData(time = O.time, contactsNumber = contactsNumber, overlapVolume = overlapVolume)
-
+                if b1.material.id == Steel_id or b2.material.id == Steel_id:
+                    contactsNumberParticlesWall += 1
+                    if not(scGeom):
+                        overlapVolumeParticlesWall += ii.geom.penetrationVolume
+                else:
+                    contactsNumberParticles += 1
+                    if not(scGeom):
+                        overlapVolumeParticles += ii.geom.penetrationVolume                
+    plot.addData(time = O.time, contactsNumberParticles = contactsNumberParticles, overlapVolumeParticles = overlapVolumeParticles,
+    contactsNumberParticlesWall = contactsNumberParticlesWall, overlapVolumeParticlesWall = overlapVolumeParticlesWall)
+    
+    ### exporting positions
+    global lastExportTime 
+    if O.time >= lastExportTime + exportInterval:
+        lastExportTime = O.time
+        df = pd.DataFrame(columns = ['BID','MatID','x','y','z','vx','vy','vz'])
+        for b in O.bodies:
+            if isinstance(b.shape, Polyhedra) and b.material.id != Steel_id:
+                x,y,z = b.state.pos
+                vx,vy,vz = b.state.vel
+                df_tmp = pd.DataFrame({'BID':[b.id],'MatID':[b.material.id],'x':[x],'y':[y],'z':[z],'vx':[vx],'vy':[vy],'vz':[vz]})
+                df = pd.concat([df,df_tmp])
+        df.to_csv(outputDir +'/rotatingDrum-case_{:s}_{:s}_time_{:.1f}s_v6.csv'.format(case, 'ScGeom' if scGeom else 'volumetric',O.time))
+        
 #####################   1. INPUT/OUTPUT  #####################
 
 
@@ -45,7 +69,7 @@ inputDir = home_dir + '/tmp/inputData'
 outputDir = home_dir + '/tmp/outputData'
 
 # ScGeom or Volumetric
-scGeom = True
+scGeom = False
 
 if scGeom:
 	Ig2 = Ig2_Polyhedra_Polyhedra_ScGeom()
@@ -79,7 +103,7 @@ smallEdge = 0.161184 * 0.01# edge of smaler cubes provided by Nicolin G in cm (s
 #####################   2. YADE PART  #####################
 ############ settings
 case = 'A' # 'A' regular cubes, 'B' truncated
-exporter = export.VTKExporter(outputDir+'/rotatingDrum-case_{:s}_{:s}_v5'.format(case, 'ScGeom' if scGeom else 'volumetric'))
+exporter = export.VTKExporter(outputDir+'/rotatingDrum-case_{:s}_{:s}_v6'.format(case, 'ScGeom' if scGeom else 'volumetric'))
 angularVelocity = 2 * pi
 startTime = 0.2
 simulatedTime = 3
@@ -167,7 +191,7 @@ O.engines = [
                 ],
                 [Law2],
         ),
-        NewtonIntegrator(damping=0.05, gravity=[0, 0, -9.81], label="newton"),
+        NewtonIntegrator(damping=0.0, gravity=[0, 0, -9.81], label="newton"),
         RotationEngine(
                 dead=1, rotateAroundZero=True, zeroPoint=(0, 0, 0), rotationAxis=(0, 1, 0), angularVelocity=angularVelocity, ids=drum_ids, label='rotation'
         ),
@@ -247,7 +271,7 @@ for i in range(smalerLimitN):
     color = (1,0,0)
     half_d = smallEdge / 2
     v = [vv * half_d + pos for vv in cube_vertices]
-    p = polyhedra_utils.polyhedra(material = O.materials[M1_id], v = v, color = color)
+    p = polyhedra_utils.polyhedra(material = O.materials[M2_id], v = v, color = color)
     p.state.ori = ori
     poly += [p]
     
@@ -255,8 +279,8 @@ O.bodies.append(poly)
 
 collider.verletDist = 0 # 
 
-#O.dt=0.8*PWaveTimeStep()
-O.dt = 2.0e-6
+O.dt=0.8*PWaveTimeStep()
+#O.dt = 2.0e-6
 
 
 ############## run 
