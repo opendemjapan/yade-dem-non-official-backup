@@ -21,11 +21,11 @@ exportInterval = 0.1
 def controller(startTime, simulatedTime):
     if rotation.dead and O.time>startTime:
         rotation.dead = False
-        export.textPolyhedra(outputDir+'/polyhedra_pos_after_settlement-case_{:s}.txt'.format(case))
+        export.textPolyhedra(outputDir+'/polyhedra_pos_after_settlement-case_{:s}_{:s}.txt'.format(case,sim_suffix))
     if O.time > startTime + simulatedTime:
         O.pause()
-        plot.saveDataTxt(outputDir+'/plot-data-rotatingDrum-case_{:s}.txt'.format(case))
-        export.textPolyhedra(outputDir+'/polyhedra_pos_after_mixing-case_{:s}.txt'.format(case))
+        plot.saveDataTxt(outputDir+'/plot-data-rotatingDrum-case_{:s}_{:s}.txt'.format(case,sim_suffix))
+        export.textPolyhedra(outputDir+'/polyhedra_pos_after_mixing-case_{:s}_{:s}.txt'.format(case,sim_suffix))
     contactsNumberParticles = 0
     overlapVolumeParticles = 0
     contactsNumberParticlesWall = 0
@@ -58,7 +58,7 @@ def controller(startTime, simulatedTime):
                 vx,vy,vz = b.state.vel
                 df_tmp = pd.DataFrame({'BID':[b.id],'MatID':[b.material.id],'x':[x],'y':[y],'z':[z],'vx':[vx],'vy':[vy],'vz':[vz]})
                 df = pd.concat([df,df_tmp])
-        df.to_csv(outputDir +'/rotatingDrum-case_{:s}_{:s}_time_{:.1f}s_v6.csv'.format(case, 'ScGeom' if scGeom else 'volumetric',O.time))
+        df.to_csv(outputDir +'/rotatingDrum-case_{:s}_{:s}_time_{:.1f}s_{:s}.csv'.format(case, 'ScGeom' if scGeom else 'volumetric',O.time,sim_suffix))
         
 #####################   1. INPUT/OUTPUT  #####################
 
@@ -68,8 +68,10 @@ home_dir = os.path.expanduser("~") # create input and output data in user homme 
 inputDir = home_dir + '/tmp/inputData'
 outputDir = home_dir + '/tmp/outputData'
 
+sim_suffix = 'v7'
+
 # ScGeom or Volumetric
-scGeom = False
+scGeom = True
 
 if scGeom:
 	Ig2 = Ig2_Polyhedra_Polyhedra_ScGeom()
@@ -103,9 +105,9 @@ smallEdge = 0.161184 * 0.01# edge of smaler cubes provided by Nicolin G in cm (s
 #####################   2. YADE PART  #####################
 ############ settings
 case = 'A' # 'A' regular cubes, 'B' truncated
-exporter = export.VTKExporter(outputDir+'/rotatingDrum-case_{:s}_{:s}_v6'.format(case, 'ScGeom' if scGeom else 'volumetric'))
+exporter = export.VTKExporter(outputDir+'/rotatingDrum-case_{:s}_{:s}_{:s}'.format(case, 'ScGeom' if scGeom else 'volumetric',sim_suffix))
 angularVelocity = 2 * pi
-startTime = 0.2
+startTime = 0.35
 simulatedTime = 3
 
 largerLimitN = -1# limit the number of the larger particles for testing purposes // set -1 to disable
@@ -131,17 +133,21 @@ frictionAngle = np.arctan(0.4)
 # Hence, in the case of linear law, I will just use decreased stiffness young_small = young_big * (size_small/size_big) ** 0.5
 # For 1-cm cube I calibrated the model with 'cubeStiffness.py' file. The required young is 0.8e9
 young_calibrated = 0.8e9# calibrated for 1 cm cube
+if scGeom:
+    young_calibrated *= 0.015 # I know this factor from calibration
 young_m1 = young_calibrated * (0.322441 / 1) ** 0.5
 young_m2 = young_calibrated * (0.161184  / 1) ** 0.5
 young_steel = young_m1 * 10
+
+### 
 
 ######### Materials
 
 
 if scGeom:
-    M1_id = O.materials.append(ViscElMat(young=1e9, poisson=0.3, en=0.73, et=0.73, frictionAngle=frictionAngle, density=2500, label='M1'))
-    M2_id = O.materials.append(ViscElMat(young=1e9, poisson=0.3, en=0.73, et=0.73, frictionAngle=frictionAngle, density=2500, label='M2'))
-    Steel_id = O.materials.append(ViscElMat(young=10e9, poisson=0.3, en=0.73, et=0.73, frictionAngle=frictionAngle, density=7850, label='Steel'))
+    M1_id = O.materials.append(ViscElMat(young=young_m1, poisson=0.3, en=0.73, et=0.73, frictionAngle=frictionAngle, density=2500, label='M1'))
+    M2_id = O.materials.append(ViscElMat(young=young_m2, poisson=0.3, en=0.73, et=0.73, frictionAngle=frictionAngle, density=2500, label='M2'))
+    Steel_id = O.materials.append(ViscElMat(young=young_steel, poisson=0.3, en=0.73, et=0.73, frictionAngle=frictionAngle, density=7850, label='Steel'))
 
 else:
     M1_id = O.materials.append(PolyhedraMat(young=young_m1, poisson=0.3, density=density, frictionAngle = frictionAngle, label='M1')) 
@@ -196,7 +202,7 @@ O.engines = [
                 dead=1, rotateAroundZero=True, zeroPoint=(0, 0, 0), rotationAxis=(0, 1, 0), angularVelocity=angularVelocity, ids=drum_ids, label='rotation'
         ),
         PyRunner(command = "exporter.exportPolyhedra(what = {'col':'b.shape.color','m':'b.state.mass', 'vel':'b.state.vel'})", virtPeriod = 0.05, initRun = True),
-        PyRunner(command = "controller(startTime = startTime, simulatedTime = simulatedTime)", virtPeriod = 0.01, initRun = True)
+        PyRunner(command = "controller(startTime = startTime, simulatedTime = simulatedTime)", virtPeriod = 0.05, initRun = True)
 ]
 
 # -------------------------------------------------------------------- #
@@ -279,8 +285,11 @@ O.bodies.append(poly)
 
 collider.verletDist = 0 # 
 
-O.dt=0.8*PWaveTimeStep()
-#O.dt = 2.0e-6
+if scGeom:
+    O.dt = 8.0e-6
+else:
+    O.dt=0.8*PWaveTimeStep()
+#O.dt = 8.0e-6
 
 
 ############## run 

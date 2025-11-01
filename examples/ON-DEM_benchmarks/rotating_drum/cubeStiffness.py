@@ -4,12 +4,32 @@ from yade import plot, polyhedra_utils
 a = 0.01 # dimension of the sample cuboid
 power = 1# power in the constitutive law
 v = 0.0001 # loading velocity
+
+# other settings
+
+# ScGeom or Volumetric
+scGeom = True
+
+if scGeom:
+	Ig2 = Ig2_Polyhedra_Polyhedra_ScGeom()
+	Ip2 = Ip2_ViscElMat_ViscElMat_ViscElPhys()
+	Law2 = Law2_ScGeom_ViscElPhys_Basic()
+else:
+    Ig2 = Ig2_Polyhedra_Polyhedra_PolyhedraGeom()
+    Ip2 = Ip2_PolyhedraMat_PolyhedraMat_PolyhedraPhys()
+    Law2 = Law2_PolyhedraGeom_PolyhedraPhys_Volumetric()
+    
 ########## MATERIALS
 # I don't prescribe here any properties, default values can be found here: https://yade-dem.org/doc/yade.wrapper.html?highlight=polyhedra#yade.wrapper.PolyhedraMat
 # But we will also try to measure it.
-M1 = PolyhedraMat(label = 'M1')
-M1_id = O.materials.append(M1)
-M1.young = 0.8e9
+if scGeom:
+    M1 = ViscElMat(en=0.73, et=0.73,label = 'M1')
+    M1_id = O.materials.append(M1)
+    M1.young = 0.8e9 * 0.015# i know this factor 0.015 from calibration
+else:
+    M1 = PolyhedraMat(label = 'M1')
+    M1_id = O.materials.append(M1)
+    M1.young = 0.8e9
 ########## FUNCTIONS
 def addData():
     fz1 = O.forces.f(bottom_plate_id)[2]
@@ -49,9 +69,11 @@ O.engines=[
      ForceResetter(),
      InsertionSortCollider([Bo1_Polyhedra_Aabb()]),
      InteractionLoop(
-            [Ig2_Polyhedra_Polyhedra_PolyhedraGeom()], 
-            [Ip2_PolyhedraMat_PolyhedraMat_PolyhedraPhys()],
-            [Law2_PolyhedraGeom_PolyhedraPhys_Volumetric(volumePower=power)]
+                [Ig2],
+                [
+                        Ip2
+                ],
+                [Law2],
      ),
      NewtonIntegrator(),
      PyRunner(command='addData()', iterPeriod = 100),
@@ -65,6 +87,9 @@ plot.plot()
 ######## set time step and run
 ### this function may is not present yes in your version, hence I will set the step manually.
 #O.dt = 0.5*polyhedra_utils.PWaveTimeStepPoly()
-O.dt = 0.1*PWaveTimeStep()
+if scGeom:
+    O.dt = 0.001*PWaveTimeStep()
+else:
+    O.dt = 0.1*PWaveTimeStep()
 
-O.run()
+#O.run()
