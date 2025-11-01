@@ -201,7 +201,7 @@ O.engines = [
         RotationEngine(
                 dead=1, rotateAroundZero=True, zeroPoint=(0, 0, 0), rotationAxis=(0, 1, 0), angularVelocity=angularVelocity, ids=drum_ids, label='rotation'
         ),
-        PyRunner(command = "exporter.exportPolyhedra(what = {'col':'b.shape.color','m':'b.state.mass', 'vel':'b.state.vel'})", virtPeriod = 0.05, initRun = True),
+        #PyRunner(command = "exporter.exportPolyhedra(what = {'col':'b.shape.color','m':'b.state.mass', 'vel':'b.state.vel'})", virtPeriod = 0.05, initRun = True),
         PyRunner(command = "controller(startTime = startTime, simulatedTime = simulatedTime)", virtPeriod = 0.05, initRun = True)
 ]
 
