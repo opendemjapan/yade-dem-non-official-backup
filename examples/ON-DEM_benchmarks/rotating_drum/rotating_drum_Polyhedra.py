@@ -68,10 +68,10 @@ home_dir = os.path.expanduser("~") # create input and output data in user homme 
 inputDir = home_dir + '/tmp/inputData'
 outputDir = home_dir + '/tmp/outputData'
 
-sim_suffix = 'v7'
+sim_suffix = 'v8'
 
 # ScGeom or Volumetric
-scGeom = True
+scGeom = False
 
 if scGeom:
 	Ig2 = Ig2_Polyhedra_Polyhedra_ScGeom()
