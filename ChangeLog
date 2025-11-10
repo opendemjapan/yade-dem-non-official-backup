@@ -34,6 +34,7 @@ Documentation & Comments
   Add comment to the documentation (and README of checks) recommending against using O.pause() in check scripts (!1131)
   Doc updates about aspherical time integration of rotations (!1137)
   Clarify documentation of shear deformation, typo and layout fixes (!1139)
+  TriaxialStressController doc updates regarding axes numbering and max_vel (!1141)
 
 Examples
 ********
