@@ -35,6 +35,7 @@ Documentation & Comments
   Doc updates about aspherical time integration of rotations (!1137)
   Clarify documentation of shear deformation, typo and layout fixes (!1139)
   TriaxialStressController doc updates regarding axes numbering and max_vel (!1141)
+  Removing invalid escape sequences from command-line documentation, and some Launchpad mention (!1142)
 
 Examples
 ********
