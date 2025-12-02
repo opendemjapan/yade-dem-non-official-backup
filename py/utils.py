@@ -480,6 +480,7 @@ def levelSetBody(
         smearCoeff=1.5,
         nSurfNodes=102,
         surfNodes=[],
+		areaNodes=[],
         nodesPath=2,
         nodesTol=50,
         n_neighborsNodes=-1,
@@ -505,6 +506,7 @@ def levelSetBody(
 	:param int nSurfNodes: number of requested :yref:`surface nodes<LevelSet.surfNodes>` when ray tracing them (number of rays, actually), passed to the corresponding argument of :yref:`LevelSet.rayTraceSurfNodes` together with *nodesPath* and *nodesTol* (exclusive of *surfNodes*)
 	:param int nodesPath: path for ray tracing the :yref:`surface nodes<LevelSet.surfNodes>`, passed to the corresponding argument of :yref:`LevelSet.rayTraceSurfNodes` (has to be used exclusive of *surfNodes*)
 	:param list surfNodes: :yref:`surface nodes<LevelSet.surfNodes>` as a list of Vector3r for a direct assignment of those, instead of ray tracing them while using *nSurfNodes* and *nodesPath* (a non-empty *surfNodes* is actually enough to bypass ray tracing and those other attributes and trigger direct assignment)
+	:param list areaNodes: :yref:`surface nodes<LevelSet.areaNodes>` as a list of positive doubles for a direct assignment of surface area associated with each surface node.
 	:param Real nodesTol: tolerance while ray tracing the :yref:`surface nodes<LevelSet.surfNodes>` (and not assigning them with *surfNodes*), passed to to the corresponding argument of :yref:`LevelSet.rayTraceSurfNodes`
 	:param int n_neighborsNodes: passed to :yref:`LevelSet.n_neighborsNodes` for an optimized contact search in :yref:`Ig2_LevelSet_LevelSet_LSnodeGeom`
 	:param Quaternion orientation: the initial orientation of the body
@@ -573,6 +575,8 @@ def levelSetBody(
 		b.shape.assignSurfNodes(surfNodes)
 	elif nSurfNodes > 0:
 		b.shape.rayTraceSurfNodes(nSurfNodes, nodesPath, nodesTol)
+	if len(areaNodes) > 0:
+		b.shape.assignAreaNodes(areaNodes)
 # And the VLS-DEM *AABE properties:
 	b.shape.hasAABE = hasAABE
 	b.shape.axesAABE = axesAABE

@@ -33,6 +33,15 @@ void LevelSet::assignSurfNodes(vector<Vector3r> givenNodes)
 	postProcessNodes();
 }
 
+void LevelSet::assignAreaNodes(vector<Real> givenAreas)
+{
+	areaNodes.clear();
+	areaNodes.resize(givenAreas.size());
+	for (unsigned int idx = 0; idx < givenAreas.size(); idx++) {
+		surfNodes[idx] = givenNodes[idx];
+	}
+}
+
 vector<vector<vector<int>>> LevelSet::binarize(bool surface)
 {
 	vector<vector<vector<int>>> boolGrid; // the 3D grid to return, full of 0 (outside) or 1

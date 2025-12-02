@@ -22,6 +22,7 @@ private:
 	int                         nVoxInside;
 	vector<Vector3r>            nodesOnRay; // computed in rayTrace
 	void                        assignSurfNodes(vector<Vector3r>);
+	void						assignAreaNodes(vector);
 	vector<vector<vector<int>>> binarize(bool);
 	void                        postProcessNodes(); // applies necessary operations (e.g., computing sphericity) after surfNodes is filled
 	void                        init();             // compute nVoxInside, center, volume, and inertia
@@ -61,6 +62,7 @@ public:
 		((vector< vector< vector<Real> > >,distField,,Attr::readonly,"The signed (< 0 when inside) distance-to-surface function as a discrete scalar field on :yref:`lsGrid<LevelSet.lsGrid>`, with `distField[i][j][k]` corresponding to `lsGrid.gridPoint(i,j,k)`. From Python, slice this multi-dimensional list with care: while `distField[i][:][:]` corresponds to values on a x-cst plane, `distField[:][:][k]` is not at z-constant (use `[[distField[i][j][k] for j in ..] for i in ..]` instead)"))
 		((vector<Vector3r>,corners,,Attr::readonly,"The 8 corners of an axis-aligned bounding box, in local axes. It is computed once for all by :yref:`Bo1_LevelSet_Aabb` and used by the same Functor to get :yref:`Body.bound`."))
 		((vector<Vector3r>,surfNodes,,Attr::readonly,"Surface discretization in terms of (a list of) nodes, for the master-slave refined contact treatment in :yref:`Ig2_LevelSet_LevelSet_ScGeom`, previously coined boundNodes in [Duriez2021b]_. Expressed in local frame.")) // NB: just nodes as a name would "conflict" with many PFacet variables
+		((vector<Real>,areaNodes,,Attr::readonly,"Surface area values associated to each node. Same order as surfNodes list."))
 		((vector<vector<int>>,neighborsNodes,,Attr::readonly,"Denoting :yref:`n_neighborsNodes<LevelSet.n_neighborsNodes>` as $N$, neighborsNodes[i] is a $N+1$ elements iterable with i as the first item, then the indices of the $N$ closest neighbor nodes for every surface node i, ordered by increasing distance wrt to i."))
 		((int,n_neighborsNodes,-1,,"How many closest nodes we want to store for every one in :yref:`neighborsNodes<LevelSet.neighborsNodes>` (i.e., the $N$ therein). A negative value leaves the latter uncomputed i.e. empty"))
 		((Real,sphericity,-1,Attr::readonly,"Shape sphericity computed from boundary nodes and assuming both largest inscribed sphere and smallest circumscribed sphere have the origin (of local axes) as center."))
@@ -96,6 +98,7 @@ public:
 		.def("distance",&LevelSet::distance,(boost::python::arg("pt"),boost::python::arg("unbound")=false),"Distance to surface at *pt*, with pt being expressed in the local frame. The 'unbound' flag (if True) allows the computation of distance values outside of the :yref:`grid<LevelSet.lsGrid>` extents, which otherwise returns NaN together with an error.")
 		.def("normal",&LevelSet::normal,(boost::python::arg("pt"),boost::python::arg("unbound")=false),"Unit normal vector to the surface, at some pt. Local frame applies to both output normal and input pt. Has an 'unbound' flag signaling whether to allow (if True) the computation of the normal outside of the :yref:`grid<LevelSet.lsGrid>` extents.")
 		.def("assignSurfNodes",&LevelSet::assignSurfNodes,(boost::python::arg("nodes")),"Assigns given *nodes* (as a list of Vector3r points conforming local frame) to :yref:`surfNodes<LevelSet.surfNodes>`, erasing pre-existing ones if any.")
+		.def("assignAreaNodes",&LevelSet::assignAreaNodes,(boost::python::arg("areas")),"Assigns given *areas* to nodes (as a list of positive doubles) to :yref:`surfNodes<LevelSet.areaNodes>`, erasing pre-existing values if any.")
 		.def("rayTrace",&LevelSet::rayTrace,(boost::python::arg("ray"),boost::python::arg("nodesTol")=50),"Performs one ray tracing along *ray* (to be given in cartesian coordinates, see spher2cart() if a conversion is useful from spherical ones; norm should not matter) and returns the obtained surface points (without modifying :yref:`surfNodes<LevelSet.surfNodes>`). Argument *nodesTol* has the same meaning as in :yref:`rayTraceSurfNodes<LevelSet.rayTraceSurfNodes>`, see therein. Provided for debugging or shape analysis purposes.")
 		.def("rayTraceSurfNodes",&LevelSet::rayTraceSurfNodes, (boost::python::arg("nSurfNodes")=102, boost::python::arg("nodesPath")=2, boost::python::arg("nodesTol") = 50),R"""(Defines all surface nodes (i.e., :yref:`surfNodes<LevelSet.surfNodes>`) by ray tracing, erasing pre-existing ones if any, according to given arguments
 
