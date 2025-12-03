@@ -22,7 +22,7 @@ private:
 	int                         nVoxInside;
 	vector<Vector3r>            nodesOnRay; // computed in rayTrace
 	void                        assignSurfNodes(vector<Vector3r>);
-	void						assignAreaNodes(vector);
+	void						assignAreaNodes(vector<Real>);
 	vector<vector<vector<int>>> binarize(bool);
 	void                        postProcessNodes(); // applies necessary operations (e.g., computing sphericity) after surfNodes is filled
 	void                        init();             // compute nVoxInside, center, volume, and inertia
