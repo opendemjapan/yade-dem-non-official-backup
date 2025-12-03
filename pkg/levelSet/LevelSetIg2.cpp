@@ -323,12 +323,12 @@ bool Ig2_Wall_LevelSet_MultiScGeom::go(
 		if (distToNode > 0) LOG_ERROR("Unexpected case ! We obtained " << distToNode << " while waiting for a negative quantity");
 		if (force) LOG_WARN("force is true, let us think about that");
 		// from now on, we know this node is contacting
-		//Real rad((currNode - state2.pos - shift2).norm());
-		Real rad(lsSh->areaNodes[node]); // This is actually the node surface area
+		Real rad((currNode - state2.pos - shift2).norm());
 		ShopLS::handleTouchingNodeForMulti(
 		        geomMulti,
 		        physMulti,
 		        node,
+				lsSh->areaNodes[node],
 		        currNode - distToNode / 2. * normal, // middle of overlapping volumes, as usual
 		        -distToNode,
 		        rad,
@@ -851,6 +851,7 @@ bool Ig2_LevelSet_LevelSet_ScGeom::goSingleOrMulti(
 				        geomMulti,
 				        physMulti,
 				        node,
+						shS->areaNodes[node],
 				        contactNode
 				                + (id1isBigger ? -1 : 1) * distToNode / 2.
 				                        * normal // middle of overlapping volumes, as usual TODO: is this correct or do we apply twice the id1isBigger -1

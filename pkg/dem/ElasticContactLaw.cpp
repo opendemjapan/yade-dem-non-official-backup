@@ -67,11 +67,11 @@ bool Law2_ScGeom_FrictPhys_CundallStrack::go(shared_ptr<IGeom>& ig, shared_ptr<I
 			return false;
 	}
 	Real& un          = geom->penetrationDepth;
-	phys->normalForce = math::fabs(geom->radius1) * phys->kn * math::max(un, (Real)0) * geom->normal;
+	phys->normalForce = phys->kn * math::max(un, (Real)0) * geom->normal;
 
 	Vector3r&       shearForce = geom->rotate(phys->shearForce);
 	const Vector3r& shearDisp  = geom->shearIncrement();
-	shearForce -= math::fabs(geom->radius1) * phys->ks * shearDisp;
+	shearForce -= phys->ks * shearDisp;
 	Real maxFs = phys->normalForce.squaredNorm() * math::pow(phys->tangensOfFrictionAngle, 2);
 
 	if (!scene->trackEnergy && !traceEnergy) { //Update force but don't compute energy terms (see below))

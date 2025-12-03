@@ -119,9 +119,11 @@ void Ip2_FrictMat_FrictMat_MultiFrictPhys::go(const shared_ptr<Material>& mat1, 
 		if (multiFrictPhysPtr->contacts[idx]->getClassName() == "IPhys") { // this contacts[idx] item has just been created in Ig2::go
 			LOG_DEBUG("Contact at node " << multiFrictPhysPtr->nodesIds[idx] << " is detected by the Ip2 as being just created" << std::endl);
 			shared_ptr<FrictPhys> frictPhysPtr(new FrictPhys);
+			// For scaling the stiffness
+			Real nodeArea = multiFrictPhysPtr->nodesAreas[idx];
 			// Direct assignment of values of stiffnesses:
-			frictPhysPtr->kn = kn;
-			frictPhysPtr->ks = ks;
+			frictPhysPtr->kn = kn*nodeArea;
+			frictPhysPtr->ks = ks*nodeArea;
 			// Assignment of (tangent of) friction angle:
 			frictPhysPtr->tangensOfFrictionAngle = std::tan(frictAngle);
 			multiFrictPhysPtr->contacts[idx]     = frictPhysPtr;

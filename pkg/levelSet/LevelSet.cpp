@@ -537,7 +537,7 @@ void LevelSet::init_neighborsNodes()
 			        "We are establishing the list of the " << n_neighborsNodes << " closest nodes to node " << nodeI << " while only "
 			                                               << d_ijList[nodeI].size() << " interdistance could be established !");
 		}
-		neighborsNodes[nodeI].reserve(n_neighborsNodes + 1);
+		neighborsNodes[nodeI].reserve(n_neighborsinit_neighborsNodesNodes + 1);
 		neighborsNodes[nodeI].push_back(nodeI);
 		std::make_heap(d_ijList[nodeI].begin(), d_ijList[nodeI].end(), comp);
 		for (int neighbrIdx = 0; neighbrIdx < n_neighborsNodes;
@@ -666,6 +666,29 @@ Real LevelSet::getSurface(Real epsilon) const
 	if (cptr == cptrMax) LOG_ERROR("We reached " << cptrMax << " iterations wo converging to a limit surface value");
 	return surfNew;
 }
+
+void LevelSet::checkNodeAreas()
+{
+	// Compute surface area per node if normalisation is desired to create a convergent LS-DEM,
+	// where the number of nodes only affects the resolution of the interaction force and not the total force magnitude.
+	unsigned int nNodes = surfNodes.size();
+	if ( normalised && (nNodes != 0) ){
+		if (areaNodes.size() == 0){ // Compute normalisation if node areas not provided.
+			Real areaNode = getSurface(2.0*spac);
+			Real areaPerNode = areaNode / Real(nNodes);
+			areaNodes.resize(nNodes);
+			for (int i = 0; i < nNodes; i++) {
+				areaNodes[i] = areaPerNode;
+			}
+		} // Do nothing otherwise, node areas already provided.
+	}else{ // No normalisation.
+		areaNodes.resize(nNodes);
+		for (int i = 0; i < nNodes; i++) {
+			areaNodes[i] = 1.0;
+		}
+	}
+}
+
 void LevelSet::computeMarchingCubes()
 {
 	// Clear possible existing marching cube data
