@@ -324,7 +324,7 @@ bool Ig2_Wall_LevelSet_MultiScGeom::go(
 		if (force) LOG_WARN("force is true, let us think about that");
 		// from now on, we know this node is contacting
 		//Real rad((currNode - state2.pos - shift2).norm());
-		Real rad(lsSh->nodeAreas[node]); // This is actually the node surface area
+		Real rad(lsSh->areaNodes[node]); // This is actually the node surface area
 		ShopLS::handleTouchingNodeForMulti(
 		        geomMulti,
 		        physMulti,
