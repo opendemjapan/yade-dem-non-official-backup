@@ -38,7 +38,7 @@ void LevelSet::assignAreaNodes(vector<Real> givenAreas)
 	areaNodes.clear();
 	areaNodes.resize(givenAreas.size());
 	for (unsigned int idx = 0; idx < givenAreas.size(); idx++) {
-		surfNodes[idx] = givenAreas[idx];
+		areaNodes[idx] = givenAreas[idx];
 	}
 }
 
