@@ -364,9 +364,10 @@ void ShopLS::handleNonTouchingNodeForMulti(shared_ptr<MultiScGeom>& geomMulti, s
 		const auto distanceInItera(std::distance(geomMulti->nodesIds.begin(), findIt));
 		geomMulti->contacts.erase(geomMulti->contacts.begin() + distanceInItera);
 		geomMulti->nodesIds.erase(findIt);
-		geomMulti->nodesAreas.erase(findIt);
+		geomMulti->nodesAreas.erase(geomMulti->nodesAreas.begin() + distanceInItera);
 		physMulti->contacts.erase(physMulti->contacts.begin() + distanceInItera);
 		physMulti->nodesIds.erase(physMulti->nodesIds.begin() + distanceInItera);
+		physMulti->nodesAreas.erase(physMulti->nodesAreas.begin() + distanceInItera);
 	}
 }
 
@@ -396,6 +397,7 @@ void ShopLS::handleTouchingNodeForMulti(
 	} else { // that node was not contacting before
 		// we store the information of contact for that node in Multi* geom and phys:
 		physMulti->nodesIds.push_back(nodeIdx);
+		physMulti->nodesAreas.push_back(nodeArea);
 		geomMulti->nodesIds.push_back(nodeIdx);
 		geomMulti->nodesAreas.push_back(nodeArea);
 		// we then create a new ScGeom shared_ptr:

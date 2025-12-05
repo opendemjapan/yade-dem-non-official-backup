@@ -52,6 +52,7 @@ public:
 	Vector3r         getInertia();
 	Real             getSurface(Real epsilon = 1) const; // this one can be const-declared
 	Real             getSurface_epsilon(Real) const;     // handy function for getSurface
+	void			 checkNodeAreas();					 // For proper force normalisation
 	void             computeMarchingCubes();             // Compute the marching cube triangulation for the LS shape
 	vector<Vector3r> getMarchingCubeTriangles();         // Retrieve marching cube triangles
 	vector<Vector3r> getMarchingCubeNormals();           // Retrieve marching cube normals

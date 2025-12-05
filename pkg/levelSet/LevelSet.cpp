@@ -537,7 +537,7 @@ void LevelSet::init_neighborsNodes()
 			        "We are establishing the list of the " << n_neighborsNodes << " closest nodes to node " << nodeI << " while only "
 			                                               << d_ijList[nodeI].size() << " interdistance could be established !");
 		}
-		neighborsNodes[nodeI].reserve(n_neighborsinit_neighborsNodesNodes + 1);
+		neighborsNodes[nodeI].reserve(n_neighborsNodes + 1);
 		neighborsNodes[nodeI].push_back(nodeI);
 		std::make_heap(d_ijList[nodeI].begin(), d_ijList[nodeI].end(), comp);
 		for (int neighbrIdx = 0; neighbrIdx < n_neighborsNodes;
@@ -674,16 +674,17 @@ void LevelSet::checkNodeAreas()
 	unsigned int nNodes = surfNodes.size();
 	if ( normalised && (nNodes != 0) ){
 		if (areaNodes.size() == 0){ // Compute normalisation if node areas not provided.
+			Real spac  = lsGrid->spacing;
 			Real areaNode = getSurface(2.0*spac);
 			Real areaPerNode = areaNode / Real(nNodes);
 			areaNodes.resize(nNodes);
-			for (int i = 0; i < nNodes; i++) {
+			for (unsigned int i = 0; i < nNodes; i++) {
 				areaNodes[i] = areaPerNode;
 			}
 		} // Do nothing otherwise, node areas already provided.
 	}else{ // No normalisation.
 		areaNodes.resize(nNodes);
-		for (int i = 0; i < nNodes; i++) {
+		for (unsigned int i = 0; i < nNodes; i++) {
 			areaNodes[i] = 1.0;
 		}
 	}

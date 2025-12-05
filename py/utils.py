@@ -481,6 +481,7 @@ def levelSetBody(
         nSurfNodes=102,
         surfNodes=[],
 		areaNodes=[],
+		normalisation=True,
         nodesPath=2,
         nodesTol=50,
         n_neighborsNodes=-1,
@@ -577,7 +578,9 @@ def levelSetBody(
 		b.shape.rayTraceSurfNodes(nSurfNodes, nodesPath, nodesTol)
 	if len(areaNodes) > 0:
 		b.shape.assignAreaNodes(areaNodes)
-# And the VLS-DEM *AABE properties:
+	b.shape.normalisation = normalisation
+	b.shape.checkNodeAreas() # Make sure node areas are correct
+	# And the VLS-DEM *AABE properties:
 	b.shape.hasAABE = hasAABE
 	b.shape.axesAABE = axesAABE
 	return b
