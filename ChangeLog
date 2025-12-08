@@ -12,9 +12,6 @@ Bug Fixes
   Fix information leakage between polyhedra interactions that was caused by 'shearForce' declaration in the 'Law2_PolyhedraGeom_PolyhedraPhys_Volumetric' class (!1131)
   Fix the combined use of NewtonIntegrator.densityScaling and delValle2023 time integration algorithm (!1137)
   Provide lower half of stiffness tensor as well in getStressAndTangent() (!1139)
-  Fix the combined use of NewtonIntegrator.densityScaling and delValle2023 time integration algorithm (!1137)
-  Provide lower half of stiffness tensor as well in getStressAndTangent() (!1139)
-  Fix the combined use of NewtonIntegrator.densityScaling and delValle2023 time integration algorithm (!1137)
 
 Code Formatting & Organization
 ******************************
@@ -35,12 +32,6 @@ Documentation & Comments
   Improve README wording: grammar, capitalization (C++/Python), hyphenation, clearer link labels
   Removing a typo in spherical orientation time integration (!1133)
   Add comment to the documentation (and README of checks) recommending against using O.pause() in check scripts (!1131)
-  Doc updates about aspherical time integration of rotations (!1137)
-  Clarify documentation of shear deformation, typo and layout fixes (!1139)
-  TriaxialStressController doc updates regarding axes numbering and max_vel (!1141)
-  Removing invalid escape sequences from command-line documentation, and some Launchpad mention (!1142)
-  Clarify documentation of shear deformation, typo and layout fixes (!1139)
-  TriaxialStressController doc updates regarding axes numbering and max_vel (!1141)
   Doc updates about aspherical time integration of rotations (!1137)
   Clarify documentation of shear deformation, typo and layout fixes (!1139)
   TriaxialStressController doc updates regarding axes numbering and max_vel (!1141)
