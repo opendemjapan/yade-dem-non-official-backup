@@ -328,7 +328,7 @@ bool Ig2_Wall_LevelSet_MultiScGeom::go(
 		        geomMulti,
 		        physMulti,
 		        node,
-				lsSh->areaNodes[node],
+		        lsSh->areaNodes[node],
 		        currNode - distToNode / 2. * normal, // middle of overlapping volumes, as usual
 		        -distToNode,
 		        rad,

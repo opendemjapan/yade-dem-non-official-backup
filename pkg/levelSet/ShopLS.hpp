@@ -69,7 +69,7 @@ public:
 	        shared_ptr<MultiScGeom>&,
 	        shared_ptr<MultiPhys>&,
 	        int							   nodeIdx,
-			Real						   nodeArea,
+	        Real						   nodeArea,
 	        Vector3r                       ctctPt,
 	        Real                           un,
 	        Real                           rad1,
