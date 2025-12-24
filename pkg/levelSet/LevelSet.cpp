@@ -672,7 +672,7 @@ void LevelSet::checkNodeAreas()
 	// Compute surface area per node if normalisation is desired to create a convergent LS-DEM,
 	// where the number of nodes only affects the resolution of the interaction force and not the total force magnitude.
 	unsigned int nNodes = surfNodes.size();
-	if ( normalised && (nNodes != 0) ){
+	if ( normalisation && (nNodes != 0) ){
 		if (areaNodes.size() == 0){ // Compute normalisation if node areas not provided.
 			Real spac  = lsGrid->spacing;
 			Real areaNode = getSurface(2.0*spac);
