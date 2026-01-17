@@ -8,6 +8,7 @@
 # image: registry.gitlab.com/yade-dev/docker-yade:ubuntu20.04
 # image: registry.gitlab.com/yade-dev/docker-yade:ubuntu22.04
 # image: registry.gitlab.com/yade-dev/docker-yade:ubuntu24.04
+# image: registry.gitlab.com/yade-dev/docker-yade:ubuntu26.04
 # image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
 # image: registry.gitlab.com/yade-dev/docker-yade:debian-bookworm
 # image: registry.gitlab.com/yade-dev/docker-yade:debian-trixie
@@ -256,6 +257,17 @@ make_24_04:
       - build
     expire_in: 2 weeks
   image: registry.gitlab.com/yade-dev/docker-yade:ubuntu24.04
+
+make_26_04:
+  <<: *make_definition
+  <<: *artifacts_definition
+  artifacts:
+    paths:
+      - install
+      - build
+    expire_in: 2 weeks
+  image: registry.gitlab.com/yade-dev/docker-yade:ubuntu26.04
+  allow_failure: true
 
 make_bullseye:
   <<: *make_definition
@@ -574,6 +586,14 @@ test_24_04:
   dependencies:
     - make_24_04
   needs: ["make_24_04"]
+
+test_26_04:
+  <<: *test_definition
+  image: registry.gitlab.com/yade-dev/docker-yade:ubuntu26.04
+  dependencies:
+    - make_26_04
+  needs: ["make_26_04"]
+  allow_failure: true
 
 test_bullseye:
   <<: *test_definition
@@ -948,6 +968,14 @@ check_24_04:
   dependencies:
     - make_24_04
   needs: ["make_24_04"]
+
+check_26_04:
+  <<: *check_definition
+  image: registry.gitlab.com/yade-dev/docker-yade:ubuntu26.04
+  dependencies:
+    - make_26_04
+  needs: ["make_26_04"]
+  allow_failure: true
 
 check_bullseye:
   <<: *check_definition
