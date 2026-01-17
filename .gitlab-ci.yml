@@ -267,7 +267,6 @@ make_26_04:
       - build
     expire_in: 2 weeks
   image: registry.gitlab.com/yade-dev/docker-yade:ubuntu26.04
-  allow_failure: true
 
 make_bullseye:
   <<: *make_definition
@@ -593,7 +592,6 @@ test_26_04:
   dependencies:
     - make_26_04
   needs: ["make_26_04"]
-  allow_failure: true
 
 test_bullseye:
   <<: *test_definition
@@ -975,7 +973,6 @@ check_26_04:
   dependencies:
     - make_26_04
   needs: ["make_26_04"]
-  allow_failure: true
 
 check_bullseye:
   <<: *check_definition
