@@ -7,6 +7,7 @@
 #undef NDEBUG
 #endif
 #include "Polyhedra.hpp"
+#include <limits>
 #ifdef YADE_OPENGL
 #include <lib/opengl/OpenGLWrapper.hpp>
 #include <preprocessing/dem/Shop.hpp>
@@ -52,7 +53,9 @@ void Bo1_Polyhedra_Aabb::go(const shared_ptr<Shape>& ig, shared_ptr<Bound>& bv, 
 	Aabb* aabb = static_cast<Aabb*>(bv.get());
 	//Quaternionr invRot=se3.orientation.conjugate();
 	int      N = (int)t->v.size();
-	Vector3r v_g, mincoords(0., 0., 0.), maxcoords(0., 0., 0.);
+	Vector3r v_g; 
+	Vector3r mincoords(std::numeric_limits<Real>::infinity(), std::numeric_limits<Real>::infinity(), std::numeric_limits<Real>::infinity()); 
+	Vector3r maxcoords(-std::numeric_limits<Real>::infinity(), -std::numeric_limits<Real>::infinity(), -std::numeric_limits<Real>::infinity());
 	for (int i = 0; i < N; i++) {
 		v_g       = se3.orientation * t->v[i]; // vertices in global coordinates
 		mincoords = Vector3r(min(mincoords[0], v_g[0]), min(mincoords[1], v_g[1]), min(mincoords[2], v_g[2]));
