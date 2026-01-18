@@ -550,9 +550,16 @@ make_SSE:
   <<: *gitlab_runner_retry_definition
   stage: test
   before_script:
+    - export OMPI_ALLOW_RUN_AS_ROOT=1
+    - export OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1
+    - export PRTE_ALLOW_RUN_AS_ROOT=1
+    - export PRTE_ALLOW_RUN_AS_ROOT_CONFIRM=1
     - export OMPI_MCA_rmaps_base_oversubscribe=1
     - export OMPI_MCA_mpi_yield_when_idle=1
     - export OMPI_MCA_btl_vader_single_copy_mechanism=none
+    - export OMPI_MCA_btl=self,vader,tcp
+    - export OMPI_MCA_pml=ob1
+    - export OMPI_MCA_orte_tmpdir_base=/tmp
     - export OMPI_MCA_plm=isolated
   script:
     - cd ./data
@@ -935,9 +942,16 @@ test_22_foam10:
   <<: *gitlab_runner_retry_definition
   stage: test
   before_script:
+    - export OMPI_ALLOW_RUN_AS_ROOT=1
+    - export OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1
+    - export PRTE_ALLOW_RUN_AS_ROOT=1
+    - export PRTE_ALLOW_RUN_AS_ROOT_CONFIRM=1
     - export OMPI_MCA_rmaps_base_oversubscribe=1
     - export OMPI_MCA_mpi_yield_when_idle=1
     - export OMPI_MCA_btl_vader_single_copy_mechanism=none
+    - export OMPI_MCA_btl=self,vader,tcp
+    - export OMPI_MCA_pml=ob1
+    - export OMPI_MCA_orte_tmpdir_base=/tmp
     - export OMPI_MCA_plm=isolated
   script:
     - cd ./data
