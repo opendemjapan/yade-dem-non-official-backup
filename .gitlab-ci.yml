@@ -996,7 +996,6 @@ check_26_04:
 
 check_bullseye:
   <<: *check_definition
-  before_script:
   image: registry.gitlab.com/yade-dev/docker-yade:debian-bullseye
   dependencies:
     - make_bullseye
@@ -1004,7 +1003,6 @@ check_bullseye:
 
 check_bookworm:
   <<: *check_definition
-  before_script:
   image: registry.gitlab.com/yade-dev/docker-yade:debian-bookworm
   dependencies:
     - make_bookworm
@@ -1012,7 +1010,6 @@ check_bookworm:
 
 check_trixie:
   <<: *check_definition
-  before_script:
   image: registry.gitlab.com/yade-dev/docker-yade:debian-trixie
   dependencies:
     - make_trixie
@@ -1020,7 +1017,6 @@ check_trixie:
 
 check_forky:
   <<: *check_definition
-  before_script:
   image: registry.gitlab.com/yade-dev/docker-yade:debian-forky
   dependencies:
     - make_forky
@@ -1028,7 +1024,6 @@ check_forky:
 
 check_archlinux:
   <<: *check_definition
-  before_script:
   image: registry.gitlab.com/yade-dev/docker-yade:archlinux-current
 # allow_failure: true
   dependencies:
