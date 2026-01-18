@@ -324,6 +324,11 @@ def initialize(np):
 		mprint("will spawn ", numThreads - process_count, " workers running:", spawnExe, yadeArgv[1:])
 		comm_slave = MPI.COMM_WORLD.Spawn(spawnExe, args=yadeArgv[1:], maxprocs=numThreads - process_count)
 		comm = comm_slave.Merge()
+		# Ensure numThreads matches the actual communicator size
+		actualSize = comm.Get_size()
+		if actualSize != numThreads:
+			mprint("warning: requested", numThreads, "MPI ranks, got", actualSize)
+		numThreads = actualSize
 		yade.runtime.opts.mpi_mode = True
 		if waitingCommands:
 			declareMasterInteractive()  #in interactive session tell the workers to ignore timeout
