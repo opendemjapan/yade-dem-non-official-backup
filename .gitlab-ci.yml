@@ -95,6 +95,8 @@ variables:
   <<: *gitlab_runner_retry_definition
   stage: build
   script:
+    - git config --global --add safe.directory ${CI_PROJECT_DIR}
+    - git config --global --add safe.directory ${CI_PROJECT_DIR}/data
     - cd ./data
     - git log --oneline -n 5
     - cd ..
