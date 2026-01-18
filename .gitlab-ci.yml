@@ -561,15 +561,14 @@ make_SSE:
     - export OMPI_MCA_pml=ob1
     - export OMPI_MCA_orte_tmpdir_base=/tmp
     - export OMPI_MCA_plm=isolated
-    - if ! id -u ciuser >/dev/null 2>&1; then useradd -m -u 1000 ciuser; fi
-    - chown -R ciuser:ciuser ${CI_PROJECT_DIR}
   script:
     - cd ./data
     - git log --oneline -n 5
     - cd ..
-    - runuser -u ciuser -- env PYTHONUNBUFFERED=1 install/bin/yade-ci --test
-    - if [[ ${NO_GUI} == "NO_GUI" ]] ; then echo -e "\n\e[93m===\nSkipping GUI test.\n===\e[0m\n"; else runuser -u ciuser -- env PYTHONUNBUFFERED=1 xvfb-run -a -s "-screen 0 1600x1200x24" scripts/checks-and-tests/gui/testGui.sh; fi
-    - runuser -u ciuser -- env PYTHONUNBUFFERED=1 install/bin/yade-ci --quickperformance -j8
+    - export PYTHONUNBUFFERED=1
+    - install/bin/yade-ci --test
+    - if [[ ${NO_GUI} == "NO_GUI" ]] ; then echo -e "\n\e[93m===\nSkipping GUI test.\n===\e[0m\n"; else xvfb-run -a -s "-screen 0 1600x1200x24" scripts/checks-and-tests/gui/testGui.sh; fi
+    - install/bin/yade-ci --quickperformance -j8
     - cat /etc/os-release
     - if grep -q "Arch Linux" /etc/lsb-release; then /usr/sbin/uname -m; else  /usr/bin/dpkg --print-architecture ; fi
   timeout: 30 minutes
@@ -954,16 +953,15 @@ test_22_foam10:
     - export OMPI_MCA_pml=ob1
     - export OMPI_MCA_orte_tmpdir_base=/tmp
     - export OMPI_MCA_plm=isolated
-    - if ! id -u ciuser >/dev/null 2>&1; then useradd -m -u 1000 ciuser; fi
-    - chown -R ciuser:ciuser ${CI_PROJECT_DIR}
   script:
     - cd ./data
     - git log --oneline -n 5
     - cd ..
+    - export PYTHONUNBUFFERED=1
     - echo -e "\n===\n\e[44mSingle core check yade --checkall\e[0m\n===\n"
-    - runuser -u ciuser -- env PYTHONUNBUFFERED=1 install/bin/yade-ci --checkall
+    - install/bin/yade-ci --checkall
     - echo -e "\n===\n\e[44mParallel check yade -j4 --checkall\e[0m\n===\n"
-    - runuser -u ciuser -- env PYTHONUNBUFFERED=1 install/bin/yade-ci -j4 --checkall
+    - install/bin/yade-ci -j4 --checkall
     - cat /etc/os-release
     - if grep -q "Arch Linux" /etc/lsb-release; then /usr/sbin/uname -m; else  /usr/bin/dpkg --print-architecture ; fi
   timeout: 35 minutes
