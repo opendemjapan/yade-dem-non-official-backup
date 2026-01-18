@@ -563,6 +563,10 @@ make_SSE:
     - export OMPI_MCA_plm=isolated
     - if ! id -u ciuser >/dev/null 2>&1; then useradd -m -u 1000 ciuser; fi
     - chown -R ciuser:ciuser ${CI_PROJECT_DIR}
+    - git config --global --add safe.directory /builds/yade-dev/trunk/data
+    - git config --global --add safe.directory /builds/yade-dev/trunk
+    - runuser -u ciuser -- git config --global --add safe.directory /builds/yade-dev/trunk/data
+    - runuser -u ciuser -- git config --global --add safe.directory /builds/yade-dev/trunk
   script:
     - cd ./data
     - git log --oneline -n 5
@@ -956,6 +960,10 @@ test_22_foam10:
     - export OMPI_MCA_plm=isolated
     - if ! id -u ciuser >/dev/null 2>&1; then useradd -m -u 1000 ciuser; fi
     - chown -R ciuser:ciuser ${CI_PROJECT_DIR}
+    - git config --global --add safe.directory /builds/yade-dev/trunk/data
+    - git config --global --add safe.directory /builds/yade-dev/trunk
+    - runuser -u ciuser -- git config --global --add safe.directory /builds/yade-dev/trunk/data
+    - runuser -u ciuser -- git config --global --add safe.directory /builds/yade-dev/trunk
   script:
     - cd ./data
     - git log --oneline -n 5
