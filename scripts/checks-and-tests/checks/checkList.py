@@ -52,14 +52,6 @@ def acceptOMPIVersion():  # filter out specific distros for MPI checks
 	if yade.libVersions.getAllVersionsCpp()['mpi'][1] == 'ompi:5.0.8':
 		# See: https://gitlab.com/yade-dev/trunk/-/issues/381
 		return False  # Open MPI 5.0.8 does not work on Archlinux probably https://github.com/open-mpi/ompi/issues/11749 https://gitlab.com/yade-dev/trunk/-/issues/309
-	# Verify that MPI_Comm_spawn works (DPM support). If not, skip MPI tests.
-	try:
-		from mpi4py import MPI
-		intercomm = MPI.COMM_WORLD.Spawn(sys.executable, args=['-c', 'import sys; sys.exit(0)'], maxprocs=1)
-		intercomm.Disconnect()
-	except Exception as e:
-		print("Skipping MPI tests: MPI_Comm_spawn failed:", e)
-		return False
 	return True
 
 

@@ -312,8 +312,17 @@ def initialize(np):
 		numThreads = np
 		colorScale = makeColorScale(numThreads)
 
-		mprint("will spawn ", numThreads - process_count, " workers running:", yadeArgv[0], yadeArgv[1:])
-		comm_slave = MPI.COMM_WORLD.Spawn(yadeArgv[0], args=yadeArgv[1:], maxprocs=numThreads - process_count)
+		# Ensure we pass an absolute executable path to MPI spawn (avoids PATH issues)
+		import shutil
+		spawnExe = yadeArgv[0]
+		if not os.path.isabs(spawnExe):
+			resolvedExe = shutil.which(spawnExe)
+			if resolvedExe:
+				spawnExe = resolvedExe
+			else:
+				spawnExe = os.path.abspath(spawnExe)
+		mprint("will spawn ", numThreads - process_count, " workers running:", spawnExe, yadeArgv[1:])
+		comm_slave = MPI.COMM_WORLD.Spawn(spawnExe, args=yadeArgv[1:], maxprocs=numThreads - process_count)
 		comm = comm_slave.Merge()
 		yade.runtime.opts.mpi_mode = True
 		if waitingCommands:
