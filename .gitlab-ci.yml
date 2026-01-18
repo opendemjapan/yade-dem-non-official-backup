@@ -561,6 +561,8 @@ make_SSE:
     - export OMPI_MCA_pml=ob1
     - export OMPI_MCA_orte_tmpdir_base=/tmp
     - export OMPI_MCA_plm=isolated
+    - git config --global --add safe.directory ${CI_PROJECT_DIR}
+    - git config --global --add safe.directory ${CI_PROJECT_DIR}/data
   script:
     - cd ./data
     - git log --oneline -n 5
@@ -953,6 +955,8 @@ test_22_foam10:
     - export OMPI_MCA_pml=ob1
     - export OMPI_MCA_orte_tmpdir_base=/tmp
     - export OMPI_MCA_plm=isolated
+    - git config --global --add safe.directory ${CI_PROJECT_DIR}
+    - git config --global --add safe.directory ${CI_PROJECT_DIR}/data
   script:
     - cd ./data
     - git log --oneline -n 5
