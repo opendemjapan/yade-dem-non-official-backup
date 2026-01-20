@@ -1,3 +1,7 @@
+# Set Open MPI interface for debugging network issues (imported by all scripts using mpy)
+import os
+mpi_iface = os.environ.get("YADE_MPI_INTERFACE", "lo")  # Default to loopback for local testing
+os.environ["OMPI_MCA_btl_tcp_if_include"] = mpi_iface
 # 2018 © Bruno Chareyre <bruno.chareyre@grenoble-inp.fr>
 '''
 This module defines mpirun(), a parallel implementation of run() using a distributed memory approach. Message passing is done with mpi4py mainly, however some messages are also handled in c++ (with openmpi).

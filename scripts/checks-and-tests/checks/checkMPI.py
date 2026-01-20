@@ -14,7 +14,6 @@ if 'MPI' in yade.config.features and yade.libVersions.getAllVersionsCpp()['mpi']
 	M = 50
 	#(columns, rows) per thread
 
-	import os
 	from yade import mpy as mp
 	numThreads = 4
 
