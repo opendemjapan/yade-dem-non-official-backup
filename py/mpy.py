@@ -1,7 +1,3 @@
-# Set Open MPI interface for debugging network issues (imported by all scripts using mpy)
-import os
-mpi_iface = os.environ.get("YADE_MPI_INTERFACE", "lo")  # Default to loopback for local testing
-os.environ["OMPI_MCA_btl_tcp_if_include"] = mpi_iface
 # 2018 © Bruno Chareyre <bruno.chareyre@grenoble-inp.fr>
 '''
 This module defines mpirun(), a parallel implementation of run() using a distributed memory approach. Message passing is done with mpi4py mainly, however some messages are also handled in c++ (with openmpi).
@@ -316,23 +312,9 @@ def initialize(np):
 		numThreads = np
 		colorScale = makeColorScale(numThreads)
 
-		# Ensure we pass an absolute executable path to MPI spawn (avoids PATH issues)
-		import shutil
-		spawnExe = yadeArgv[0]
-		if not os.path.isabs(spawnExe):
-			resolvedExe = shutil.which(spawnExe)
-			if resolvedExe:
-				spawnExe = resolvedExe
-			else:
-				spawnExe = os.path.abspath(spawnExe)
-		mprint("will spawn ", numThreads - process_count, " workers running:", spawnExe, yadeArgv[1:])
-		comm_slave = MPI.COMM_WORLD.Spawn(spawnExe, args=yadeArgv[1:], maxprocs=numThreads - process_count)
+		mprint("will spawn ", numThreads - process_count, " workers running:", yadeArgv[0], yadeArgv[1:])
+		comm_slave = MPI.COMM_WORLD.Spawn(yadeArgv[0], args=yadeArgv[1:], maxprocs=numThreads - process_count)
 		comm = comm_slave.Merge()
-		# Ensure numThreads matches the actual communicator size
-		actualSize = comm.Get_size()
-		if actualSize != numThreads:
-			mprint("warning: requested", numThreads, "MPI ranks, got", actualSize)
-		numThreads = actualSize
 		yade.runtime.opts.mpi_mode = True
 		if waitingCommands:
 			declareMasterInteractive()  #in interactive session tell the workers to ignore timeout
