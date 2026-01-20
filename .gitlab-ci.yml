@@ -95,12 +95,12 @@ variables:
   <<: *gitlab_runner_retry_definition
   stage: build
   script:
+    - chown -R root:root ${CI_PROJECT_DIR}
     - git config --global --add safe.directory ${CI_PROJECT_DIR}
     - git config --global --add safe.directory ${CI_PROJECT_DIR}/data
     - cd ./data
     - git log --oneline -n 5
     - cd ..
-    - chown -R root:root ${CI_PROJECT_DIR}
     - export PYTHONUNBUFFERED=1
     - mkdir install
     # the command 'git diff -w --shortstat' counts the number of changes. The '-w' tells it to ignore whitespace.
