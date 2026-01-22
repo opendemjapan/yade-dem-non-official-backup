@@ -703,6 +703,7 @@ void ThermalEngine::computeNewParticleTemperatures()
 		if (!first && thState->isCavity) continue;
 		if (thState->Tcondition) continue;
 		thState->oldTemp = thState->temp;
+		thState->stepFlux += thState->fixedFlux;
 		thState->temp = thState->stepFlux * thermalDT / (thState->Cp * thState->thermalMass) + thState->oldTemp; // first order forward difference
 		thState->stepFlux = 0;
 	}
