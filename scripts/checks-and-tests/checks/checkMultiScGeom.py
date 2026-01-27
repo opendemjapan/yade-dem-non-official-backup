@@ -27,7 +27,7 @@ if ('LS_DEM' in features):
 		O.bodies.appendClumped([sphere((0, 0, z), 1) for z in [-0.5, 0.5]])  # a 3*1*1 long body
 		clumpB = O.bodies[2]
 		lsClumpId = O.bodies.append(
-		        levelSetBody(clump=clumpB.shape, center=(1.6, 0, 0), nSurfNodes=3800, spacing=0.1)
+		        levelSetBody(clump=clumpB.shape, center=(1.6, 0, 0), nSurfNodes=3800, normalisation=False, spacing=0.1)
 		)  # highest dimension along x actually
 		lsClump = O.bodies[lsClumpId]
 		O.bodies.erase(clumpB.id, True)
@@ -36,7 +36,7 @@ if ('LS_DEM' in features):
 		if repeat == 0:  # using the LSbox
 			hBox = 0.5
 			posB = Vector3(-hBox, 0, 0)
-			bId = O.bodies.append(levelSetBody("box", extents=(hBox, 5, 5), spacing=0.25, center=posB, dynamic=False))
+			bId = O.bodies.append(levelSetBody("box", extents=(hBox, 5, 5), spacing=0.25, center=posB, normalisation=False, dynamic=False))
 		else:  # using a true Wall
 			bId = O.bodies.append(wall(0, 0))
 

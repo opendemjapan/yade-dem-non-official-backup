@@ -328,6 +328,7 @@ bool Ig2_Wall_LevelSet_MultiScGeom::go(
 		        geomMulti,
 		        physMulti,
 		        node,
+		        lsSh->areaNodes[node],
 		        currNode - distToNode / 2. * normal, // middle of overlapping volumes, as usual
 		        -distToNode,
 		        rad,
@@ -850,6 +851,7 @@ bool Ig2_LevelSet_LevelSet_ScGeom::goSingleOrMulti(
 				        geomMulti,
 				        physMulti,
 				        node,
+						shS->areaNodes[node],
 				        contactNode
 				                + (id1isBigger ? -1 : 1) * distToNode / 2.
 				                        * normal // middle of overlapping volumes, as usual TODO: is this correct or do we apply twice the id1isBigger -1

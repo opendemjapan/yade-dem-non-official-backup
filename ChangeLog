@@ -136,6 +136,7 @@ LevelSet & Volume-interacting LevelSet
   Uncoupling Ig2*MultiScGeom from Ip2 operations for easier inclusion of new Multi*Phys (!1118)
   Introduce MultiViscElPhys, Ip2_ViscElMat_ViscElMat_MultiViscElPhys, and Law2_MultiScGeom_MultiViscElPhys_Basic
   LevelSet.binarize() for a binary image version of a LevelSet shape (!1129)
+  Convergent and adaptive LS-DEM by including local surface area into the node-stiffness calculation for MultiScGeom (!1145)
 
 Polyhedra / Facets
 ------------------

@@ -30,6 +30,7 @@ public:
 	YADE_CLASS_BASE_DOC_ATTRS_CTOR(MultiPhys,IPhys,"Describes the physical part of an interaction with multiple contact points, e.g., between two :yref:`LevelSet` bodies, as a set of :yref:`IPhys` items. This class is actually not intended to be used directly but to serve as a common ancestor for children classes such as :yref:`MultiFrictPhys`.",
 	((vector< shared_ptr<IPhys> >,contacts,,,"The actual list of :yref:`IPhys` (for the mother class, actually obtained types can be different for derived classes such as :yref:`MultiFrictPhys` which will include :yref:`FrictPhys` instances) items corresponding to the different contact points."))
 	((vector< int >,nodesIds,,,"The physics counterpart of :yref:`MultiScGeom.nodesIds` (both should be equal by design).")) // let us keep both for verification purpose
+	((vector< Real >,nodesAreas,,,"List of surface areas for each contacting node, where nodesAreas[i] corresponds to the area of node nodesIds[i]."))
 	,
 	createIndex(); // this class will enter InteractionLoop dispatch, we need a create_index() here, and a REGISTER_*_INDEX below (https://yade-dem.org/doc/prog.html#indexing-dispatch-types)
 	);

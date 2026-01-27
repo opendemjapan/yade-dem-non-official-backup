@@ -68,7 +68,8 @@ public:
 	static void handleTouchingNodeForMulti(
 	        shared_ptr<MultiScGeom>&,
 	        shared_ptr<MultiPhys>&,
-	        int,
+	        int							   nodeIdx,
+	        Real						   nodeArea,
 	        Vector3r                       ctctPt,
 	        Real                           un,
 	        Real                           rad1,
