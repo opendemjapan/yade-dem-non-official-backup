@@ -13,7 +13,7 @@ namespace yade { // Cannot have #include directive inside.
 
 /*! Class representing geometry of two bodies in contact.
  *
- * The code under SCG_SHEAR is experimental and is used only if ElasticContactLaw::useShear is explicitly true
+ * The code under SCG_SHEAR is experimental and is used only if ElasticContactLaw::useShear is explicitly true - DvdH: IS THIS COMMENT STILL RELEVANT?
  */
 
 #define SCG_SHEAR
@@ -21,8 +21,8 @@ namespace yade { // Cannot have #include directive inside.
 class ScGeom : public GenericSpheresContact {
 private:
 	//cached values
-	Vector3r twist_axis;       //rotation vector around normal
-	Vector3r orthonormal_axis; //rotation vector in contact plane
+	Vector3r twist_axis;       // Rotation vector around the interaction normal (rigid body spin)
+	Vector3r orthonormal_axis; // Rotation vector in the contact plane (rigid body tilting of the contact plane)
 public:
 	// inherited from GenericSpheresContact: Vector3r& normal;
 	Real &radius1, &radius2;
@@ -54,7 +54,8 @@ public:
 
 	//! Rotates a "shear" vector to keep track of contact orientation. Returns reference of the updated vector.
 	Vector3r& rotate(Vector3r& tangentVector) const;
-	Vector3r& rotateNonSpherical(Vector3r& tangentVector) const; //FIXME
+	Vector3r& rotateNonSpherical(Vector3r& tangentVector) const; //FIXME - REMOVEME?
+	Vector3r& rotateProper(Vector3r& tangentVector) const;
 
 	const Vector3r& shearIncrement() const { return shearInc; }
 

@@ -22,9 +22,8 @@ Vector3r& ScGeom::rotate(Vector3r& shearForce) const
 	return shearForce;
 }
 
-
 Vector3r& ScGeom::rotateNonSpherical(Vector3r& shearForce) const
-{ //FIXME
+{ //FIXME - DvdH: Why does this function exist? Only pkg/potential/KnKsPBLaw.cpp seems to use it, but rotate() and rotateProper() work perfectly for non-spherical particles...
 	// approximated rotations
 	shearForce -= shearForce.cross(orthonormal_axis);
 	//shearForce -= shearForce.cross(twist_axis);
@@ -32,6 +31,26 @@ Vector3r& ScGeom::rotateNonSpherical(Vector3r& shearForce) const
 	//shearForce -= normal.dot(shearForce)*normal;
 	if (math::isnan(shearForce.norm())) { std::cout << "orthonormal_axis: " << orthonormal_axis << ", normal: " << normal << endl; }
 	return shearForce;
+}
+
+Vector3r& ScGeom::rotateProper(Vector3r& shearForce) const
+{
+	// Rotation without any approximations. Works for spherical and non-spherical bodies.
+    // Compute full rotation vector k.
+    Vector3r k = twist_axis + orthonormal_axis;  // Spin + tilt component.
+    Real sintheta = k.norm();
+    if (sintheta > 1e-12) {  // Single check.
+        Real costheta = sqrt(1.0 - sintheta * sintheta);  // Faster than cos().
+        k /= sintheta; // Normalise in-place.
+        
+        // Efficient Rodrigues formula.
+        Vector3r k_cross_v = k.cross(shearForce);
+        Real k_dot_v = k.dot(shearForce);
+        shearForce = costheta * shearForce + 
+                     sintheta * k_cross_v + 
+                     (1.0 - costheta) * k_dot_v * k;
+    }
+    return shearForce;
 }
 
 //!Precompute data needed for rotating tangent vectors attached to the interaction
