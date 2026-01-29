@@ -28,11 +28,11 @@ class Scene;
 class Subdomain;
 class Interaction;
 class BodyContainer;
-class FoamCoupling : public GlobalEngine {
-private:
-	// some variables for MPI_Send/Recv
+
+// some variables for MPI_Send/Recv
+struct MPI_Base
+{
 	const int  sendTag = 500;
-	int        rank, commSize;              // for serial Yade-OpenFOAM
 	int        foamCommSize, worldCommSize; //
 	MPI_Status status;
 	int        szdff, localCommSize, localRank, worldRank;
@@ -42,12 +42,20 @@ private:
 	const int  TAG_SEARCH_RES = 1004;
 	const int  yadeMaster     = 0;
 	const int  TAG_SZ_BUFF    = 1003;
+	const int TAG_RANGECELL   = 1010;
 	const int  TAG_FLUID_DT   = 1050;
 	const int  TAG_YADE_DT    = 1060;
 	const int  TAG_SHARED_ID  = 1080;
 	bool       serialYade     = false;
+	int 	   termSig 		  = -1;
+	int 	   mpiSerialInitialized = 0;
+	MPI_Request	termRequest;
 	MPI_Comm   FOAMCOMM;  // the communicator used to spawn the FOAM processes.
 	MPI_Comm   INTRACOMM; // the merged communicator to communicate with the FOAM processes.
+};
+
+class FoamCoupling : public GlobalEngine, public MPI_Base {
+//protected:
 public:
 	// clang-format off
 		// void getRank();
@@ -77,22 +85,55 @@ public:
 		void insertBodyId(int);
 		bool eraseId(int);
 		int getNumBodies();
+
+		void postRequestForFoamTerminationSignal();
+		bool checkForFoamTerminationSignal();
+		void completeTerminationRequest();
+
+		// void adjustNumSteps();
+
 		std::vector<int> getIdList();
 		MPI_Comm *myComm_p;
 		bool bodyListModified;
 		int findRankSharedIndxMap(const std::map<int, int>& , const int& );
+		Real foamEndTime = 10; // start with some time > 0.0, the real end time will be recvd later on.
 
-		MPI_Comm selfComm() {if (myComm_p) return *myComm_p; else return MPI_COMM_WORLD;}
+		MPI_Comm selfComm() {
+
+			MPI_Initialized(&mpiSerialInitialized);
+
+			if (!mpiSerialInitialized){
+				MPI_Init(NULL, NULL);
+				int testSize;
+				MPI_Comm_size(MPI_COMM_WORLD, &testSize);
+				if (testSize == 1) serialYade = true;
+				return MPI_COMM_WORLD;
+			}
+			// serialYade boolean will be set internally later on.
+			if (serialYade) return MPI_COMM_WORLD;
+			else {
+				if (myComm_p) {return *myComm_p; }
+				else return MPI_COMM_WORLD;
+			}
+		}
 
 		// pass python-generated communicator to the c++ side
 		// inspired by https://bitbucket.org/mpi4py/mpi4py/src/master/demo/wrap-boost/helloworld.cxx
 		void setMyComm(boost::python::object py_comm) {
+			// If possible avoid setting communicators interactively...
+			if (serialYade) return;
+
 			if (import_mpi4py() < 0) return;// must be somewhere to initialize mpi4py in c++, else segfault
 			PyObject* py_obj = py_comm.ptr();
 			myComm_p = PyMPIComm_Get(py_obj);
 			if (myComm_p == NULL) LOG_ERROR("invalid COMM received from Python");
 		}
-		PyObject* getMyComm() {	return PyMPIComm_New(*myComm_p);}
+
+		PyObject* getMyComm() {
+			// in serial mode, there exists
+			if (serialYade) return NULL;
+			return PyMPIComm_New(*myComm_p);
+		}
 		virtual void action() override;
 		virtual ~FoamCoupling(){};
 
@@ -116,7 +157,8 @@ public:
 
 		long int  dataExchangeInterval=1;
 		bool recvdFoamDeltaT;
-		bool isGaussianInterp;
+		bool isGaussianInterp;		
+		double rangeCell = 1.5;  // default value, used to set the range of the gaussian interpolation;
 		void getFluidDomainBbox();
 		void findIntersections();
 		bool ifDomainBodies(const shared_ptr<Body>& );
@@ -128,6 +170,7 @@ public:
 		int ifSharedIdMap(const Body::id_t& );
 		//bool couplingModeParallel = false;
 		bool initDone = false;
+		// bool couplingIsActive = true;
 		void checkFoamVersion();
 
     YADE_CLASS_BASE_DOC_ATTRS_INIT_CTOR_PY(FoamCoupling,GlobalEngine, "An engine for coupling Yade with the finite volume fluid solver OpenFOAM in parallel." " \n Requirements : Yade compiled with MPI libs, OpenFOAM-6 (openfoam is not required for compilation)." "Yade is executed under MPI environment with OpenFOAM simultaneously, and using MPI communication  routines data is exchanged between the solvers."
@@ -141,7 +184,8 @@ public:
 	((string,foamPath,"",,"path to OpenFoam"))
     ((double,particleDensity,1, , "particle Density")) //not needed  as this is set in foam
     ((double,fluidDensity,1, ,"fluidDensity")) //not needed  as this is set in foam
-//    ((bool,couplingModeParallel,false, ,"set true if Yade-MPI is being used. "))
+	((bool,couplingModeParallel,false, ,"set true if Yade-MPI is being used. "))
+	((bool,couplingIsActive,true, ,"set true if Yade-MPI is being used. "))
     ((std::vector<Body::id_t>,fluidDomains, std::vector<Body::id_t>(),,"list of fluid domain bounding fictitious fluid bodies that has the fluid mesh bounds"))
     ,
     ,
@@ -161,10 +205,10 @@ public:
     .def("getFluidDomainBbox", &FoamCoupling::getFluidDomainBbox, "get the fluid domain bounding boxes, called once during simulation initialization. ")
 	.def("SetOpenFoamSolver", &FoamCoupling::SetFoamSolver,(boost::python::arg("OpenFOAMSolverName"), boost::python::arg("numOpenFOAMProcesses")),"Starts the Yade coupled OpenFOAM solver with the requested number of processes")
 	.def("StartFoamSolver",&FoamCoupling::StartFoamSolver,"Starts the OpenFOAM solver")
-
     .def_readonly("foamDeltaT", &FoamCoupling::foamDeltaT, "timestep in openfoam solver from  :yref:`exchangeDeltaT <FoamCoupling::exchangeDeltaT>` ")
     .def_readonly("dataExchangeInterval", &FoamCoupling::dataExchangeInterval, "Number of iterations/substepping : for stability and to be in sync with fluid solver calculated in :yref:`exchangeDeltaT <FoamCoupling::exchangeDeltaT>`")
     .def_readwrite("isGaussianInterp", &FoamCoupling::isGaussianInterp, "switch for Gaussian interpolation of field varibles in openfoam. Uses  :yref:`sumHydroForce<FoamCoupling::sumHydroForce>` to obtain hydrodynamic force ")
+	.def_readwrite("rangeCell", &FoamCoupling::rangeCell, "range of the Gaussian interpolation cell size")
     .add_property("comm",&FoamCoupling::getMyComm,&FoamCoupling::setMyComm,"Communicator to be used for MPI (converts mpi4py comm <-> c++ comm)")
     )
 	// clang-format on
@@ -173,6 +217,11 @@ public:
 REGISTER_SERIALIZABLE(FoamCoupling);
 /* a class for holding info on the min and max bounds of the fluid mesh. Each fluid proc has a domain minmax and */
 class FluidDomainBbox : public Shape {
+
+	// bool checkIntersectionWithBody(const Vector3r &bMinBound, const Vector3r &bMaxBound) const {
+	// 	if bMinBound
+	// }
+
 public:
 	//std::vector<double> minMaxBuff; // a buffer to receive the min max during MPI_Recv.
 	void setMinMax(const std::vector<double>& minmaxbuff)
@@ -189,6 +238,7 @@ public:
 		maxBound[2] = minmaxbuff[5];
 		minMaxisSet = true;
 	}
+
 	int domainRank; // rank of the fluid domain.
 	virtual ~FluidDomainBbox() {};
 	YADE_CLASS_BASE_DOC_ATTRS_CTOR_PY(

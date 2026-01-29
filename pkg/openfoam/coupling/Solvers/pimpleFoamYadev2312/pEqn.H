@@ -47,4 +47,8 @@
     }
 }
 
+
+p_rgh = rhoc *p -rhoc * (g & mesh.C());
+p_rgh.correctBoundaryConditions();
+
 #include "continuityErrs.H"

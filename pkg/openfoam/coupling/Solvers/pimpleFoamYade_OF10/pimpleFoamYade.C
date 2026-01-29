@@ -87,7 +87,8 @@ int main(int argc, char *argv[])
   // #include "createUfIfPresent.H"
 
     bool gaussianInterp = true;
-    FoamYade yadeCoupling(mesh,Uc, gradP, vGrad, divT,ddtU_f,g,uSourceDrag,alphac, uSource, uParticle, uCoeff,uInterp, gaussianInterp);
+    FoamYade yadeCoupling(mesh,Uc, gradP, vGrad, divT,ddtU_f,g,uSourceDrag,alphac, uSource, uParticle, uCoeff,uInterp, gaussianInterp,
+     runTime.endTime().value());
     yadeCoupling.setScalarProperties(partDensity.value(), rhocValue.value(), nuValue.value());
 
 
@@ -106,7 +107,7 @@ int main(int argc, char *argv[])
         continuousPhaseViscosity->correct();
         muc = rhoc*continuousPhaseViscosity->nu();
 
-	ddtU_f = fvc::ddt(Uc)+fvc::div(phic, Uc);
+	    ddtU_f = fvc::ddt(Uc)+fvc::div(phic, Uc);
         gradP = fvc::grad(p);
         divT = 2*nuValue.value()*fvc::laplacian(alphac, Uc);
         vGrad = fvc::grad(Uc);
@@ -118,10 +119,10 @@ int main(int argc, char *argv[])
         // Update continuous phase volume fraction field
         alphac.correctBoundaryConditions();
         alphacf = fvc::interpolate(alphac);
-	alphaPhic = alphacf*phic;
+	    alphaPhic = alphacf*phic;
 
-	uSource.correctBoundaryConditions();
-	uSourceDrag.correctBoundaryConditions();
+	    uSource.correctBoundaryConditions();
+	    uSourceDrag.correctBoundaryConditions();
 
         // --- Pressure-velocity PIMPLE corrector loop
         while (pimple.loop())
@@ -142,12 +143,14 @@ int main(int argc, char *argv[])
 
         runTime.write();
 
-	yadeCoupling.setSourceZero();
+	    yadeCoupling.setSourceZero();
 
         Info<< "ExecutionTime = " << runTime.elapsedCpuTime() << " s"
             << "  ClockTime = " << runTime.elapsedClockTime() << " s"
             << nl << endl;
     }
+
+    yadeCoupling.finalizeRunSig();
 
     Info<< "End\n" << endl;
 

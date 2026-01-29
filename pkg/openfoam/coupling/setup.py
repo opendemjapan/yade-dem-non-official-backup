@@ -71,10 +71,24 @@ os.chdir(rootDir + '/FoamYade')
 os.system('wclean')
 os.system('wmake')
 
+
+# FoamYade coupling 2 phases
+print("Compiling Yade-OpenFOAM coupling module")
+os.chdir(rootDir + '/FoamYade_two_phase')
+os.system('wclean')
+os.system('wmake')
+
+
 # # Solvers...
 print("Compiling icoFoamYade solver")
 os.system('wclean')
 os.chdir(rootDir + '/Solvers/icoFoamYade')
+os.system('wclean')
+os.system('wmake')
+
+print("Compiling interFoamYade solver")
+os.system('wclean')
+os.chdir(rootDir + '/Solvers/interFoamYade')
 os.system('wclean')
 os.system('wmake')
 

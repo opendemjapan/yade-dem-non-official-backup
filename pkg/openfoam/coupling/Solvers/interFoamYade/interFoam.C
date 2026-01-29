@@ -89,15 +89,12 @@ int main(int argc, char *argv[])
     // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
     
     bool gaussianInterp = true;
-    FoamYade yadeCoupling(mesh,U, gradP, vGrad, divT, ddtU_f, g, uSourceDrag, alphac, uSource, uParticle, uCoeff, uInterp, gaussianInterp, rho, nu);
+    FoamYade yadeCoupling(mesh,U, gradP, vGrad, divT, ddtU_f, g, uSourceDrag, alphac, uSource, uParticle, uCoeff, uInterp, gaussianInterp, rho, nu, runTime.endTime().value());
     yadeCoupling.setRhoP(partDensity.value());
     // yadeCoupling.setScalarProperties(partDensity.value(), rho.value(), nu.value());
     
     // A flow initialization, uncomment for testing. 
-    forAll(U, cellI) 
-    {
-      U[cellI].x() = 100; 
-    }
+   
     
     Info<< "\nStarting time loop\n" << endl;
 

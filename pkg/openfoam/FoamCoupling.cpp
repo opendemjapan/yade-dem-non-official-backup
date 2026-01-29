@@ -46,16 +46,17 @@ void FoamCoupling::StartFoamSolver()
 {
 	assert(initDone == false && "Coupling has been initialized!");
 	assert(!foamSolverName.empty() && "OpenFOAM solver has not been set.");
-	if (foamSolverName.empty()) LOG_ERROR("OpenFoam environment not found. Is environment variable WM_PROJECT_DIR defined?")
-	scene = Omega::instance().getScene().get();
 	// local rank and sizes
 	MPI_Comm_rank(selfComm(), &localRank);
 	MPI_Comm_size(selfComm(), &localCommSize);
 
+	if (foamSolverName.empty() && localRank == yadeMaster)
+		LOG_ERROR("OpenFoam environment not found. Is environment variable WM_PROJECT_DIR defined?");
+	scene = Omega::instance().getScene().get();
 	// spawn the openfoam process with the requested solver.
 	// char *solverName = const_cast<char*>(foamSolverName.data());
 
-	if (localRank == 0) std::cout << "Starting OpenFOAM solver --> " << foamSolverName << "  with number of processes = " << numFoamProcs << "\n";
+	if (localRank == yadeMaster) std::cout << "Starting OpenFOAM solver --> " << foamSolverName << "  with number of processes = " << numFoamProcs << "\n";
 	std::string par = "-parallel";
 
 	char** argVs = new char*[2];
@@ -86,20 +87,44 @@ void FoamCoupling::StartFoamSolver()
 	stride = localCommSize;
 	// initiate the communication with OF, get the mesh bounding boxes from openfoam.
 	getFluidDomainBbox();
-	// FIXME!
-	if (serialYade) {
+	if (serialYade)
+	{
 		// use the collider once to get interactions between the bodies in coupling and the fluid domain boxes.
-		// This is only needed in the serial case. In the parallel case, the collider is expliclty called
-		// to create interactions between the SubDomains, bodies, and Fluid domains...
-		// Better way to do this? or is there a way to 'set' interactions between specified pair of bodies?
-		// Is this the right way to do?
-		MPI_Comm_rank(MPI_COMM_WORLD, &rank);
-		MPI_Comm_size(MPI_COMM_WORLD, &commSize);
-		// const auto &collider = YADE_PTR_CAST<InsertionSortCollider>(scene->engineByName("InsertionSortCollider"));
-		// collider->action();
+		// This is only needed in the serial case. In the parallel case, the collider is called in mpy.py
+		// to create interactions between the SubDomains, bodies, and Fluid domains.
+		// Look into possible improvements (?).
+		const auto &collider = YADE_PTR_CAST<InsertionSortCollider>(scene->engineByName("InsertionSortCollider"));
+		if (!collider) LOG_ERROR("Collider not found in O.engines");
+		// setup bounds and check for interactions.
+		collider->boundDispatcher->action();
+		collider->action();
 	}
-	std::cout << "got the fluid boxes and init done" << std::endl;
+
+	// get the end time for Foam simulation:
+	int fluidMaster = stride;
 	initDone = true;
+
+
+	//send the range cell size to all foam processes to set the range of the Gaussian interpolation.
+	for (int rnk = 0; rnk != foamCommSize; ++rnk) {
+			MPI_Send(&rangeCell, 1, MPI_DOUBLE,  rnk + fluidMaster, TAG_RANGECELL, INTRACOMM); 
+	}
+
+	// An attempt to set same simulation end time for both OpenFOAM and YADE, for the serial case (i.e without mpy,), this can
+	// be done by setting scene->stopAtTime = foamEndTime. Unfortunately, I haven't found a trivial solution to deal with mp.mpirun()
+	if (localRank == 0)
+	{
+		MPI_Status stat;
+		MPI_Recv(&foamEndTime, 1, MPI_DOUBLE, fluidMaster, 111, INTRACOMM, &stat);
+	}
+	if (!serialYade) MPI_Bcast(&foamEndTime, 1, MPI_DOUBLE, 0, selfComm()); // bcast the end time to all yade procs if yade-MPI
+	
+
+
+	postRequestForFoamTerminationSignal();
+
+
+
 }
 
 
@@ -148,10 +173,10 @@ std::vector<int> FoamCoupling::getIdList() { return bodyList; }
 void FoamCoupling::exchangeDeltaT()
 {
 	// Recv foamdt  first and broadcast;
-	MPI_Recv(&foamDeltaT, 1, MPI_DOUBLE, 1, TAG_FLUID_DT, MPI_COMM_WORLD, &status);
+	MPI_Recv(&foamDeltaT, 1, MPI_DOUBLE, 1, TAG_FLUID_DT, INTRACOMM, &status);
 	//bcast yadedt to others.
 	Real yadeDt = scene->dt;
-	MPI_Bcast(&yadeDt, 1, MPI_DOUBLE, rank, INTRACOMM);
+	MPI_Bcast(&yadeDt, 1, MPI_DOUBLE, 0, INTRACOMM);
 	// calculate the interval . TODO: to include hydrodynamic time scale if inertial in openfoam
 	// here -> hDeltaT = getViscousTimeScale();
 	dataExchangeInterval = (long int)((yadeDt < foamDeltaT) ? foamDeltaT / yadeDt : 1);
@@ -189,7 +214,7 @@ void FoamCoupling::getFluidDomainBbox()
 		MPI_Recv(&buff.front(), 6, MPI_DOUBLE, rnk + stride, TAG_GRID_BBOX, INTRACOMM, &status);
 	}
 
-	//
+	// TODO/Or to consider: moving grids in foam?
 	fluidDomains.resize(foamCommSize);
 	//create fluidDomainBbox bodies and get their ids.
 	for (int fd = 0; fd != foamCommSize; ++fd) {
@@ -331,7 +356,6 @@ void FoamCoupling::sendIntersectionToFluidProcs()
 	//
 	int buffSz = fluidDomains.size();
 
-
 	for (int rnk = 0; rnk != foamCommSize; ++rnk) {
 		MPI_Send(&sendRecvRanks.front(), buffSz, MPI_INT, rnk + stride, TAG_SZ_BUFF, INTRACOMM);
 	}
@@ -346,29 +370,32 @@ void FoamCoupling::sendBodyData()
 		if (flbody) {
 			const shared_ptr<FluidDomainBbox> flbox = YADE_PTR_CAST<FluidDomainBbox>(flbody->shape);
 			if (flbox->hasIntersection) {
-				std::vector<double> prtData(10 * flbox->bIds.size(), 1e-50);
+				std::vector<double> prtData(11 * flbox->bIds.size(), 1e-50);
 				for (unsigned int i = 0; i != flbox->bIds.size(); ++i) {
 					const shared_ptr<Body>& b = (*scene->bodies)[flbox->bIds[i]];
 					if (isPeriodic) {
 						const Vector3r& pos = scene->cell->wrapPt(b->state->pos);
-						prtData[10 * i]     = pos[0];
-						prtData[10 * i + 1] = pos[1];
-						prtData[10 * i + 2] = pos[2];
+						prtData[11 * i]     = pos[0];
+						prtData[11 * i + 1] = pos[1];
+						prtData[11 * i + 2] = pos[2];
 
 					} else {
-						prtData[10 * i]     = b->state->pos[0];
-						prtData[10 * i + 1] = b->state->pos[1];
-						prtData[10 * i + 2] = b->state->pos[2];
+						prtData[11 * i]     = b->state->pos[0];
+						prtData[11 * i + 1] = b->state->pos[1];
+						prtData[11 * i + 2] = b->state->pos[2];
 					}
-					prtData[10 * i + 3] = b->state->vel[0];
-					prtData[10 * i + 4] = b->state->vel[1];
-					prtData[10 * i + 5] = b->state->vel[2];
-					prtData[10 * i + 6] = b->state->angVel[0];
-					prtData[10 * i + 7] = b->state->angVel[1];
-					prtData[10 * i + 8] = b->state->angVel[2];
+					prtData[11 * i + 3] = b->state->vel[0];
+					prtData[11 * i + 4] = b->state->vel[1];
+					prtData[11 * i + 5] = b->state->vel[2];
+
+					prtData[11 * i + 6] = b->state->angVel[0];
+					prtData[11 * i + 7] = b->state->angVel[1];
+					prtData[11 * i + 8] = b->state->angVel[2];
 
 					const shared_ptr<Sphere>& sph = YADE_PTR_CAST<Sphere>(b->shape);
-					prtData[10 * i + 9]           = sph->radius;
+					prtData[11 * i + 9]  = sph->radius;
+
+					prtData[11 * i + 10] = static_cast<double>(b->id);
 				}
 				int sz = prtData.size();
 				MPI_Send(&prtData.front(), sz, MPI_DOUBLE, flbox->domainRank, TAG_PRT_DATA, INTRACOMM);
@@ -500,13 +527,18 @@ void FoamCoupling::verifyParticleDetection()
 			if (indxMap.size() > 1) {
 				const auto& indx = findRankSharedIndxMap(indxMap, inCommunicationProc[ii].first);
 				if (indx >= 0) {
-					std::vector<int> buff;
-					buff.push_back(indx); // index of the id in the fluid proc's lst of particles
+					std::set<int> uniqueRanks;
 					for (const auto& val : indxMap) {
 						const auto& flbx = YADE_PTR_CAST<FluidDomainBbox>((*scene->bodies)[val.first]->shape);
-						if (inCommunicationProc[ii].first == flbx->domainRank) continue;
-						buff.push_back(val.first);
+						int otherRank = flbx->domainRank;
+						if (otherRank == inCommunicationProc[ii].first) continue;
+						uniqueRanks.insert(otherRank);
 					}
+
+					std::vector<int> buff;
+					// First push the **global ID** of the shared particle
+					buff.push_back(idPair.first);  // ← this is the fix: send globalId, not local index
+					buff.insert(buff.end(), uniqueRanks.begin(), uniqueRanks.end());
 					sharedBuff[ii].push_back(buff);
 				}
 			}
@@ -547,6 +579,7 @@ void FoamCoupling::verifyParticleDetection()
 		}
 		mpiReqs.clear();
 	}
+
 }
 
 
@@ -668,13 +701,19 @@ void FoamCoupling::runCoupling()
 
 void FoamCoupling::action()
 {
-	if (!initDone) { StartFoamSolver(); }
-	if (exchangeData()) {
-		resetFluidDomains();
-		runCoupling();
-		exchangeDeltaTParallel();
+	if (!initDone) {
+		StartFoamSolver();
 	}
-	setHydroForce();
+	if (couplingIsActive)
+	{
+		if (exchangeData()) {
+			resetFluidDomains();
+			runCoupling();
+			exchangeDeltaTParallel();
+		}
+		setHydroForce();
+		checkForFoamTerminationSignal();
+	}
 }
 
 bool FoamCoupling::exchangeData() { return scene->iter % dataExchangeInterval == 0; }
@@ -688,8 +727,9 @@ void FoamCoupling::killMPI()
 	// Now sync all processes
 
 	//MPI_Barrier(INTRACOMM);
-	// MPI_Finalize();  // Finalize MPI
-	MPI_Abort(INTRACOMM, -100);
+	MPI_Finalize();  // Finalize MPI
+
+	//MPI_Abort(INTRACOMM, -100);
 }
 
 void FoamCoupling::checkFoamVersion()
@@ -702,6 +742,33 @@ void FoamCoupling::checkFoamVersion()
 			version.erase(0, 1);
 		foamVersion = std::stoi(version);
 	}
+}
+
+void FoamCoupling::postRequestForFoamTerminationSignal()
+{
+	MPI_Irecv(&termSig, 1, MPI_INT, stride, 9999, INTRACOMM, &termRequest);
+}
+
+bool FoamCoupling::checkForFoamTerminationSignal()
+{
+	int flag = 0;
+	MPI_Status stat;
+	MPI_Test(&termRequest, &flag, &stat);
+	if (flag) {
+		std::cout << " !==== YADE ====> FOAM solver will terminate now and coupling will be deactivated." << "\n";
+		completeTerminationRequest();
+	}
+
+	return flag;
+}
+
+void FoamCoupling::completeTerminationRequest() {
+	MPI_Status stat;
+	MPI_Wait(&termRequest, &stat);
+	std::cout << "Deactivating OpenFOAM coupling " << "\n";
+	couplingIsActive = false;
+	if (serialYade) killMPI();
+	// for the parllel case, let mpy deal with the termination.
 }
 
 } // namespace yade

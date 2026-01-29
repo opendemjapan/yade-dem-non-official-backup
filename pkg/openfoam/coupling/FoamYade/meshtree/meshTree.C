@@ -156,18 +156,21 @@ std::vector<int> Foam::meshTree::nnearestCellsRange(const vector& v, const doubl
   pqueue pq(maxelem);  // = new pqueue(maxelem);
   pq.maxdist = (range*range )+(0.25*range*range);  
   double dist = distance(root->p, px); 
-  kdNode* bestnode = nnearest(root,px, root, dist,0, pq);
+//   kdNode* bestnode = nnearest(root,px, root, dist,0, pq);
+  rangeQuery(root,px, range,0, pq);
 
   std::vector<int> ids; //if (!pq -> container.size()) ids.push_back(bestnode -> p.id); 
 
-  if ( !np || (pq.container.size()==0)) {ids.push_back(bestnode -> p.id);}
-  else {
   for (unsigned int i=0; i!= pq.container.size(); ++i)
   {
-    int id = pq.container[i].first->p.id; 
-    ids.push_back(id); 
-    
-  } }
+    int id = pq.container[i].first->p.id;
+    ids.push_back(id);
+  }
+
+  for (unsigned int i = 0; i < pq.container.size(); ++i) {
+      kdNode* node = pq.container[i].first;
+      double dist = pq.container[i].second;
+  }
 
 //  for (unsigned int i=0; i != pq -> container.size(); ++ i) {
 //      delete pq -> container[i].first; 
@@ -237,4 +240,41 @@ kdNode* Foam::meshTree::nnearest(kdNode* node, const meshpt& v, kdNode* best, do
   }
 }
 return best1; 
+}
+
+void  Foam::meshTree::rangeQuery(kdNode* node, const meshpt& v, const double& range, int depth, pqueue& pq) {
+  if (node ==NULL) return;
+
+  double distsq = distance(node->p, v);
+
+  // Only consider the node if it is within the range
+  if (distsq <= range * range) {
+    pq.push_node(std::make_pair(node, distsq));
+    }
+
+  int axis = depth % ndim;
+  double df = *(node->p.pt[axis]) - *(v.pt[axis]);
+
+  // Recurse down the appropriate subtree (next) and possibly the other subtree (other)
+  kdNode* next;
+  kdNode* other;
+
+  if (df > 0.0){
+    next = node->left;
+    other =node->right;
+  } else {
+    next = node-> right;
+    other = node-> left;
+  }
+
+
+  // Always recurse into the "next" subtree
+  rangeQuery(next, v, range, depth + 1, pq);
+
+  // If the other subtree may contain points within range, recurse into it
+  if (df * df <= range * range) {
+    rangeQuery(other, v, range, depth + 1, pq);
+  }
+
+  return;
 }
