@@ -52,7 +52,8 @@ Packaging & Build Improvements
 
 Small Enhancements
 ******************
-
+  Added rotateProper to ScGeom for exact rotation of shear displacement (!1159)
+	
 Testing & Continuous Integration
 ********************************
 
