@@ -54,7 +54,6 @@ public:
 
 	//! Rotates a "shear" vector to keep track of contact orientation. Returns reference of the updated vector.
 	Vector3r& rotate(Vector3r& tangentVector) const;
-	Vector3r& rotateNonSpherical(Vector3r& tangentVector) const; //FIXME - REMOVEME?
 	Vector3r& rotateProper(Vector3r& tangentVector) const;
 
 	const Vector3r& shearIncrement() const { return shearInc; }

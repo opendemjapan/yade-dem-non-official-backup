@@ -22,17 +22,6 @@ Vector3r& ScGeom::rotate(Vector3r& shearForce) const
 	return shearForce;
 }
 
-Vector3r& ScGeom::rotateNonSpherical(Vector3r& shearForce) const
-{ //FIXME - DvdH: Why does this function exist? Only pkg/potential/KnKsPBLaw.cpp seems to use it, but rotate() and rotateProper() work perfectly for non-spherical particles...
-	// approximated rotations
-	shearForce -= shearForce.cross(orthonormal_axis);
-	//shearForce -= shearForce.cross(twist_axis);
-	//NOTE : make sure it is in the tangent plane? It's never been done before. Is it not adding rounding errors at the same time in fact?...
-	//shearForce -= normal.dot(shearForce)*normal;
-	if (math::isnan(shearForce.norm())) { std::cout << "orthonormal_axis: " << orthonormal_axis << ", normal: " << normal << endl; }
-	return shearForce;
-}
-
 Vector3r& ScGeom::rotateProper(Vector3r& shearForce) const
 {
 	// Rotation without any approximations. Works for spherical and non-spherical bodies.

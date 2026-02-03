@@ -113,7 +113,7 @@ bool Law2_SCG_KnKsPBPhys_KnKsPBLaw::go(shared_ptr<IGeom>& ig /* contact geometry
 
 	/* ********************************************************************************************************************* */
 	//	Vector3r shiftVel = Vector3r::Zero(); //scene->isPeriodic ? (Vector3r)((scene->cell->velGrad*scene->cell->Hsize)*Vector3r((Real) contact->cellDist[0],(Real) contact->cellDist[1],(Real) contact->cellDist[2])) : Vector3r::Zero();
-	geom->rotateNonSpherical(shearForce); /*rotate shear force according to new contact plane (normal) */
+	geom->rotate(shearForce); /*rotate shear force according to new contact plane (normal) */
 	Vector3r oriShear = shearForce;
 	//Vector3r oriNormalF = phys->normalForce;
 

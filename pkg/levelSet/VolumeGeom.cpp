@@ -1,5 +1,5 @@
 /*****************************************************************************
-*  2023 © DLH van der Haven, dannyvdhaven@gmail.com, University of Cambridge *
+*  2023 © DLH van der Haven, dlhv2@cantab.ac.uk, University of Cambridge     *
 *                                                                            *
 *  For details, please see van der Haven et al., "A physically consistent    *
 *   Discrete Element Method for arbitrary shapes using Volume-interacting    *
@@ -55,7 +55,7 @@ void VolumeGeom::precompute(
 
 Vector3r& VolumeGeom::rotate(Vector3r& shearForce) const
 {
-	// Formally, is this correct for non-shperical geometries? There was a rotateNonSpherical in ScGeom.cpp. However, it is not being used. Only in KnKsPBLaw.cpp.
+	// Same as in ScGeom.cpp, valid for non-spheres as well!
 	// Approximated rotations
 	shearForce -= shearForce.cross(orthonormal_axis);
 	shearForce -= shearForce.cross(twist_axis);
