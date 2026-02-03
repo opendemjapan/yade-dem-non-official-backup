@@ -53,7 +53,7 @@ bool Ig2_Sphere_Sphere_ScGeom::go(
 	scm->penetrationDepth = penetrationDepth;
 	scm->radius1          = s1->radius;
 	scm->radius2          = s2->radius;
-	scm->precompute(state1, state2, scene, c, normal, isNew, shift2, avoidGranularRatcheting);
+	scm->precompute(state1, state2, scene, c, normal, isNew, shift2, avoidGranularRatcheting, exactRotations);
 	TIMING_DELTAS_CHECKPOINT("Ig2_Sphere_Sphere_ScGeom");
 	return true;
 }

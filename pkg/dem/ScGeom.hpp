@@ -13,7 +13,7 @@ namespace yade { // Cannot have #include directive inside.
 
 /*! Class representing geometry of two bodies in contact.
  *
- * The code under SCG_SHEAR is experimental and is used only if ElasticContactLaw::useShear is explicitly true
+ * The code under SCG_SHEAR is experimental and is used only if ElasticContactLaw::useShear is explicitly true - DvdH: IS THIS COMMENT STILL RELEVANT?
  */
 
 #define SCG_SHEAR
@@ -21,8 +21,10 @@ namespace yade { // Cannot have #include directive inside.
 class ScGeom : public GenericSpheresContact {
 private:
 	//cached values
-	Vector3r twist_axis;       //rotation vector around normal
-	Vector3r orthonormal_axis; //rotation vector in contact plane
+	Vector3r twist_axis;       // Rotation vector around the interaction normal (rigid body spin)
+	Vector3r orthonormal_axis; // Rotation vector in the contact plane (rigid body tilting of the contact plane)
+	Real twistAngle, cosTheta;
+	bool exactRotations;
 public:
 	// inherited from GenericSpheresContact: Vector3r& normal;
 	Real &radius1, &radius2;
@@ -38,6 +40,9 @@ public:
 		radius2          = source.radius2;
 		penetrationDepth = source.penetrationDepth;
 		shearInc         = source.shearInc;
+		twistAngle       = source.twistAngle;
+		cosTheta         = source.cosTheta;
+		exactRotations	 = source.exactRotations;
 		return *this;
 	}
 
@@ -50,11 +55,13 @@ public:
 	        const Vector3r&                currentNormal,
 	        bool                           isNew,
 	        const Vector3r&                shift2,
-	        bool                           avoidGranularRatcheting = true);
+	        bool                           avoidGranularRatcheting = true,
+			bool 						   exactRot = false);
 
 	//! Rotates a "shear" vector to keep track of contact orientation. Returns reference of the updated vector.
 	Vector3r& rotate(Vector3r& tangentVector) const;
-	Vector3r& rotateNonSpherical(Vector3r& tangentVector) const; //FIXME
+	Vector3r& rotateProper(Vector3r& tangentVector) const;
+	Vector3r& rotateExact(Vector3r& tangentVector) const;
 
 	const Vector3r& shearIncrement() const { return shearInc; }
 
@@ -69,21 +76,6 @@ public:
 	// convenience version to be called from python
 	Vector3r getIncidentVel_py(shared_ptr<Interaction> i, bool avoidGranularRatcheting) const;
 	Vector3r getRelAngVel_py(shared_ptr<Interaction> i) const;
-
-	// method to be called in Ig2:
-	void doIg2Work(
-	        Vector3r                       ctctPt,
-	        Real                           un,
-	        Real                           rad1,
-	        Real                           rad2,
-	        const State&                   rbp1,
-	        const State&                   rbp2,
-	        const Scene*                   scene,
-	        const shared_ptr<Interaction>& c,
-	        const Vector3r&                currentNormal,
-	        const Vector3r&                shift2,
-	        bool                           newScGeom,
-	        bool                           avoidGranularRatcheting = true);
 
 	// clang-format off
 		YADE_CLASS_BASE_DOC_ATTRS_INIT_CTOR_PY(ScGeom,GenericSpheresContact,

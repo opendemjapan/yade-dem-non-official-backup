@@ -1,5 +1,5 @@
 /*************************************************************************
-*  Copyright (C) 2005 by Bruno Chareyre   bruno.chareyre@grenoble-inp.fr     *
+*  Copyright (C) 2005 by Bruno Chareyre   bruno.chareyre@grenoble-inp.fr *
 *                                                                        *
 *  This program is free software; it is licensed under the terms of the  *
 *  GNU General Public License v2 or later. See file LICENSE for details. *
@@ -69,7 +69,7 @@ bool Law2_ScGeom_FrictPhys_CundallStrack::go(shared_ptr<IGeom>& ig, shared_ptr<I
 	Real& un          = geom->penetrationDepth;
 	phys->normalForce = phys->kn * math::max(un, (Real)0) * geom->normal;
 
-	Vector3r&       shearForce = geom->rotate(phys->shearForce);
+	Vector3r& shearForce = geom->rotate(phys->shearForce);
 	const Vector3r& shearDisp  = geom->shearIncrement();
 	shearForce -= phys->ks * shearDisp;
 	Real maxFs = phys->normalForce.squaredNorm() * math::pow(phys->tangensOfFrictionAngle, 2);
