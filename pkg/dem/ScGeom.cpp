@@ -17,8 +17,11 @@ Vector3r& ScGeom::rotate(Vector3r& shearForce) const
 	// switch to exact rotations if enabled
 	if (exactRotations) return rotateExact(shearForce);
 	// approximated rotations
-	shearForce -= shearForce.cross(orthonormal_axis);
+	// 1. rotate about previous normal (in the initial contact plane)
 	shearForce -= shearForce.cross(twist_axis);
+	// 2. update the contact plane
+	shearForce -= shearForce.cross(orthonormal_axis);
+
 	//NOTE : make sure it is in the tangent plane? It's never been done before. Is it not adding rounding errors at the same time in fact?...
 	//shearForce -= normal.dot(shearForce)*normal;
 	return shearForce;
@@ -47,18 +50,10 @@ Vector3r& ScGeom::rotateProper(Vector3r& shearForce) const
 Vector3r& ScGeom::rotateExact(Vector3r& shearForce) const
 {
     // Accurate rotation. Works for spherical and non-spherical bodies.
+	// Note that the norm of twist_axis is an angle while the norm of orthonormal_axis is sinus(angle)
+	// The cosine of orthonormal rotation is precomputed by a dot product in ScGeom::precompute()
 
-	// The first rotation is without the twist
-    const Vector3r& k = orthonormal_axis; // an alias for brevity
-    Real sinTheta2 = k.squaredNorm(); // this is squared sin, we don't need sin itself
-    if (sinTheta2 > 1e-10) {
-        // Efficient Rodrigues formula (the version where k is not a unit vector).
-        shearForce = cosTheta * shearForce + k.cross(shearForce) + k.dot(shearForce)*k*(1-cosTheta)/sinTheta2;
-    } else {
-        // fall back to approximate rotation
-        shearForce += k.cross(shearForce);
-    }
-	// Now apply the twist
+	// 1. rotate about previous normal (in the initial contact plane)
 	if (abs(twistAngle) > 1e-5) {
 		const Vector3r kt = twist_axis/twistAngle;
 		Real sinTw = sin(twistAngle);
@@ -68,6 +63,17 @@ Vector3r& ScGeom::rotateExact(Vector3r& shearForce) const
 		// fall back to approximate rotation
 		shearForce += twist_axis.cross(shearForce);
 	}
+	// 2. update the contact plane
+	const Vector3r& k = orthonormal_axis; // an alias for brevity
+    Real sinTheta2 = k.squaredNorm(); // this is squared sin, we don't need sin itself
+    if (sinTheta2 > 1e-10) {
+        // Efficient Rodrigues formula (the version where k is not a unit vector).
+        shearForce = cosTheta * shearForce + k.cross(shearForce) + k.dot(shearForce)*k*(1-cosTheta)/sinTheta2;
+    } else {
+        // fall back to approximate rotation
+        shearForce += k.cross(shearForce);
+    }
+
     return shearForce;
 }
 
