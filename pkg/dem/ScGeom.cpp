@@ -14,6 +14,8 @@ YADE_PLUGIN((ScGeom)(ScGeom6D)(ChCylGeom6D));
 
 Vector3r& ScGeom::rotate(Vector3r& shearForce) const
 {
+	// switch to exact rotations if enabled
+	if (exactRotations) return rotateExact(shearForce);
 	// approximated rotations
 	shearForce -= shearForce.cross(orthonormal_axis);
 	shearForce -= shearForce.cross(twist_axis);
@@ -27,7 +29,7 @@ Vector3r& ScGeom::rotateProper(Vector3r& shearForce) const
 	// Rotation without any approximations. Works for spherical and non-spherical bodies.
     // Compute full rotation vector k.
     Vector3r k = twist_axis + orthonormal_axis;  // Spin + tilt component.
-    Real sintheta = k.norm();
+    Real sintheta = k.norm();  // FIXME: the norm of orthonormal_axis is indeed sin(angle), but the norm of twist_axis is an angle, so this line looks wrong
     if (sintheta > 1e-12) {  // Single check.
         Real costheta = sqrt(1.0 - sintheta * sintheta);  // Faster than cos().
         k /= sintheta; // Normalise in-place.
@@ -42,6 +44,33 @@ Vector3r& ScGeom::rotateProper(Vector3r& shearForce) const
     return shearForce;
 }
 
+Vector3r& ScGeom::rotateExact(Vector3r& shearForce) const
+{
+    // Accurate rotation. Works for spherical and non-spherical bodies.
+
+	// The first rotation is without the twist
+    const Vector3r& k = orthonormal_axis; // an alias for brevity
+    Real sinTheta2 = k.squaredNorm(); // this is squared sin, we don't need sin itself
+    if (sinTheta2 > 1e-10) {
+        // Efficient Rodrigues formula (the version where k is not a unit vector).
+        shearForce = cosTheta * shearForce + k.cross(shearForce) + k.dot(shearForce)*k*(1-cosTheta)/sinTheta2;
+    } else {
+        // fall back to approximate rotation
+        shearForce += k.cross(shearForce);
+    }
+	// Now apply the twist
+	if (abs(twistAngle) > 1e-5) {
+		const Vector3r kt = twist_axis/twistAngle;
+		Real sinTw = sin(twistAngle);
+		Real cosTw = sqrt(1-sinTw*sinTw);
+		shearForce = cosTw * shearForce + sinTw*kt.cross(shearForce) + kt.dot(shearForce)*kt*(1-cosTw);
+	} else {
+		// fall back to approximate rotation
+		shearForce += twist_axis.cross(shearForce);
+	}
+    return shearForce;
+}
+
 //!Precompute data needed for rotating tangent vectors attached to the interaction
 void ScGeom::precompute(
         const State&                   rbp1,
@@ -51,14 +80,19 @@ void ScGeom::precompute(
         const Vector3r&                currentNormal,
         bool                           isNew,
         const Vector3r&                shift2,
-        bool                           avoidGranularRatcheting)
+        bool                           avoidGranularRatcheting,
+		bool						   exactRot)
 {
 	if (!isNew) {
 		orthonormal_axis = normal.cross(currentNormal);
-		Real angle       = scene->dt * 0.5 * normal.dot(rbp1.angVel + rbp2.angVel);
-		twist_axis       = angle * normal;
-	} else
+		twistAngle       = scene->dt * 0.5 * normal.dot(rbp1.angVel + rbp2.angVel);
+		twist_axis       = twistAngle * normal;
+		exactRotations = exactRot;
+		if (exactRotations) cosTheta = normal.dot(currentNormal);// only needed for exact rotations
+	} else {
 		twist_axis = orthonormal_axis = Vector3r::Zero();
+        twistAngle = 0; cosTheta = 1;
+	}
 	//Update contact normal
 	normal = currentNormal;
 	//Precompute shear increment
@@ -69,37 +103,37 @@ void ScGeom::precompute(
 	shearInc         = relativeVelocity * scene->dt;
 }
 
-void ScGeom::doIg2Work(
-        Vector3r                       ctctPt,
-        Real                           un,
-        Real                           rad1,
-        Real                           rad2,
-        const State&                   rbp1,
-        const State&                   rbp2,
-        const Scene*                   scene,
-        const shared_ptr<Interaction>& c,
-        const Vector3r&                currentNormal,
-        const Vector3r&                shift2,
-        bool                           newScGeom,
-        bool                           avoidGranularRatcheting)
-{
-	// goal is to avoid duplicating the definition of ScGeom attributes and execution of its ::precompute.
-	contactPoint     = ctctPt;
-	penetrationDepth = un;
-	// NB radius1, radius2: those are useful for
-	// 1. contact kinematics description if and only if avoidGranularRatcheting
-	// 2. applying contact forces in C-S Law2, if sphericalBodies
-	// 3. GSTS time step determination with respect to rotational stiffnesses
-	// 4. and also, after being coined as refR1, refR2, for contact stiffness expression in FrictPhys/FrictMat
-	radius1 = rad1;
-	radius2 = rad2;
-	precompute(rbp1, rbp2, scene, c, currentNormal, newScGeom, shift2, avoidGranularRatcheting);
-	// precompute will take care of
-	// 1. preparing the rotation of shearForce to the new tangent plane (done later, in Law2) defining these orthonormal_axis and twist_axis, if newScGeom = false
-	// 2. updating geomPtr->normal (previous value) to currentNormal
-	// 3. computing the relative velocity at contact, through getIncidentVel(avoidGranularRatcheting), using now-defined contactPoint
-	//	Comparing with Ig2_Sphere_Sphere_ScGeom.cpp, I think everything is here..
-}
+// void ScGeom::doIg2Work(
+//         Vector3r                       ctctPt,
+//         Real                           un,
+//         Real                           rad1,
+//         Real                           rad2,
+//         const State&                   rbp1,
+//         const State&                   rbp2,
+//         const Scene*                   scene,
+//         const shared_ptr<Interaction>& c,
+//         const Vector3r&                currentNormal,
+//         const Vector3r&                shift2,
+//         bool                           newScGeom,
+//         bool                           avoidGranularRatcheting)
+// {
+// 	// goal is to avoid duplicating the definition of ScGeom attributes and execution of its ::precompute.
+// 	contactPoint     = ctctPt;
+// 	penetrationDepth = un;
+// 	// NB radius1, radius2: those are useful for
+// 	// 1. contact kinematics description if and only if avoidGranularRatcheting
+// 	// 2. applying contact forces in C-S Law2, if sphericalBodies
+// 	// 3. GSTS time step determination with respect to rotational stiffnesses
+// 	// 4. and also, after being coined as refR1, refR2, for contact stiffness expression in FrictPhys/FrictMat
+// 	radius1 = rad1;
+// 	radius2 = rad2;
+// 	precompute(rbp1, rbp2, scene, c, currentNormal, newScGeom, shift2, avoidGranularRatcheting);
+// 	// precompute will take care of
+// 	// 1. preparing the rotation of shearForce to the new tangent plane (done later, in Law2) defining these orthonormal_axis and twist_axis, if newScGeom = false
+// 	// 2. updating geomPtr->normal (previous value) to currentNormal
+// 	// 3. computing the relative velocity at contact, through getIncidentVel(avoidGranularRatcheting), using now-defined contactPoint
+// 	//	Comparing with Ig2_Sphere_Sphere_ScGeom.cpp, I think everything is here..
+// }
 
 Vector3r
 ScGeom::getIncidentVel(const State* rbp1, const State* rbp2, Real /*dt*/, const Vector3r& shift2, const Vector3r& shiftVel, bool avoidGranularRatcheting) const
